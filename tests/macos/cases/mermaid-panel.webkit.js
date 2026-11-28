@@ -113,6 +113,37 @@ try{
   assert(positions.every((pos,i)=>pos.f===positions[0].f&&(!i||pos.e>positions[i-1].e))&&!graph.querySelector('.pele-edge'),'虚连节点应横向排列且隐藏连线');
   await openDocument('根.md');await openDocument(path);await settle();await open();checkPanel();
   assert(markdown.currentSource()===chain,'重开后泳道节点丢失');
+  const node=id=>viewer.querySelector('[data-kind="node"][data-id="'+id+'"]');
+  function center(el){
+    const r=el.getBoundingClientRect();
+    return {clientX:r.x+r.width/2,clientY:r.y+r.height/2};
+  }
+  const start=node('node2');
+  const startPoint=center(start);
+  assert(document.elementFromPoint(startPoint.clientX,startPoint.clientY)===start,'起点热区未对齐');
+  start.dispatchEvent(new MouseEvent('click',{bubbles:true,detail:1}));
+  const drop=viewer.querySelector('.markdown-node-drop');
+  assert(start.getAttribute('aria-pressed')==='true'&&drop.parentElement.firstChild.textContent==='节点 2','右栏应显示所选起点');
+  async function dragTarget(id,destination){
+    const hit=node(id);
+    hit.setPointerCapture=()=>{};
+    const send=(type,point)=>hit.dispatchEvent(new PointerEvent(type,{...point,pointerId:3,isPrimary:true,bubbles:true}));
+    send('pointerdown',center(hit));send('pointermove',destination);send('pointerup',destination);
+    await settle();await state.queue.drain();
+  }
+  await dragTarget('node1',center(type));
+  assert(documentFile.source===chain&&!document.querySelector('.markdown-node-drag'),'放弃连接不应修改文档');
+  await dragTarget('node1',center(drop));
+  const connected=chain.replace('\n```\n','\nnode2 --> node1\n```\n');
+  assert(documentFile.source===connected&&node('node2').getAttribute('aria-pressed')==='true','跨泳道连接方向或保存错误');
+  await dragTarget('node1',center(drop));
+  assert(documentFile.source===connected,'重复拖入不应重复连线');
+  await dragTarget('node3',center(drop));
+  const sameLane=connected.replace('\n```\n','\nnode2 --> node3\n```\n');
+  assert(documentFile.source===sameLane,'有虚连的节点应支持可见箭头');
+  await openDocument('根.md');await openDocument(path);await settle();await open();checkPanel();
+  const linkedSvg=await (await fetch(viewer.querySelector('img').src)).text();
+  assert(markdown.currentSource()===sameLane&&linkedSvg.includes('pele-edge'),'重新打开后连接未保存或未渲染');
   choose('flowchart');dialog.querySelector('[value="switch"]').click();await settle();await state.queue.drain();
   assert(!dialog.open&&selected()==='flowchart'&&documentFile.source===changed.replace(swimlane,'flowchart TD'),'切换流程图失败');
   viewer.querySelector('button').click();

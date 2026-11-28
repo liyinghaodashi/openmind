@@ -32,38 +32,108 @@ export function createSwimlaneControls(panel,onInsert){
   const add=document.createElement('button');
   add.type='button';
   add.textContent='新建节点';
-  let selected;
-  function select(id){
-    selected=id;
-    for(const header of overlay.children){
-      header.setAttribute('aria-pressed',String(header.dataset.id===id));
+  const connection=document.createElement('div');
+  connection.className='markdown-node-connection';
+  const from=document.createElement('span'), arrow=document.createElement('span'), drop=document.createElement('span');
+  arrow.textContent='→';
+  drop.textContent='拖入目标节点';
+  drop.className='markdown-node-drop';
+  connection.append(from,arrow,drop);
+  let selected,drag,suppressClick=false;
+  function select(item){
+    selected=item;
+    for(const hit of overlay.children){
+      hit.setAttribute('aria-pressed',String(hit.dataset.id===item?.id&&hit.dataset.kind===item?.kind));
     }
-    if(id)panel.replaceChildren(add);
+    if(item?.kind==='node'){
+      from.textContent=item.label;
+      from.title=item.label;
+      panel.replaceChildren(connection);
+    }else if(item)panel.replaceChildren(add);
     else panel.replaceChildren();
   }
-  add.addEventListener('click',()=>{if(selected)onInsert((source,parse)=>insertNode(source,selected,parse))});
-  function show(geometry){
-    overlay.replaceChildren();
-    if(geometry){
-      overlay.setAttribute('viewBox',geometry.viewBox);
-      for(const lane of geometry.headers){
-        const rect=document.createElementNS(svgNamespace,'rect');
-        for(const key of ['x','y','width','height'])rect.setAttribute(key,lane[key]);
-        rect.dataset.id=lane.id;
-        rect.setAttribute('role','button');
-        rect.setAttribute('tabindex','0');
-        rect.setAttribute('aria-label',lane.label);
-        rect.addEventListener('click',()=>select(lane.id));
-        rect.addEventListener('keydown',event=>{
-          if(event.key==='Enter'||event.key===' '){
-            event.preventDefault();
-            select(lane.id);
-          }
-        });
-        overlay.append(rect);
+  add.addEventListener('click',()=>{if(selected?.kind==='lane')onInsert((source,parse)=>insertNode(source,selected.id,parse))});
+
+  function cancelDrag(){
+    if(!drag)return;
+    const {hit,pointer,ghost}=drag;
+    drag=null;
+    if(hit.hasPointerCapture(pointer))hit.releasePointerCapture(pointer);
+    ghost?.remove();
+    drop.classList.remove('over');
+  }
+  function overDrop(event){
+    return drop.contains(document.elementFromPoint(event.clientX,event.clientY));
+  }
+  function bindTarget(hit,item){
+    hit.addEventListener('pointerdown',event=>{
+      suppressClick=false;
+      if(drag||add.disabled||selected?.kind!=='node'||selected.id===item.id||event.button!==0||!event.isPrimary)return;
+      event.stopPropagation();
+      hit.setPointerCapture(event.pointerId);
+      drag={hit,pointer:event.pointerId,x:event.clientX,y:event.clientY};
+    });
+    hit.addEventListener('pointermove',event=>{
+      if(drag?.hit!==hit||event.pointerId!==drag.pointer)return;
+      if(!drag.ghost){
+        if(Math.hypot(event.clientX-drag.x,event.clientY-drag.y)<4)return;
+        drag.ghost=document.createElement('span');
+        drag.ghost.className='markdown-node-drag';
+        drag.ghost.textContent=item.label;
+        document.body.append(drag.ghost);
+        suppressClick=true;
       }
+      drag.ghost.style.transform='translate('+event.clientX+'px,'+event.clientY+'px)';
+      drop.classList.toggle('over',overDrop(event));
+    });
+    hit.addEventListener('pointerup',event=>{
+      if(drag?.hit!==hit||event.pointerId!==drag.pointer)return;
+      const connect=drag.ghost&&overDrop(event);
+      cancelDrag();
+      if(connect){
+        const start=selected.id;
+        onInsert((source,parse)=>{
+          const diagram=parse(source);
+          if(diagram.edges.some(edge=>edge.start===start&&edge.end===item.id&&edge.stroke!=='invisible'))return source;
+          const separator=source.endsWith('\n')?'':'\n';
+          return source+separator+start+' --> '+item.id+'\n';
+        });
+      }
+    });
+    for(const type of ['lostpointercapture','pointercancel']){
+      hit.addEventListener(type,event=>{if(drag?.pointer===event.pointerId)cancelDrag()});
     }
-    select(geometry?.headers.some(lane=>lane.id===selected)?selected:undefined);
+  }
+  window.addEventListener('blur',cancelDrag);
+  function show(geometry){
+    cancelDrag();
+    overlay.replaceChildren();
+    const items=geometry?[...geometry.headers,...geometry.nodes]:[];
+    if(geometry)overlay.setAttribute('viewBox',geometry.viewBox);
+    for(const item of items){
+      const hit=document.createElementNS(svgNamespace,item.tag);
+      if(item.attributes){
+        for(const [key,value] of Object.entries(item.attributes))hit.setAttribute(key,value);
+      }else{
+        for(const key of ['x','y','width','height'])hit.setAttribute(key,item[key]);
+      }
+      hit.dataset.id=item.id;
+      hit.dataset.kind=item.kind;
+      hit.setAttribute('role','button');
+      hit.setAttribute('tabindex','0');
+      hit.setAttribute('aria-label',item.label);
+      hit.addEventListener('click',event=>{
+        if(!suppressClick||!event.detail)select(item);
+        suppressClick=false;
+      });
+      hit.addEventListener('keydown',event=>{
+        if(event.key==='Enter'||event.key===' '){event.preventDefault();select(item)}
+      });
+      if(item.kind==='node')bindTarget(hit,item);
+      else hit.addEventListener('pointerdown',()=>{suppressClick=false});
+      overlay.append(hit);
+    }
+    select(items.find(item=>item.id===selected?.id&&item.kind===selected.kind));
   }
   return {overlay,add,show};
 }

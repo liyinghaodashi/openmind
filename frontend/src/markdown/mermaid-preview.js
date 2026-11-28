@@ -27,10 +27,22 @@ export function createMermaidPreview(render, source) {
       const headers = [...root.querySelectorAll('.pele-cluster.pele-lane')].map(lane => {
         const header = lane.querySelector('rect:nth-of-type(2)');
         const id = lane.getAttribute('data-id');
-        return {id, label:lane.textContent.trim() || id, x:header.getAttribute('x'), y:header.getAttribute('y'),
+        return {kind:'lane', tag:'rect', id, label:lane.textContent.trim() || id, x:header.getAttribute('x'), y:header.getAttribute('y'),
           width:header.getAttribute('width'), height:header.getAttribute('height')};
       });
-      geometry = {viewBox:root.getAttribute('viewBox'), headers};
+      const nodes = [];
+      for (const node of root.querySelectorAll('.pele-node[data-id]')) {
+        const shape = node.querySelector('rect, ellipse, circle, polygon, path');
+        if (!shape) continue;
+        const attributes = {transform:node.getAttribute('transform')};
+        for (const key of ['x','y','width','height','rx','ry','r','cx','cy','points','d']) {
+          if (shape.hasAttribute(key)) attributes[key] = shape.getAttribute(key);
+        }
+        if (shape.localName==='rect' && !attributes.rx) attributes.rx=9;
+        const id=node.getAttribute('data-id');
+        nodes.push({kind:'node', tag:shape.localName, id, label:node.textContent.trim() || id, attributes});
+      }
+      geometry = {viewBox:root.getAttribute('viewBox'), headers, nodes};
       diagram = new XMLSerializer().serializeToString(root);
     }
     const themed = diagram.replace('style="', 'style="' + theme);

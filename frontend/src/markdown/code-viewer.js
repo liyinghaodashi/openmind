@@ -104,6 +104,7 @@ export function bindCodeViewer(container,editable,replaceSource){
       panel.replaceChildren(lanes.add,message);
       return;
     }
+    if(next===source)return;
     replaceSource(body,next);
     updatePreview(active);
   });

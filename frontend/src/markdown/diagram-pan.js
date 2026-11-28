@@ -29,9 +29,9 @@ export function bindDiagramPan(viewport, layer, zoomOut, zoomIn, resetButton) {
     viewport.classList.remove('panning');
   }
 
+  viewport.addEventListener('pointerdown',()=>{if(!drag)moved=false},true);
   viewport.addEventListener('pointerdown',event=>{
     if(drag||event.button!==0||!event.isPrimary)return;
-    moved=false;
     drag={id:event.pointerId,target:event.target,startX:event.clientX,startY:event.clientY,x,y};
     event.target.setPointerCapture(event.pointerId);
   });
