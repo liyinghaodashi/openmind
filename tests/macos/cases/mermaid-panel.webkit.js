@@ -123,6 +123,9 @@ try{
   assert(document.elementFromPoint(startPoint.clientX,startPoint.clientY)===start,'起点热区未对齐');
   start.dispatchEvent(new MouseEvent('click',{bubbles:true,detail:1}));
   const drop=viewer.querySelector('.markdown-node-drop');
+  for(const label of [type,...drop.parentElement.children]){
+    assert(getComputedStyle(label).webkitUserSelect==='none','工作台标签不应被拖选');
+  }
   assert(start.getAttribute('aria-pressed')==='true'&&drop.parentElement.firstChild.textContent==='节点 2','右栏应显示所选起点');
   async function dragTarget(id,destination){
     const hit=node(id);

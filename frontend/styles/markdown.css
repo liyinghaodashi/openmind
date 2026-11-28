@@ -112,6 +112,7 @@
 .markdown-code-button:hover,.markdown-code-button:focus-visible{background:#252525;color:white}
 .markdown-code-button svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .markdown-code-controls .markdown-code-button{position:absolute;pointer-events:auto}
+.markdown-code-viewer,.markdown-node-drag{-webkit-user-select:none;user-select:none}
 .markdown-code-viewer{position:absolute;inset:0;z-index:10;background:var(--markdown-background);color:var(--markdown-text)}
 #markdown-editor .markdown-code-viewer>div{height:100%;box-sizing:border-box;margin:0;padding:0}
 
