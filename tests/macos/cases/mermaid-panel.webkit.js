@@ -145,6 +145,7 @@ try{
   assert(documentFile.source===connected,'重复拖入不应重复连线');
   await dragTarget('node3',center(drop));
   const sameLane=connected.replace('\n```\n','\nnode2 --> node3\n```\n');
+  assert(!viewer.querySelector('[title],svg title'),'工作台控件和连接行不应显示悬停提示');
   const rows=[...viewer.querySelectorAll('.markdown-node-connection')].map(row=>row.textContent);
   assert(rows.join('|')==='节点 2→节点 1|节点 2→节点 3|节点 2→拖入目标节点','已有连接应逐行显示，拖入行应始终排在最后');
   assert(documentFile.source===sameLane,'有虚连的节点应支持可见箭头');

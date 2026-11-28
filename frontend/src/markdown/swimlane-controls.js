@@ -47,13 +47,11 @@ export function createSwimlaneControls(panel,onInsert){
     }
     if(item?.kind==='node'){
       from.textContent=item.label;
-      from.title=item.label;
       const rows=[];
       for(const target of item.targets){
         const label=document.createElement('span');
         label.className='markdown-connected-target';
         label.textContent=target.label;
-        label.title=target.label;
         const row=connection.cloneNode(false);
         row.append(from.cloneNode(true),arrow.cloneNode(true),label);
         rows.push(row);

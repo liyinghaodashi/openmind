@@ -34,7 +34,6 @@ export function bindCodeViewer(container,editable,replaceSource){
   viewer.setAttribute('aria-label','放大的代码块');
   viewer.hidden=true;
   const close=iconButton('收起代码块（Esc）','M1 5h4V1m10 10h-4v4');
-  close.title=close.getAttribute('aria-label');
   const content=document.createElement('div');
   viewer.append(content);
   container.append(controls,viewer);
@@ -76,10 +75,7 @@ export function bindCodeViewer(container,editable,replaceSource){
   const zoomOut=iconButton('缩小','M3 8h10');
   const zoomIn=iconButton('放大','M3 8h10M8 3v10');
   const resetButton=iconButton('复位','M3 2v4h4M3 6a5.5 5.5 0 1 1-.2 4');
-  for(const button of [zoomOut,zoomIn,resetButton]){
-    button.title=button.getAttribute('aria-label');
-    zoomControls.append(button);
-  }
+  zoomControls.append(zoomOut,zoomIn,resetButton);
   zoomControls.addEventListener('keydown',event=>{
     if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;
     const buttons=[...zoomControls.querySelectorAll('button:enabled')];
