@@ -178,4 +178,5 @@
 .markdown-node-drop.over{background:#282828;color:white}
 .markdown-node-drag{position:fixed;top:10px;left:10px;z-index:999;pointer-events:none;max-width:180px;font-size:13px}
 
-.markdown-connected-target{grid-column:3;padding:7px 6px;border-radius:8px;background:#e9eeec;color:#35433e;text-align:center;overflow-wrap:anywhere}
+.markdown-node-connection+.markdown-node-connection{padding-top:0}
+.markdown-connected-target{padding:7px 6px;border-radius:8px;background:#e9eeec;color:#35433e;text-align:center;overflow-wrap:anywhere}
