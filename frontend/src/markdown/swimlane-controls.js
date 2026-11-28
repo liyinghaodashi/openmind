@@ -48,7 +48,7 @@ export function createSwimlaneControls(panel,onInsert){
     if(item?.kind==='node'){
       from.textContent=item.label;
       from.title=item.label;
-      const rows=[connection];
+      const rows=[];
       for(const target of item.targets){
         const label=document.createElement('span');
         label.className='markdown-connected-target';
@@ -58,7 +58,7 @@ export function createSwimlaneControls(panel,onInsert){
         row.append(from.cloneNode(true),arrow.cloneNode(true),label);
         rows.push(row);
       }
-      panel.replaceChildren(...rows);
+      panel.replaceChildren(...rows,connection);
     }else if(item)panel.replaceChildren(add);
     else panel.replaceChildren();
   }

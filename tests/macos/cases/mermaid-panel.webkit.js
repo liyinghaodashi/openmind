@@ -146,7 +146,7 @@ try{
   await dragTarget('node3',center(drop));
   const sameLane=connected.replace('\n```\n','\nnode2 --> node3\n```\n');
   const rows=[...viewer.querySelectorAll('.markdown-node-connection')].map(row=>row.textContent);
-  assert(rows.join('|')==='节点 2→拖入目标节点|节点 2→节点 1|节点 2→节点 3','每条连接应独立显示起点、箭头和目标');
+  assert(rows.join('|')==='节点 2→节点 1|节点 2→节点 3|节点 2→拖入目标节点','已有连接应逐行显示，拖入行应始终排在最后');
   assert(documentFile.source===sameLane,'有虚连的节点应支持可见箭头');
   await openDocument('根.md');await openDocument(path);await settle();await open();checkPanel();
   node('node2').dispatchEvent(new MouseEvent('click',{bubbles:true}));
