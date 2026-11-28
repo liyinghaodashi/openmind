@@ -48,6 +48,14 @@ export function createSwimlaneControls(panel,onInsert){
     if(item?.kind==='node'){
       from.textContent=item.label;
       from.title=item.label;
+      connection.replaceChildren(from,arrow,drop);
+      for(const target of item.targets){
+        const label=document.createElement('span');
+        label.className='markdown-connected-target';
+        label.textContent=target.label;
+        label.title=target.label;
+        connection.append(label);
+      }
       panel.replaceChildren(connection);
     }else if(item)panel.replaceChildren(add);
     else panel.replaceChildren();

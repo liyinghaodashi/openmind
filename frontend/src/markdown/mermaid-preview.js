@@ -16,7 +16,7 @@ function ensureSwimlaneWidth(root) {
   root.setAttribute('width', viewBox[2]);
 }
 
-export function createMermaidPreview(render, source) {
+export function createMermaidPreview({render, parse}, source) {
   try {
     const {svg, height} = render(source, {links:false, images:false, fontFamily:'system-ui, sans-serif'});
     let diagram = svg;
@@ -40,7 +40,12 @@ export function createMermaidPreview(render, source) {
         }
         if (shape.localName==='rect' && !attributes.rx) attributes.rx=9;
         const id=node.getAttribute('data-id');
-        nodes.push({kind:'node', tag:shape.localName, id, label:node.textContent.trim() || id, attributes});
+        nodes.push({kind:'node', tag:shape.localName, id, label:node.textContent.trim() || id, attributes, targets:new Set()});
+      }
+      const byId = new Map(nodes.map(node => [node.id, node]));
+      for (const edge of parse(source).edges) {
+        const start = byId.get(edge.start), target = byId.get(edge.end);
+        if (start && target && edge.stroke !== 'invisible') start.targets.add(target);
       }
       geometry = {viewBox:root.getAttribute('viewBox'), headers, nodes};
       diagram = new XMLSerializer().serializeToString(root);

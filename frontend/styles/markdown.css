@@ -152,7 +152,7 @@
 .markdown-diagram-layer{position:absolute;inset:0}
 .markdown-diagram-viewport.panning,.markdown-diagram-viewport.panning *{cursor:grabbing}
 .markdown-mermaid-expanded{display:block;box-sizing:border-box;-webkit-user-drag:none;width:100%;height:100%;min-width:0;min-height:0;object-fit:contain;padding:16px}
-.markdown-mermaid-panel{border-radius:12px;background:var(--markdown-block-background)}
+.markdown-mermaid-panel{overflow:auto;border-radius:12px;background:var(--markdown-block-background)}
 .markdown-diagram-viewport[hidden],.markdown-mermaid-expanded[hidden]{display:none}
 .markdown-mermaid-error{margin:0;padding:48px 44px 14px 16px;overflow-wrap:anywhere}
 .markdown-mermaid-divider{position:relative;cursor:col-resize;touch-action:none;-webkit-user-select:none;user-select:none}
@@ -177,3 +177,5 @@
 .markdown-node-drop{background:#e7e7e7;color:#555}
 .markdown-node-drop.over{background:#282828;color:white}
 .markdown-node-drag{position:fixed;top:10px;left:10px;z-index:999;pointer-events:none;max-width:180px;font-size:13px}
+
+.markdown-connected-target{grid-column:3;padding:7px 6px;border-radius:8px;background:#e9eeec;color:#35433e;text-align:center;overflow-wrap:anywhere}

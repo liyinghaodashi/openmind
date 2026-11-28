@@ -127,6 +127,8 @@ try{
     assert(getComputedStyle(label).webkitUserSelect==='none','工作台标签不应被拖选');
   }
   assert(start.getAttribute('aria-pressed')==='true'&&drop.parentElement.firstChild.textContent==='节点 2','右栏应显示所选起点');
+  const connectedLabels=()=>Array.from(viewer.querySelectorAll('.markdown-connected-target'),el=>el.textContent).join(',');
+  assert(connectedLabels()==='','虚连不应出现在目标列表');
   async function dragTarget(id,destination){
     const hit=node(id);
     hit.setPointerCapture=()=>{};
@@ -143,8 +145,13 @@ try{
   assert(documentFile.source===connected,'重复拖入不应重复连线');
   await dragTarget('node3',center(drop));
   const sameLane=connected.replace('\n```\n','\nnode2 --> node3\n```\n');
+  assert(connectedLabels()==='节点 1,节点 3','连线后目标列表应同步更新并去重');
   assert(documentFile.source===sameLane,'有虚连的节点应支持可见箭头');
   await openDocument('根.md');await openDocument(path);await settle();await open();checkPanel();
+  node('node2').dispatchEvent(new MouseEvent('click',{bubbles:true}));
+  assert(connectedLabels()==='节点 1,节点 3','重开后应显示已有目标');
+  node('node1').dispatchEvent(new MouseEvent('click',{bubbles:true}));
+  assert(connectedLabels()==='','切换到仅有入边的节点应清空目标列表');
   const linkedSvg=await (await fetch(viewer.querySelector('img').src)).text();
   assert(markdown.currentSource()===sameLane&&linkedSvg.includes('pele-edge'),'重新打开后连接未保存或未渲染');
   choose('flowchart');dialog.querySelector('[value="switch"]').click();await settle();await state.queue.drain();

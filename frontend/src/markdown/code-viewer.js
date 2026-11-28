@@ -131,7 +131,7 @@ export function bindCodeViewer(container,editable,replaceSource){
     const source=block.querySelector('pre code')?.textContent.replaceAll('\u200b','')||'';
     if(previews.get(block)?.source===source)return;
     clearPreview(block);
-    const preview=createMermaidPreview(renderer.render,source);
+    const preview=createMermaidPreview(renderer,source);
     previews.set(block,preview);
     if(preview.url){
       block.style.setProperty('--mermaid-image','url("'+preview.url+'")');
