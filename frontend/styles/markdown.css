@@ -182,3 +182,9 @@
 
 .markdown-node-connection+.markdown-node-connection{padding-top:0}
 .markdown-connected-target{padding:7px 6px;border-radius:8px;background:#e9eeec;color:#35433e;text-align:center;overflow-wrap:anywhere}
+
+.markdown-node-connection:has(.markdown-remove-connection){position:relative}
+.markdown-node-connection:has(.markdown-remove-connection) .markdown-connected-target{padding-right:26px}
+.markdown-remove-connection{position:absolute;right:14px;align-self:center;width:22px;height:22px;border:0;border-radius:6px;background:transparent;color:#59645f;cursor:pointer}
+.markdown-remove-connection::before{content:"×";font-size:16px}
+.markdown-remove-connection:is(:hover,:focus-visible){background:#282828;color:white}

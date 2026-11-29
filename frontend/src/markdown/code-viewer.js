@@ -87,7 +87,7 @@ export function bindCodeViewer(container,editable,replaceSource){
   const resetView=bindDiagramPan(viewport,layer,zoomOut,zoomIn,resetButton);
   const panel=document.createElement('div');
   panel.className='markdown-mermaid-panel';
-  const lanes=createSwimlaneControls(panel,insert=>{
+  const lanes=createSwimlaneControls(panel,(insert,errorText)=>{
     const body=active?.querySelector('pre code');
     if(!body||editable.getAttribute('aria-readonly')==='true')return;
     const source=body.textContent.replaceAll('\u200b','');
@@ -96,8 +96,9 @@ export function bindCodeViewer(container,editable,replaceSource){
     if(next===undefined){
       const message=document.createElement('p');
       message.setAttribute('role','status');
-      message.textContent='无法定位泳道。请在源码中用独立一行的 subgraph ID 声明泳道。';
-      panel.replaceChildren(lanes.add,message);
+      message.textContent=errorText||'无法定位泳道。请在源码中用独立一行的 subgraph ID 声明泳道。';
+      panel.querySelector('[role=status]')?.remove();
+      panel.append(message);
       return;
     }
     if(next===source)return;

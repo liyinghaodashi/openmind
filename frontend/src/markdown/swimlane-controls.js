@@ -1,3 +1,4 @@
+import {removeSwimlaneConnection} from './remove-swimlane-connection.js';
 const svgNamespace='http://www.w3.org/2000/svg';
 
 function insertNode(source,laneId,parse){
@@ -76,8 +77,14 @@ export function createSwimlaneControls(panel,onInsert){
         const label=document.createElement('span');
         label.className='markdown-connected-target';
         label.textContent=target.label;
+        const remove=document.createElement('button');
+        remove.type='button';
+        remove.className='markdown-remove-connection';
+        remove.setAttribute('aria-label','删除连接：'+item.label+' → '+target.label);
+        remove.disabled=add.disabled;
+        remove.addEventListener('click',()=>onInsert((source,parse)=>removeSwimlaneConnection(source,item.id,target.id,parse),'此连接使用了复合语法，请在 Mermaid 源码中删除。'));
         const row=connection.cloneNode(false);
-        row.append(from.cloneNode(true),arrow.cloneNode(true),label);
+        row.append(from.cloneNode(true),arrow.cloneNode(true),label,remove);
         rows.push(row);
       }
       panel.replaceChildren(...rows,connection);
@@ -171,5 +178,6 @@ export function createSwimlaneControls(panel,onInsert){
   }
   return {overlay,add,show,clearSelection:()=>select(),setReadOnly(value){
     direction.disabled=newLane.disabled=add.disabled=value;
+    for(const button of panel.querySelectorAll('.markdown-remove-connection'))button.disabled=value;
   }};
 }
