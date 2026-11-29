@@ -73,22 +73,8 @@ export function createSwimlaneControls(panel,onInsert){
   let selected,drag,hasDiagram=false,suppressClick=false;
   let cancelEdit,inspected;
   let panelOpen=false;
-  const header=document.createElement('div');
-  header.className='markdown-connections-header';
   const heading=document.createElement('h2');
   heading.textContent='节点连线';
-  const close=document.createElement('button');
-  close.type='button';
-  close.textContent='×';
-  close.setAttribute('aria-label','关闭节点连线面板');
-  header.append(heading,close);
-  close.addEventListener('click',()=>{
-    const focusTarget=overlay.querySelector('[aria-pressed="true"]')||overlay.querySelector('[data-kind="node"]');
-    panelOpen=false;
-    inspected=undefined;
-    select(selected?.kind==='lane'?selected:undefined);
-    (focusTarget||actions.querySelector('button'))?.focus();
-  });
   function select(item,pointer=false){
     if(item?.kind==='node'){
       if(!panelOpen)panel.toggleAttribute('data-slide-in',pointer);
@@ -120,9 +106,9 @@ export function createSwimlaneControls(panel,onInsert){
         row.append(edgeLabelInput(edge,add.disabled,onInsert));
         rows.push(row);
       }
-      panel.replaceChildren(header,...rows,connection);
+      panel.replaceChildren(heading,...rows,connection);
     }else if(panelOpen){
-      panel.replaceChildren(header);
+      panel.replaceChildren(heading);
       showStatus('选择节点以查看连线');
     }else panel.replaceChildren();
     if(hasDiagram&&item?.kind!=='node')actions.append(item?add:newLane);
@@ -228,7 +214,7 @@ export function createSwimlaneControls(panel,onInsert){
   }
   function showStatus(text){
     panelOpen=true;
-    if(!panel.contains(header))panel.prepend(header);
+    if(!panel.contains(heading))panel.prepend(heading);
     panel.querySelector('[role=status]')?.remove();
     const message=document.createElement('p');
     message.setAttribute('role','status');
