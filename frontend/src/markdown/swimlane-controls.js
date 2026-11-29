@@ -58,7 +58,9 @@ export function createSwimlaneControls(panel,onInsert){
   connection.append(from,arrow,drop);
   let selected,drag,hasDiagram=false,suppressClick=false;
   let cancelEdit;
-  function select(item){
+  function select(item,pointer=false){
+    if(item?.kind!=='node')panel.removeAttribute('data-slide-in');
+    else if(!panel.hasChildNodes())panel.toggleAttribute('data-slide-in',pointer);
     selected=item;
     for(const hit of overlay.children){
       hit.setAttribute('aria-pressed',String(hit.dataset.id===item?.id&&hit.dataset.kind===item?.kind));
@@ -163,15 +165,15 @@ export function createSwimlaneControls(panel,onInsert){
       hit.setAttribute('role','button');
       hit.setAttribute('tabindex','0');
       hit.setAttribute('aria-label',item.label);
-      function activate(){
+      function activate(pointer=false){
         if(item===selected&&!add.disabled){
           const rename=item.kind==='lane'?renameSwimlane:renameSwimlaneNode;
           cancelEdit?.();
           cancelEdit=editSwimlaneLabel(hit,item,value=>onInsert((source,parse)=>rename(source,item.id,value,parse)));
-        }else select(item);
+        }else select(item,pointer);
       }
       hit.addEventListener('click',event=>{
-        if(!suppressClick||!event.detail)activate();
+        if(!suppressClick||!event.detail)activate(event.detail>0);
         suppressClick=false;
       });
       hit.addEventListener('keydown',event=>{

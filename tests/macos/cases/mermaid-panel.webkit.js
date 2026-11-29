@@ -124,6 +124,15 @@ try{
   const startPoint=center(start);
   assert(document.elementFromPoint(startPoint.clientX,startPoint.clientY)===start,'起点热区未对齐');
   start.dispatchEvent(new MouseEvent('click',{bubbles:true,detail:1}));
+  const drawer=viewer.querySelector('.markdown-mermaid-panel');
+  const entrance=drawer.getAnimations()[0];
+  if(matchMedia('(prefers-reduced-motion: no-preference)').matches){
+    assert(entrance?.animationName==='mermaid-drawer-in','展开侧栏应播放抽屉动画');
+    node('node1').dispatchEvent(new MouseEvent('click',{bubbles:true,detail:1}));
+    assert(drawer.getAnimations()[0]===entrance,'切换节点不应重播动画');
+    start.dispatchEvent(new MouseEvent('click',{bubbles:true,detail:1}));
+    await entrance.finished;
+  }else assert(!entrance,'减少动态效果时应直接显示侧栏');
   const drop=viewer.querySelector('.markdown-node-drop');
   for(const label of [type,...drop.parentElement.children]){
     assert(getComputedStyle(label).webkitUserSelect==='none','工作台标签不应被拖选');

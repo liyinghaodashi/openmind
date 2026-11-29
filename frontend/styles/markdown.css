@@ -135,7 +135,7 @@
   box-sizing:border-box;height:100%;padding:8px 16px 16px;
 }
 .markdown-mermaid-canvas{position:relative;min-width:0;min-height:0}
-.markdown-code-viewer{container-type:inline-size}
+.markdown-code-viewer{container-type:inline-size;overflow:hidden}
 .markdown-mermaid-toolbar{grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:36px;color:#303030}
 .markdown-mermaid-toolbar>.markdown-code-button{width:32px;height:32px;border-radius:8px;margin-left:auto}
 .markdown-mermaid-toolbar:has(.markdown-diagram-zoom:not([hidden]))>.markdown-code-button{margin-left:0}
@@ -164,7 +164,15 @@
 .markdown-mermaid-panel{min-width:0;overflow:auto;padding:4px;background:var(--markdown-background)}
 .markdown-mermaid-panel h2{font:600 14px/1.5 system-ui;color:var(--markdown-text);margin:8px 10px 14px}
 .markdown-mermaid-panel [role=status]{font:13px/1.5 system-ui;padding:0 8px}
+@media (prefers-reduced-motion:no-preference){
+  .markdown-mermaid-panel[data-slide-in]{animation:mermaid-drawer-in 240ms cubic-bezier(.32,.72,0,1)}
+}
+@keyframes mermaid-drawer-in{
+  from{transform:var(--drawer-start,translateX(calc(100% + 16px)))}
+  to{transform:none}
+}
 @container (max-width:640px){
+  .markdown-mermaid-panel{--drawer-start:translateY(calc(100% + 16px))}
   .markdown-mermaid-panes:has(.markdown-mermaid-panel:not(:empty)){grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) fit-content(32%)}
   .markdown-mermaid-divider{display:none}
 }
