@@ -182,6 +182,8 @@ try{
   assert(documentFile.source===sameLane,'清空文字后应保留连线');
   const remove=viewer.querySelector('[aria-label="删除连接：节点 2 → 节点 3"]');
   assert(remove&&!drop.parentElement.querySelector('button'),'只有已连接行应显示删除按钮');
+  const cardBounds=remove.previousElementSibling.getBoundingClientRect(),deleteBounds=remove.getBoundingClientRect();
+  assert(deleteBounds.left>cardBounds.right&&deleteBounds.top===cardBounds.top&&deleteBounds.bottom===cardBounds.bottom,'垃圾桶按钮应独立位于连线卡片右侧且与卡片等高');
   remove.click();await settle();await state.queue.drain();
   assert(documentFile.source===connected&&connectedLabels()==='节点 1','应只删除选中的可见连接并保留虚连');
   await openDocument('根.md');await openDocument(path);await settle();await open();

@@ -102,9 +102,11 @@ export function createSwimlaneControls(panel,onInsert){
         remove.setAttribute('aria-label','删除连接：'+inspected.label+' → '+target.label);
         remove.disabled=add.disabled;
         remove.addEventListener('click',()=>onInsert((source,parse)=>removeSwimlaneConnection(source,startId,target.id,parse),'此连接使用了复合语法，请在 Mermaid 源码中删除。'));
-        const row=connection.cloneNode(false);
-        row.append(from.cloneNode(true),arrow.cloneNode(true),label,remove);
-        row.append(edgeLabelInput(edge,add.disabled,onInsert));
+        const card=connection.cloneNode(false);
+        card.append(from.cloneNode(true),arrow.cloneNode(true),label,edgeLabelInput(edge,add.disabled,onInsert));
+        const row=document.createElement('div');
+        row.className='markdown-connection-row';
+        row.append(card,remove);
         rows.push(row);
       }
       panel.replaceChildren(heading,...rows,connection);

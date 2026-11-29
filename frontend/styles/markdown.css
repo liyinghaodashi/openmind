@@ -210,8 +210,9 @@
 .markdown-node-drop{border:1px dashed #aaa;background:transparent}
 .markdown-connected-target{padding:7px 6px;border-radius:8px;background:#fff;color:#333;text-align:center;overflow-wrap:anywhere}
 
-.markdown-node-connection:has(.markdown-remove-connection){grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) 28px}
-.markdown-remove-connection{grid-column:4;grid-row:1/3;align-self:stretch;display:grid;place-items:center;padding:0;border:0;border-radius:7px;background:#f9eae8;color:#b42318;cursor:pointer}
+.markdown-connection-row{display:grid;grid-template-columns:minmax(0,1fr) 28px;gap:6px;margin-bottom:8px}
+.markdown-connection-row>.markdown-node-connection{margin-bottom:0}
+.markdown-remove-connection{align-self:stretch;display:grid;place-items:center;padding:0;border:0;border-radius:7px;background:#f9eae8;color:#b42318;cursor:pointer}
 .markdown-remove-connection svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .markdown-remove-connection:is(:hover,:focus-visible):enabled{background:#f3d9d6}
 .markdown-remove-connection:disabled{opacity:.45;cursor:default}
