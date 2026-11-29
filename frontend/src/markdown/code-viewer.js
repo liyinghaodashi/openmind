@@ -16,7 +16,7 @@ function iconButton(label,path){
 }
 
 const defaultLanes='  subgraph lane1["泳道 1"]\n  end\n  subgraph lane2["泳道 2"]\n  end';
-const diagramTemplates={swimlane:'swimlane-beta LR\n'+defaultLanes,flowchart:'flowchart TD'};
+const diagramTemplates={swimlane:'swimlane-beta TB\n'+defaultLanes,flowchart:'flowchart TD'};
 const emptyDeclaration=/^(?:swimlane-beta|flowchart|graph)(?:[ \t]+(?:TD|TB|LR|RL|BT))?[ \t]*;?$/i;
 
 function currentType(source){

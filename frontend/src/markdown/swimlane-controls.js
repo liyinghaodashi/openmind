@@ -36,20 +36,10 @@ export function createSwimlaneControls(panel,onInsert){
   add.textContent='新建节点';
   const actions=document.createElement('div');
   actions.className='markdown-lane-actions';
-  const direction=document.createElement('button'),newLane=document.createElement('button');
-  direction.type=newLane.type='button';
-  direction.textContent='切换泳道方向';
+  const newLane=document.createElement('button');
+  newLane.type='button';
   newLane.textContent='新建泳道';
-  actions.append(direction,newLane);
-  actions.addEventListener('keydown',event=>{
-    if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;
-    event.preventDefault();
-    (event.target===direction?newLane:direction).focus();
-  });
-  direction.addEventListener('click',()=>onInsert((source,parse)=>{
-    const next={LR:'TB',TB:'LR',RL:'BT',BT:'RL'}[parse(source).direction]||'LR';
-    return source.replace(/^((?:\s*---[^\S\n]*\n[\s\S]*?\n---(?:\n|$))?(?:\s*%%[^\n]*)*\s*swimlane-beta)\b(?:[ \t]+(?:LR|RL|TD|TB|BT)\b)?/i,'$1 '+next);
-  }));
+  actions.append(newLane);
   newLane.addEventListener('click',()=>onInsert((source,parse)=>{
     const diagram=parse(source);
     const titles=new Set(diagram.subgraphs.map(group=>group.title));
@@ -187,7 +177,7 @@ export function createSwimlaneControls(panel,onInsert){
     select(items.find(item=>item.id===selected?.id&&item.kind===selected.kind));
   }
   return {overlay,add,show,clearSelection:()=>select(),setReadOnly(value){
-    direction.disabled=newLane.disabled=add.disabled=value;
+    newLane.disabled=add.disabled=value;
     for(const button of panel.querySelectorAll('.markdown-remove-connection'))button.disabled=value;
   }};
 }

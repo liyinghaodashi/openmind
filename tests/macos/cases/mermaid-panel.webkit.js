@@ -37,9 +37,9 @@ try{
   dialog.querySelector('[value="cancel"]').click();await settle();
   assert(selected()==='flowchart'&&markdown.currentSource()===original,'取消后应保留原图');
   choose('swimlane');dialog.querySelector('[value="switch"]').click();await settle();await state.queue.drain();
-  const swimlane='swimlane-beta LR\n  subgraph lane1["泳道 1"]\n  end\n  subgraph lane2["泳道 2"]\n  end';
+  const swimlane='swimlane-beta TB\n  subgraph lane1["泳道 1"]\n  end\n  subgraph lane2["泳道 2"]\n  end';
   const laneActions=()=>[...viewer.querySelectorAll('.markdown-lane-actions button')];
-  const checkLaneActions=()=>assert(laneActions().map(button=>button.textContent).join(',')==='切换泳道方向,新建泳道','未选中时应显示泳道操作');
+  const checkLaneActions=()=>assert(laneActions().map(button=>button.textContent).join(',')==='新建泳道','未选中时应显示泳道操作');
   const changed=original.replace('graph LR\nA --> B',swimlane);
   assert(documentFile.source===changed&&selected()==='swimlane'&&!viewer.querySelector('img').hidden,'泳道图未保存或预览失败');
   const svg=await (await fetch(viewer.querySelector('img').src)).text();
@@ -47,7 +47,7 @@ try{
   assert([...lanes].map(lane=>lane.textContent.trim()).sort().join(',')==='泳道 1,泳道 2','默认泳道未渲染');
   for(const lane of lanes){
     const outline=lane.querySelector('rect');
-    assert(Number(outline.getAttribute('width'))>=7*Number(outline.getAttribute('height')),'默认泳道应为横向长条');
+    assert(Number(outline.getAttribute('height'))>=7*Number(outline.getAttribute('width')),'默认泳道应为纵向长条');
   }
   await openDocument('根.md');await openDocument(path);await settle();await open();
   assert(selected()==='swimlane'&&markdown.currentSource()===changed,'重新打开后图类型错误');
@@ -95,9 +95,9 @@ try{
   add().click();await settle();await state.queue.drain();
   const populatedSvg=await (await fetch(viewer.querySelector('img').src)).text();
   const populated=new DOMParser().parseFromString(populatedSvg,'image/svg+xml');
-  const emptyWidth=Number(lanes[0].querySelector('rect').getAttribute('width'));
+  const emptyHeight=Number(lanes[0].querySelector('rect').getAttribute('height'));
   for(const outline of populated.querySelectorAll('.pele-lane > rect:first-child')){
-    assert(Number(outline.getAttribute('width'))>=emptyWidth,'新建节点后泳道变窄');
+    assert(Number(outline.getAttribute('height'))>=emptyHeight,'新建节点后泳道变短');
   }
   const withNode=changed.replace('lane2["泳道 2"]','lane2["泳道 2"]\n    node1["节点 1"]');
   assert(documentFile.source===withNode&&header('lane2').getAttribute('aria-pressed')==='true','创建节点后泳道或保存结果错误');
@@ -112,7 +112,7 @@ try{
   const chainedSvg=await (await fetch(viewer.querySelector('img').src)).text();
   const graph=new DOMParser().parseFromString(chainedSvg,'image/svg+xml');
   const positions=['node2','node3','node4'].map(id=>graph.querySelector('.pele-node[data-id="'+id+'"]').transform.baseVal.getItem(0).matrix);
-  assert(positions.every((pos,i)=>pos.f===positions[0].f&&(!i||pos.e>positions[i-1].e))&&!graph.querySelector('.pele-edge'),'虚连节点应横向排列且隐藏连线');
+  assert(positions.every((pos,i)=>pos.e===positions[0].e&&(!i||pos.f>positions[i-1].f))&&!graph.querySelector('.pele-edge'),'虚连节点应从上向下排列且隐藏连线');
   await openDocument('根.md');await openDocument(path);await settle();await open();checkLaneActions();
   assert(markdown.currentSource()===chain,'重开后泳道节点丢失');
   const node=id=>viewer.querySelector('[data-kind="node"][data-id="'+id+'"]');
@@ -165,13 +165,9 @@ try{
   assert(markdown.currentSource()===connected&&linkedSvg.includes('pele-edge'),'重新打开后连接未保存或未渲染');
   image.click();checkLaneActions();
   laneActions()[0].click();await settle();await state.queue.drain();
-  assert(documentFile.source===connected.replace('swimlane-beta LR','swimlane-beta TB'),'切换方向应保留所有节点和连线');
-  laneActions()[1].click();await settle();await state.queue.drain();
   assert(documentFile.source.includes('subgraph lane3["泳道 3"]')&&header('lane3'),'新泳道应保存并渲染');
   const vertical=header('lane3').getBoundingClientRect();
   assert(vertical.width>vertical.height,'纵向泳道应显示顶部标题');
-  laneActions()[0].click();await settle();await state.queue.drain();
-  assert(documentFile.source.includes('swimlane-beta LR')&&header('lane3'),'应能切回横向');
   await openDocument('根.md');await openDocument(path);await settle();await open();checkLaneActions();
   const clickNode=()=>node('node2').dispatchEvent(new MouseEvent('click',{bubbles:true,detail:1}));
   const editor=()=>viewer.querySelector('.markdown-node-label-input');
