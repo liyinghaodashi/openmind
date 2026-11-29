@@ -190,6 +190,15 @@ try{
   const linkedSvg=await (await fetch(viewer.querySelector('img').src)).text();
   assert(markdown.currentSource()===connected&&linkedSvg.includes('pele-edge'),'重新打开后连接未保存或未渲染');
   image.click();checkLaneActions();
+  const closePanel=()=>viewer.querySelector('[aria-label="关闭节点连线面板"]');
+  assert(closePanel()&&drop.parentElement.firstChild.textContent==='节点 1','点击空白应保留连线面板和起点');
+  clickHeader('lane1');
+  assert(closePanel()&&drop.parentElement.firstChild.textContent==='节点 1','选中泳道应保留展开的面板');
+  closePanel().click();checkPanel();
+  node('node1').dispatchEvent(new MouseEvent('click',{bubbles:true}));
+  assert(closePanel(),'关闭后点击节点应重新展开');
+  closePanel().click();checkPanel();
+  image.click();checkLaneActions();
   laneActions()[0].click();await settle();await state.queue.drain();
   assert(documentFile.source.includes('subgraph lane3["泳道 3"]')&&header('lane3'),'新泳道应保存并渲染');
   const vertical=header('lane3').getBoundingClientRect();
@@ -229,6 +238,7 @@ try{
   const afterDelete=new DOMParser().parseFromString(await (await fetch(image.src)).text(),'image/svg+xml');
   const [first,last]=['node2','node4'].map(id=>afterDelete.querySelector('.pele-node[data-id="'+id+'"]').transform.baseVal.getItem(0).matrix);
   assert(first.e===last.e&&first.f<last.f,'删除中间节点后同泳道应保持单列顺序');
+  assert(closePanel()&&!drawer.querySelector('.markdown-node-drop'),'删除当前节点后保留面板并清理失效起点');
   clickHeader('lane1');deleteSelected();await settle();await state.queue.drain();
   await openDocument('根.md');await openDocument(path);await settle();await open();
   assert(!header('lane1')&&!node('node2')&&!node('node4')&&node('node1')&&header('lane3')&&!documentFile.source.includes('node2 --> node1'),'删除非空泳道应清理成员和跨泳道连接并保存');

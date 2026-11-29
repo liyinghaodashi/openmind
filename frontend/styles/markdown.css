@@ -162,7 +162,10 @@
 .markdown-diagram-viewport.panning,.markdown-diagram-viewport.panning *{cursor:grabbing}
 .markdown-mermaid-expanded{display:block;box-sizing:border-box;-webkit-user-drag:none;width:100%;height:100%;min-width:0;min-height:0;object-fit:contain;padding:16px}
 .markdown-mermaid-panel{min-width:0;overflow:auto;padding:4px;background:var(--markdown-background)}
-.markdown-mermaid-panel h2{font:600 14px/1.5 system-ui;color:var(--markdown-text);margin:8px 10px 14px}
+.markdown-connections-header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 6px 10px 10px}
+.markdown-connections-header button{width:28px;height:28px;padding:0;border:0;border-radius:7px;background:transparent;color:#666;font:20px/1 system-ui;cursor:pointer}
+.markdown-connections-header button:hover{background:#efefef;color:#222}
+.markdown-mermaid-panel h2{font:600 14px/1.5 system-ui;color:var(--markdown-text);margin:0}
 .markdown-mermaid-panel [role=status]{font:13px/1.5 system-ui;padding:0 8px}
 @media (prefers-reduced-motion:no-preference){
   .markdown-mermaid-panel[data-slide-in]{animation:mermaid-drawer-in 240ms cubic-bezier(.32,.72,0,1)}

@@ -71,40 +71,61 @@ export function createSwimlaneControls(panel,onInsert){
   drop.className='markdown-node-drop';
   connection.append(from,arrow,drop);
   let selected,drag,hasDiagram=false,suppressClick=false;
-  let cancelEdit;
+  let cancelEdit,inspected;
+  let panelOpen=false;
+  const header=document.createElement('div');
+  header.className='markdown-connections-header';
+  const heading=document.createElement('h2');
+  heading.textContent='节点连线';
+  const close=document.createElement('button');
+  close.type='button';
+  close.textContent='×';
+  close.setAttribute('aria-label','关闭节点连线面板');
+  header.append(heading,close);
+  close.addEventListener('click',()=>{
+    const focusTarget=overlay.querySelector('[aria-pressed="true"]')||overlay.querySelector('[data-kind="node"]');
+    panelOpen=false;
+    inspected=undefined;
+    select(selected?.kind==='lane'?selected:undefined);
+    (focusTarget||actions.querySelector('button'))?.focus();
+  });
   function select(item,pointer=false){
-    if(item?.kind!=='node')panel.removeAttribute('data-slide-in');
-    else if(!panel.hasChildNodes())panel.toggleAttribute('data-slide-in',pointer);
+    if(item?.kind==='node'){
+      if(!panelOpen)panel.toggleAttribute('data-slide-in',pointer);
+      panelOpen=true;
+      inspected=item;
+    }
+    if(!panelOpen)panel.removeAttribute('data-slide-in');
     selected=item;
     for(const hit of overlay.children){
       hit.setAttribute('aria-pressed',String(hit.dataset.id===item?.id&&hit.dataset.kind===item?.kind));
     }
     actions.replaceChildren();
-    if(item?.kind==='node'){
-      from.textContent=item.label;
+    if(inspected){
+      const startId=inspected.id;
+      from.textContent=inspected.label;
       const rows=[];
-      for(const [target,edge] of item.targets){
+      for(const [target,edge] of inspected.targets){
         const label=document.createElement('span');
         label.className='markdown-connected-target';
         label.textContent=target.label;
         const remove=document.createElement('button');
         remove.type='button';
         remove.className='markdown-remove-connection';
-        remove.setAttribute('aria-label','删除连接：'+item.label+' → '+target.label);
+        remove.setAttribute('aria-label','删除连接：'+inspected.label+' → '+target.label);
         remove.disabled=add.disabled;
-        remove.addEventListener('click',()=>onInsert((source,parse)=>removeSwimlaneConnection(source,item.id,target.id,parse),'此连接使用了复合语法，请在 Mermaid 源码中删除。'));
+        remove.addEventListener('click',()=>onInsert((source,parse)=>removeSwimlaneConnection(source,startId,target.id,parse),'此连接使用了复合语法，请在 Mermaid 源码中删除。'));
         const row=connection.cloneNode(false);
         row.append(from.cloneNode(true),arrow.cloneNode(true),label,remove);
         row.append(edgeLabelInput(edge,add.disabled,onInsert));
         rows.push(row);
       }
-      const heading=document.createElement('h2');
-      heading.textContent='节点连线';
-      panel.replaceChildren(heading,...rows,connection);
-    }else{
-      panel.replaceChildren();
-      if(hasDiagram)actions.append(item?add:newLane);
-    }
+      panel.replaceChildren(header,...rows,connection);
+    }else if(panelOpen){
+      panel.replaceChildren(header);
+      showStatus('选择节点以查看连线');
+    }else panel.replaceChildren();
+    if(hasDiagram&&item?.kind!=='node')actions.append(item?add:newLane);
     if(item){
       deleteItem.textContent=item.kind==='lane'?'删除泳道':'删除节点';
       actions.append(deleteItem);
@@ -126,7 +147,7 @@ export function createSwimlaneControls(panel,onInsert){
   function bindTarget(hit,item){
     hit.addEventListener('pointerdown',event=>{
       suppressClick=false;
-      if(drag||add.disabled||selected?.kind!=='node'||selected.id===item.id||event.button!==0||!event.isPrimary)return;
+      if(drag||add.disabled||!inspected||inspected.id===item.id||event.button!==0||!event.isPrimary)return;
       event.stopPropagation();
       hit.setPointerCapture(event.pointerId);
       drag={hit,pointer:event.pointerId,x:event.clientX,y:event.clientY};
@@ -149,7 +170,7 @@ export function createSwimlaneControls(panel,onInsert){
       const connect=drag.ghost&&overDrop(event);
       cancelDrag();
       if(connect){
-        const start=selected.id;
+        const start=inspected.id;
         onInsert((source,parse)=>{
           const diagram=parse(source);
           if(diagram.edges.some(edge=>edge.start===start&&edge.end===item.id&&edge.stroke!=='invisible'))return source;
@@ -168,6 +189,8 @@ export function createSwimlaneControls(panel,onInsert){
     cancelEdit=undefined;
     cancelDrag();
     hasDiagram=!!geometry;
+    if(!geometry)panelOpen=false;
+    inspected=geometry?.nodes.find(node=>node.id===inspected?.id);
     overlay.replaceChildren();
     const items=geometry?[...geometry.headers,...geometry.nodes]:[];
     if(geometry)overlay.setAttribute('viewBox',geometry.viewBox);
@@ -203,7 +226,16 @@ export function createSwimlaneControls(panel,onInsert){
     }
     select(items.find(item=>item.id===selected?.id&&item.kind===selected.kind));
   }
-  return {overlay,actions,add,show,clearSelection:()=>select(),setReadOnly(value){
+  function showStatus(text){
+    panelOpen=true;
+    if(!panel.contains(header))panel.prepend(header);
+    panel.querySelector('[role=status]')?.remove();
+    const message=document.createElement('p');
+    message.setAttribute('role','status');
+    message.textContent=text;
+    panel.append(message);
+  }
+  return {overlay,actions,add,show,showStatus,clearSelection:()=>select(),setReadOnly(value){
     deleteItem.disabled=newLane.disabled=add.disabled=value;
     for(const button of panel.querySelectorAll('.markdown-remove-connection,.markdown-edge-label'))button.disabled=value;
   }};

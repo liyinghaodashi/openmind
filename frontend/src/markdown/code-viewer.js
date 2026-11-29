@@ -96,11 +96,7 @@ export function bindCodeViewer(container,editable,replaceSource){
     if(previews.get(active)?.source!==source)return;
     const next=insert(source,renderer.parse);
     if(next===undefined){
-      const message=document.createElement('p');
-      message.setAttribute('role','status');
-      message.textContent=errorText||'无法定位泳道。请在源码中用独立一行的 subgraph ID 声明泳道。';
-      panel.querySelector('[role=status]')?.remove();
-      panel.append(message);
+      lanes.showStatus(errorText||'无法定位泳道。请在源码中用独立一行的 subgraph ID 声明泳道。');
       return;
     }
     if(next===source)return;
