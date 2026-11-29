@@ -217,6 +217,20 @@ try{
   const beforeRename=documentFile.source;
   clickNode();assert(!editor(),'首次点击应选中节点');
   clickNode();assert(document.activeElement===editor()&&editor().value==='节点 2','再次点击应在节点内编辑');
+  async function caretCenterAt(position){
+    editor().setSelectionRange(position,position);
+    editor().dispatchEvent(new Event('select',{bubbles:true}));
+    await settle();
+    const caret=document.querySelector('.global-caret');
+    assert(!caret.hidden,'节点编辑时应显示光标');
+    const rect=caret.getBoundingClientRect();
+    return rect.top+rect.height/2;
+  }
+  function editorCenter(){
+    const rect=editor().getBoundingClientRect();
+    return rect.top+rect.height/2;
+  }
+  assert(Math.abs(await caretCenterAt(1)-editorCenter())<2,'单行节点的光标应与居中文字对齐');
   editor().value='取消编辑';
   editor().dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
   assert(!editor()&&documentFile.source===beforeRename&&!viewer.hidden,'Esc 应取消编辑');
@@ -236,6 +250,8 @@ try{
   assert(node('node2').getAttribute('aria-label')==='审核\n"通过"'&&connectedLabels()==='节点 1','重新打开应保留新名称和已有连接');
   clickNode();
   assert(editor().value==='审核\n"通过"','重新编辑节点应保留换行');
+  const firstLine=await caretCenterAt(0),secondLine=await caretCenterAt(3);
+  assert(secondLine>firstLine&&Math.abs((firstLine+secondLine)/2-editorCenter())<2,'多行节点的光标应跟随当前行');
   editor().dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
   clickHeader('lane3');
   assert(add().textContent==='新建节点'&&laneActions()[1]?.textContent==='删除泳道','重开后新泳道应可选择');

@@ -79,12 +79,13 @@ function controlRect(target, mirror, cache) {
   if (!rect.height) return null;
   const bounds = target.getBoundingClientRect(), origin = mirror.getBoundingClientRect();
   const scaleX = bounds.width / target.offsetWidth, scaleY = bounds.height / target.offsetHeight;
-  const inputCenter = target.tagName === 'INPUT'
-    ? (target.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom) - (mirror.offsetHeight - parseFloat(style.borderTopWidth) - parseFloat(style.borderBottomWidth) - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom))) / 2
-    : 0;
+  const freeHeight = target.clientHeight + parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth) - mirror.offsetHeight;
+  let verticalOffset = 0;
+  if (target.tagName === 'INPUT') verticalOffset = freeHeight / 2;
+  else if (style.alignContent === 'safe center') verticalOffset = Math.max(0, freeHeight / 2);
   return {
     left: bounds.left + (rect.left - origin.left - target.scrollLeft) * scaleX,
-    top: bounds.top + (rect.top - origin.top - target.scrollTop + inputCenter) * scaleY,
+    top: bounds.top + (rect.top - origin.top - target.scrollTop + verticalOffset) * scaleY,
     height: rect.height * scaleY
   };
 }
