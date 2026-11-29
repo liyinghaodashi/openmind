@@ -210,16 +210,16 @@
 .markdown-node-drop{border:1px dashed #aaa;background:transparent}
 .markdown-connected-target{padding:7px 6px;border-radius:8px;background:#fff;color:#333;text-align:center;overflow-wrap:anywhere}
 
-.markdown-node-connection:has(.markdown-remove-connection){position:relative}
-.markdown-node-connection:has(.markdown-remove-connection) .markdown-connected-target{padding-right:26px}
-.markdown-remove-connection{position:absolute;top:0;right:2px;width:22px;height:22px;border:0;border-radius:6px;background:transparent;color:#59645f;cursor:pointer}
-.markdown-remove-connection::before{content:"×";font-size:16px}
-.markdown-remove-connection:is(:hover,:focus-visible){background:#282828;color:white}
+.markdown-node-connection:has(.markdown-remove-connection){grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) 28px}
+.markdown-remove-connection{grid-column:4;grid-row:1/3;align-self:stretch;display:grid;place-items:center;padding:0;border:0;border-radius:7px;background:#f9eae8;color:#b42318;cursor:pointer}
+.markdown-remove-connection svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.markdown-remove-connection:is(:hover,:focus-visible):enabled{background:#f3d9d6}
+.markdown-remove-connection:disabled{opacity:.45;cursor:default}
 
 .markdown-node-label-input{pointer-events:auto;box-sizing:border-box;width:100%;height:100%;padding:2px 4px;border:0;border-radius:6px;box-shadow:inset 0 0 0 1.5px #484848;background:white;color:#213540;text-align:center;font:16px system-ui;outline:none;-webkit-user-select:text;user-select:text}
 
 .markdown-swimlane-headers [data-kind]:has(+foreignObject){stroke:none;outline:none}
 .markdown-swimlane-headers [data-kind=lane]+foreignObject input{border-radius:0;font-weight:600;box-shadow:inset 0 -2px #333}
 
-.markdown-edge-label{grid-column:1/-1;box-sizing:border-box;width:100%;min-width:0;padding:5px 8px;border:0;border-radius:6px;background:white;color:inherit;font:inherit;-webkit-user-select:text;user-select:text}
+.markdown-edge-label{grid-column:1/4;box-sizing:border-box;width:100%;min-width:0;padding:5px 8px;border:0;border-radius:6px;background:white;color:inherit;font:inherit;-webkit-user-select:text;user-select:text}
 .markdown-edge-label:focus-visible{outline:1px solid #788d91}

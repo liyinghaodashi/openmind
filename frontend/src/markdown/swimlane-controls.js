@@ -98,6 +98,7 @@ export function createSwimlaneControls(panel,onInsert){
         const remove=document.createElement('button');
         remove.type='button';
         remove.className='markdown-remove-connection';
+        remove.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7"/></svg>';
         remove.setAttribute('aria-label','删除连接：'+inspected.label+' → '+target.label);
         remove.disabled=add.disabled;
         remove.addEventListener('click',()=>onInsert((source,parse)=>removeSwimlaneConnection(source,startId,target.id,parse),'此连接使用了复合语法，请在 Mermaid 源码中删除。'));
