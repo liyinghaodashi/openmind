@@ -21,7 +21,7 @@ export function renameSwimlane(source,id,value,parse){
 }
 
 export function renameSwimlaneNode(source,id,value,parse){
-  const encoded=encodeLabel(value);
+  const encoded=encodeLabel(value).replaceAll('\n','<br/>');
   const definition=id+'["'+encoded+'"]';
   const annotation=id+'@{ label: "'+encoded+'" }';
   const lines=source.split('\n');
@@ -44,7 +44,8 @@ export function editSwimlaneLabel(hit,item,save){
   const field=document.createElementNS(hit.namespaceURI,'foreignObject');
   field.setAttribute('transform',hit.getAttribute('transform')||'');
   for(const key of ['x','y','width','height'])field.setAttribute(key,box[key]);
-  const input=document.createElement('input');
+  const multiline=item.kind==='node';
+  const input=document.createElement(multiline?'textarea':'input');
   input.className='markdown-node-label-input';
   input.setAttribute('aria-label',item.kind==='lane'?'泳道名称':'节点内容');
   input.value=item.label;
@@ -54,14 +55,15 @@ export function editSwimlaneLabel(hit,item,save){
   function finish(commit){
     if(finished)return;
     finished=true;
-    const value=input.value.trim();
+    const value=multiline?input.value:input.value.trim();
     field.remove();
-    if(commit&&value&&value!==item.label)save(value);
+    if(commit&&value.trim()&&value!==item.label)save(value);
   }
   for(const type of ['pointerdown','click'])field.addEventListener(type,event=>event.stopPropagation());
   input.addEventListener('keydown',event=>{
     event.stopPropagation();
     if(event.isComposing||event.keyCode===229)return;
+    if(multiline&&event.shiftKey&&event.key==='Enter')return;
     if(event.key==='Enter'||event.key==='Escape'){
       event.preventDefault();
       finish(event.key==='Enter');

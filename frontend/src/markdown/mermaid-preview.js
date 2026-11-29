@@ -46,7 +46,9 @@ export function createMermaidPreview({render, parse}, source) {
         }
         if (shape.localName==='rect' && !attributes.rx) attributes.rx=9;
         const id=node.getAttribute('data-id');
-        nodes.push({kind:'node', tag:shape.localName, id, label:node.textContent.trim() || id, attributes, targets:new Map()});
+        const lines=[...node.querySelectorAll('.pele-label > tspan[y]')];
+        const label=lines.length?lines.map(line=>line.textContent===' '?'':line.textContent).join('\n'):node.textContent.trim();
+        nodes.push({kind:'node', tag:shape.localName, id, label:label || id, attributes, targets:new Map()});
       }
       const byId = new Map(nodes.map(node => [node.id, node]));
       const labels=new Map([...root.querySelectorAll('.pele-edge-label[data-id]')].map(el=>[el.getAttribute('data-id'),el.textContent.trim()]));
