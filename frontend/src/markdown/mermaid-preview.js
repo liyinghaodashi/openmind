@@ -57,13 +57,12 @@ export function createMermaidPreview({render, parse}, source) {
         }
       }
       geometry = {viewBox:root.getAttribute('viewBox'), headers, nodes};
-      root.id='workbench';
       const style=root.ownerDocument.createElementNS(root.namespaceURI,'style');
       style.textContent=`
-        #workbench:target>g{--_a:#ededeb;--_b:#c6c7c3;--_s:#fafaf9;--_fg:#242521;--_m:#454641;--_l:#60625d}
-        #workbench:target .pele-lane>rect:first-child[fill="none"]{fill:white}
-        #workbench:target .pele-label{fill:var(--_fg)}
-        #workbench:target .pele-cluster-label{font-weight:600}
+        .pele-swimlane>g{--_a:#ededeb;--_b:#c6c7c3;--_s:#fafaf9;--_fg:#242521;--_m:#454641;--_l:#60625d}
+        .pele-swimlane .pele-lane>rect:first-child[fill="none"]{fill:white}
+        .pele-swimlane .pele-label{fill:var(--_fg)}
+        .pele-swimlane .pele-cluster-label{font-weight:600}
       `;
       root.append(style);
       diagram = new XMLSerializer().serializeToString(root);

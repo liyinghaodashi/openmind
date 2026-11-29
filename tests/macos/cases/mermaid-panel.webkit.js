@@ -42,8 +42,17 @@ try{
   const checkLaneActions=()=>assert(laneActions().map(button=>button.textContent).join(',')==='新建泳道','未选中时应显示泳道操作');
   const changed=original.replace('graph LR\nA --> B',swimlane);
   assert(documentFile.source===changed&&selected()==='swimlane'&&!viewer.querySelector('img').hidden,'泳道图未保存或预览失败');
+  const inlineBlock=markdown.editable.querySelector('[data-mermaid-preview="ready"]');
+  const inlineURL=JSON.parse(inlineBlock.style.getPropertyValue('--mermaid-image').slice(4,-1));
+  assert(inlineURL===viewer.querySelector('img').src,'正文与工作台应使用相同的泳道图及样式');
   const svg=await (await fetch(viewer.querySelector('img').src)).text();
-  const lanes=new DOMParser().parseFromString(svg,'image/svg+xml').querySelectorAll('.pele-lane');
+  const diagram=document.importNode(new DOMParser().parseFromString(svg,'image/svg+xml').documentElement,true);
+  diagram.style.position='absolute';
+  document.body.append(diagram);
+  const lanes=diagram.querySelectorAll('.pele-lane');
+  assert(getComputedStyle(lanes[0].querySelector('rect')).fill==='rgb(255, 255, 255)','泳道底色应为白色');
+  assert(getComputedStyle(lanes[0].querySelector('.pele-cluster-label')).fontWeight==='600','泳道标题应加粗');
+  diagram.remove();
   assert([...lanes].map(lane=>lane.textContent.trim()).sort().join(',')==='泳道 1,泳道 2','默认泳道未渲染');
   for(const lane of lanes){
     const outline=lane.querySelector('rect');

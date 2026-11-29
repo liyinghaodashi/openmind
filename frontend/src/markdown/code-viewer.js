@@ -144,7 +144,7 @@ export function bindCodeViewer(container,editable,replaceSource){
     type.setValue(currentType(preview.source));
     type.trigger.disabled=editable.getAttribute('aria-readonly')==='true';
     lanes.setReadOnly(type.trigger.disabled);
-    if(preview.url)image.src=preview.url+(preview.geometry?'#workbench':'');
+    if(preview.url)image.src=preview.url;
     else image.removeAttribute('src');
     zoomControls.hidden=viewport.hidden=image.hidden=!preview.url;
     error.hidden=!!preview.url;
