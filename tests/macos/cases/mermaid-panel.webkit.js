@@ -217,41 +217,42 @@ try{
   const beforeRename=documentFile.source;
   clickNode();assert(!editor(),'首次点击应选中节点');
   clickNode();assert(document.activeElement===editor()&&editor().value==='节点 2','再次点击应在节点内编辑');
-  async function caretCenterAt(position){
+  async function checkNativeCaret(position){
     editor().setSelectionRange(position,position);
     editor().dispatchEvent(new Event('select',{bubbles:true}));
     await settle();
-    const caret=document.querySelector('.global-caret');
-    assert(!caret.hidden,'节点编辑时应显示光标');
-    const rect=caret.getBoundingClientRect();
-    return rect.top+rect.height/2;
+    assert(document.activeElement===editor()&&!editor().hasAttribute('data-global-caret')&&
+      document.querySelector('.global-caret').hidden&&getComputedStyle(editor()).caretColor!=='rgba(0, 0, 0, 0)',
+      '节点输入应显示 WebKit 原生插入光标');
   }
-  function editorCenter(){
-    const rect=editor().getBoundingClientRect();
-    return rect.top+rect.height/2;
-  }
-  assert(Math.abs(await caretCenterAt(1)-editorCenter())<2,'单行节点的光标应与居中文字对齐');
+  await checkNativeCaret(1);
   editor().value='取消编辑';
   editor().dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
   assert(!editor()&&documentFile.source===beforeRename&&!viewer.hidden,'Esc 应取消编辑');
-  clickNode();editor().value='审核"通过"';
+  clickNode();editor().value='这是一条条深"通过"';
   editor().dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',isComposing:true,bubbles:true}));
   assert(editor(),'输入法确认期间应继续编辑');
-  editor().setSelectionRange(2,2);
+  editor().setSelectionRange(6,6);
   const newline=new KeyboardEvent('keydown',{key:'Enter',shiftKey:true,bubbles:true,cancelable:true});
   assert(editor().dispatchEvent(newline)&&editor()===document.activeElement,'Shift + Enter 应允许原生换行并保持编辑');
   document.execCommand('insertLineBreak');
-  assert(editor().value==='审核\n"通过"','应在光标处插入换行');
+  assert(editor().value==='这是一条条深\n"通过"','应在光标处插入换行');
   editor().dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
   await settle();await state.queue.drain();
-  assert(documentFile.source===beforeRename.replace('node2["节点 2"]','node2["审核<br/>#34;通过#34;"]'),'改名应只修改节点标签');
+  assert(documentFile.source===beforeRename.replace('node2["节点 2"]','node2["这是一条条深<br/>#34;通过#34;"]'),'改名应只修改节点标签');
   await openDocument('根.md');await openDocument(path);await settle();await open();
   clickNode();
-  assert(node('node2').getAttribute('aria-label')==='审核\n"通过"'&&connectedLabels()==='节点 1','重新打开应保留新名称和已有连接');
+  assert(node('node2').getAttribute('aria-label')==='这是一条条深\n"通过"'&&connectedLabels()==='节点 1','重新打开应保留新名称和已有连接');
   clickNode();
-  assert(editor().value==='审核\n"通过"','重新编辑节点应保留换行');
-  const firstLine=await caretCenterAt(0),secondLine=await caretCenterAt(3);
-  assert(secondLine>firstLine&&Math.abs((firstLine+secondLine)/2-editorCenter())<2,'多行节点的光标应跟随当前行');
+  assert(editor().value==='这是一条条深\n"通过"','重新编辑节点应保留换行');
+  editor().value='这是一条条深\n1212';
+  for(const scale of ['放大','复位']){
+    action(scale);
+    await checkNativeCaret(editor().value.indexOf('1'));
+    document.execCommand('insertText',false,'X');
+    assert(editor().value==='这是一条条深\nX1212','文字应插入第二行行首');
+    document.execCommand('delete');
+  }
   editor().dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
   clickHeader('lane3');
   assert(add().textContent==='新建节点'&&laneActions()[1]?.textContent==='删除泳道','重开后新泳道应可选择');

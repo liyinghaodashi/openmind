@@ -48,6 +48,7 @@ export function editSwimlaneLabel(hit,item,save){
   const input=document.createElement(multiline?'textarea':'input');
   input.className='markdown-node-label-input';
   input.setAttribute('aria-label',item.kind==='lane'?'泳道名称':'节点内容');
+  if(multiline)input.setAttribute('data-native-caret','');
   input.value=item.label;
   field.append(input);
   hit.after(field);

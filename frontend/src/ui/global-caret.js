@@ -6,7 +6,7 @@ function isTextControl(element) {
 }
 
 function editableTarget(element) {
-  if (!element || element.disabled || element.readOnly) return null;
+  if (!element || element.disabled || element.readOnly || element.hasAttribute('data-native-caret')) return null;
   return isTextControl(element) || element.isContentEditable ? element : null;
 }
 
