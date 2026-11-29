@@ -14,7 +14,7 @@ try{
   const original=documentFile.source;
   const checkPanel=()=>assert(viewer.querySelector('.markdown-mermaid-panel')?.childNodes.length===0,'工作台右栏应为空');
   checkPanel();
-  viewer.querySelector('button').click();await open();checkPanel();
+  viewer.querySelector('[aria-label^="收起代码块"]').click();await open();checkPanel();
   await openDocument('根.md');await openDocument(path);await settle();await open();checkPanel();
   assert(markdown.currentSource()===original,'重开文档后 Mermaid 原文发生变化');
   const type=viewer.querySelector('[aria-haspopup=listbox]'),dialog=document.getElementById('mermaid-type-dialog');
@@ -55,7 +55,7 @@ try{
   assert(!dialog.open&&documentFile.source===changed.replace(swimlane,'flowchart TD'),'空图切换失败');
   choose('swimlane');await settle();await state.queue.drain();
   const header=id=>viewer.querySelector('.markdown-swimlane-headers [data-id="'+id+'"]');
-  const add=()=>viewer.querySelector('.markdown-mermaid-panel button');
+  const add=()=>viewer.querySelector('.markdown-lane-actions button');
   function clickHeader(id){
     const rect=header(id).getBoundingClientRect();
     const target=document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2);
@@ -153,6 +153,13 @@ try{
   assert(documentFile.source===sameLane,'有虚连的节点应支持可见箭头');
   await openDocument('根.md');await openDocument(path);await settle();await open();checkLaneActions();
   node('node2').dispatchEvent(new MouseEvent('click',{bubbles:true}));
+  const inspector=viewer.querySelector('.markdown-mermaid-panel'),divider=viewer.querySelector('.markdown-mermaid-divider');
+  assert(inspector.getBoundingClientRect().width>0&&inspector.querySelector('h2').textContent==='节点连线','节点选中后应出现连线面板');
+  if(divider.getBoundingClientRect().width){
+    const width=image.getBoundingClientRect().width;
+    divider.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true}));
+    assert(image.getBoundingClientRect().width<width,'连线面板宽度应可调整');
+  }
   assert(connectedLabels()==='节点 1,节点 3','重开后应显示已有目标');
   const edgeField=()=>viewer.querySelectorAll('.markdown-edge-label')[1];
   assert(viewer.querySelectorAll('.markdown-edge-label').length===2&&!drop.parentElement.querySelector('input'),'每条已有连接应独立显示输入框');
@@ -197,7 +204,7 @@ try{
   clickNode();
   assert(node('node2').getAttribute('aria-label')==='审核 "通过"'&&connectedLabels()==='节点 1','重新打开应保留新名称和已有连接');
   clickHeader('lane3');
-  assert(add().textContent==='新建节点'&&laneActions().length===0,'重开后新泳道应可选择');
+  assert(add().textContent==='新建节点'&&laneActions().length===1,'重开后新泳道应可选择');
   clickHeader('lane3');
   assert(editor()===document.activeElement&&editor().value==='泳道 3','再次点击泳道应编辑当前名称');
   editor().value='审核 "通过"';
@@ -207,7 +214,7 @@ try{
   assert(header('lane3').getAttribute('aria-label')==='审核 "通过"'&&documentFile.source.includes('lane3["审核 #34;通过#34;"]'),'泳道改名应保存并在重开后显示');
   choose('flowchart');dialog.querySelector('[value="switch"]').click();await settle();await state.queue.drain();
   assert(!dialog.open&&selected()==='flowchart'&&documentFile.source===changed.replace(swimlane,'flowchart TD'),'切换流程图失败');
-  viewer.querySelector('button').click();
+  viewer.querySelector('[aria-label^="收起代码块"]').click();
   assert(markdown.editable.querySelector('[data-mermaid-preview="ready"] pre code').textContent.trim()==='flowchart TD','正文预览未同步');
   window.webkit.messageHandlers.result.postMessage({passed:true,message:'PASS: Mermaid type switch, confirmation, inline preview, save and reopen'});
 }catch(error){window.webkit.messageHandlers.result.postMessage({passed:false,message:error.message})}

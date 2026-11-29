@@ -40,7 +40,7 @@ export function createSwimlaneControls(panel,onInsert){
   const newLane=document.createElement('button');
   newLane.type='button';
   newLane.textContent='新建泳道';
-  actions.append(newLane);
+
   newLane.addEventListener('click',()=>onInsert((source,parse)=>{
     const diagram=parse(source);
     const titles=new Set(diagram.subgraphs.map(group=>group.title));
@@ -63,6 +63,7 @@ export function createSwimlaneControls(panel,onInsert){
     for(const hit of overlay.children){
       hit.setAttribute('aria-pressed',String(hit.dataset.id===item?.id&&hit.dataset.kind===item?.kind));
     }
+    actions.replaceChildren();
     if(item?.kind==='node'){
       from.textContent=item.label;
       const rows=[];
@@ -81,10 +82,13 @@ export function createSwimlaneControls(panel,onInsert){
         row.append(edgeLabelInput(edge,add.disabled,onInsert));
         rows.push(row);
       }
-      panel.replaceChildren(...rows,connection);
-    }else if(item)panel.replaceChildren(add);
-    else if(hasDiagram)panel.replaceChildren(actions);
-    else panel.replaceChildren();
+      const heading=document.createElement('h2');
+      heading.textContent='节点连线';
+      panel.replaceChildren(heading,...rows,connection);
+    }else{
+      panel.replaceChildren();
+      if(hasDiagram)actions.append(item?add:newLane);
+    }
   }
   add.addEventListener('click',()=>{if(selected?.kind==='lane')onInsert((source,parse)=>insertNode(source,selected.id,parse))});
 
@@ -179,7 +183,7 @@ export function createSwimlaneControls(panel,onInsert){
     }
     select(items.find(item=>item.id===selected?.id&&item.kind===selected.kind));
   }
-  return {overlay,add,show,clearSelection:()=>select(),setReadOnly(value){
+  return {overlay,actions,add,show,clearSelection:()=>select(),setReadOnly(value){
     newLane.disabled=add.disabled=value;
     for(const button of panel.querySelectorAll('.markdown-remove-connection,.markdown-edge-label'))button.disabled=value;
   }};

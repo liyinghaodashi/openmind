@@ -83,7 +83,9 @@ export function bindCodeViewer(container,editable,replaceSource){
     event.preventDefault();
     buttons[(buttons.indexOf(event.target)+step+buttons.length)%buttons.length].focus();
   });
-  canvas.append(viewport,error,close,type.element,zoomControls);
+  const toolbar=document.createElement('div');
+  toolbar.className='markdown-mermaid-toolbar';
+  canvas.append(viewport,error);
   const resetView=bindDiagramPan(viewport,layer,zoomOut,zoomIn,resetButton);
   const panel=document.createElement('div');
   panel.className='markdown-mermaid-panel';
@@ -109,7 +111,8 @@ export function bindCodeViewer(container,editable,replaceSource){
     if(!event.target.closest('[data-kind]'))lanes.clearSelection();
   });
   image.after(lanes.overlay);
-  panes.append(canvas,divider,panel);
+  toolbar.append(type.element,lanes.actions,zoomControls,close);
+  panes.append(toolbar,canvas,divider,panel);
   const stopResize=bindSplitDivider(divider,canvas);
 
   const buttons=new Map();
@@ -145,7 +148,7 @@ export function bindCodeViewer(container,editable,replaceSource){
     type.setValue(currentType(preview.source));
     type.trigger.disabled=editable.getAttribute('aria-readonly')==='true';
     lanes.setReadOnly(type.trigger.disabled);
-    if(preview.url)image.src=preview.url;
+    if(preview.url)image.src=preview.url+(preview.geometry?'#workbench':'');
     else image.removeAttribute('src');
     zoomControls.hidden=viewport.hidden=image.hidden=!preview.url;
     error.hidden=!!preview.url;
