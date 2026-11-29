@@ -1,3 +1,4 @@
+import {editSwimlaneLabel,renameSwimlaneNode} from './swimlane-label.js';
 import {removeSwimlaneConnection} from './remove-swimlane-connection.js';
 const svgNamespace='http://www.w3.org/2000/svg';
 
@@ -65,6 +66,7 @@ export function createSwimlaneControls(panel,onInsert){
   drop.className='markdown-node-drop';
   connection.append(from,arrow,drop);
   let selected,drag,hasDiagram=false,suppressClick=false;
+  let cancelEdit;
   function select(item){
     selected=item;
     for(const hit of overlay.children){
@@ -146,6 +148,8 @@ export function createSwimlaneControls(panel,onInsert){
   }
   window.addEventListener('blur',cancelDrag);
   function show(geometry){
+    cancelEdit?.();
+    cancelEdit=undefined;
     cancelDrag();
     hasDiagram=!!geometry;
     overlay.replaceChildren();
@@ -163,12 +167,18 @@ export function createSwimlaneControls(panel,onInsert){
       hit.setAttribute('role','button');
       hit.setAttribute('tabindex','0');
       hit.setAttribute('aria-label',item.label);
+      function activate(){
+        if(item.kind==='node'&&item===selected&&!add.disabled){
+          cancelEdit?.();
+          cancelEdit=editSwimlaneLabel(hit,item,value=>onInsert((source,parse)=>renameSwimlaneNode(source,item.id,value,parse)));
+        }else select(item);
+      }
       hit.addEventListener('click',event=>{
-        if(!suppressClick||!event.detail)select(item);
+        if(!suppressClick||!event.detail)activate();
         suppressClick=false;
       });
       hit.addEventListener('keydown',event=>{
-        if(event.key==='Enter'||event.key===' '){event.preventDefault();select(item)}
+        if(event.key==='Enter'||event.key===' '){event.preventDefault();activate()}
       });
       if(item.kind==='node')bindTarget(hit,item);
       else hit.addEventListener('pointerdown',()=>{suppressClick=false});
