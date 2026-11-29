@@ -185,8 +185,11 @@
 
 .markdown-node-connection:has(.markdown-remove-connection){position:relative}
 .markdown-node-connection:has(.markdown-remove-connection) .markdown-connected-target{padding-right:26px}
-.markdown-remove-connection{position:absolute;right:14px;align-self:center;width:22px;height:22px;border:0;border-radius:6px;background:transparent;color:#59645f;cursor:pointer}
+.markdown-remove-connection{grid-row:1;grid-column:3;position:absolute;right:2px;align-self:center;width:22px;height:22px;border:0;border-radius:6px;background:transparent;color:#59645f;cursor:pointer}
 .markdown-remove-connection::before{content:"×";font-size:16px}
 .markdown-remove-connection:is(:hover,:focus-visible){background:#282828;color:white}
 
 .markdown-node-label-input{pointer-events:auto;box-sizing:border-box;width:100%;height:100%;padding:2px 4px;border:1.5px solid #263b42;border-radius:8px;background:white;color:#213540;text-align:center;font:16px system-ui;outline:none;-webkit-user-select:text;user-select:text}
+
+.markdown-edge-label{grid-column:1/-1;box-sizing:border-box;width:100%;min-width:0;padding:5px 8px;border:0;border-radius:6px;background:white;color:inherit;font:inherit;-webkit-user-select:text;user-select:text}
+.markdown-edge-label:focus-visible{outline:1px solid #788d91}

@@ -154,6 +154,16 @@ try{
   await openDocument('根.md');await openDocument(path);await settle();await open();checkLaneActions();
   node('node2').dispatchEvent(new MouseEvent('click',{bubbles:true}));
   assert(connectedLabels()==='节点 1,节点 3','重开后应显示已有目标');
+  const edgeField=()=>viewer.querySelectorAll('.markdown-edge-label')[1];
+  assert(viewer.querySelectorAll('.markdown-edge-label').length===2&&!drop.parentElement.querySelector('input'),'每条已有连接应独立显示输入框');
+  edgeField().focus();edgeField().value='审核 | 通过';edgeField().dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
+  await settle();await state.queue.drain();
+  const labeled=sameLane.replace('node2 --> node3','node2 -->|"审核 #124; 通过"| node3');
+  assert(documentFile.source===labeled,'应仅修改选中的可见连线');
+  await openDocument('根.md');await openDocument(path);await settle();await open();node('node2').dispatchEvent(new MouseEvent('click',{bubbles:true}));
+  assert(edgeField().value==='审核 | 通过','连线文字应保存并显示');
+  edgeField().focus();edgeField().value='';edgeField().dispatchEvent(new Event('change',{bubbles:true}));await settle();await state.queue.drain();
+  assert(documentFile.source===sameLane,'清空文字后应保留连线');
   const remove=viewer.querySelector('[aria-label="删除连接：节点 2 → 节点 3"]');
   assert(remove&&!drop.parentElement.querySelector('button'),'只有已连接行应显示删除按钮');
   remove.click();await settle();await state.queue.drain();

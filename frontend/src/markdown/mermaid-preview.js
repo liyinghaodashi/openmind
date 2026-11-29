@@ -44,12 +44,15 @@ export function createMermaidPreview({render, parse}, source) {
         }
         if (shape.localName==='rect' && !attributes.rx) attributes.rx=9;
         const id=node.getAttribute('data-id');
-        nodes.push({kind:'node', tag:shape.localName, id, label:node.textContent.trim() || id, attributes, targets:new Set()});
+        nodes.push({kind:'node', tag:shape.localName, id, label:node.textContent.trim() || id, attributes, targets:new Map()});
       }
       const byId = new Map(nodes.map(node => [node.id, node]));
+      const labels=new Map([...root.querySelectorAll('.pele-edge-label[data-id]')].map(el=>[el.getAttribute('data-id'),el.textContent.trim()]));
       for (const edge of model.edges) {
         const start = byId.get(edge.start), target = byId.get(edge.end);
-        if (start && target && edge.stroke !== 'invisible') start.targets.add(target);
+        if (start && target && edge.stroke !== 'invisible' && !start.targets.has(target)){
+          start.targets.set(target,{id:edge.id,start:edge.start,end:edge.end,label:labels.get(edge.id)||''});
+        }
       }
       geometry = {viewBox:root.getAttribute('viewBox'), headers, nodes};
       diagram = new XMLSerializer().serializeToString(root);

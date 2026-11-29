@@ -1,3 +1,4 @@
+import {edgeLabelInput} from './swimlane-edge-label.js';
 import {editSwimlaneLabel,renameSwimlaneNode} from './swimlane-label.js';
 import {removeSwimlaneConnection} from './remove-swimlane-connection.js';
 const svgNamespace='http://www.w3.org/2000/svg';
@@ -65,7 +66,7 @@ export function createSwimlaneControls(panel,onInsert){
     if(item?.kind==='node'){
       from.textContent=item.label;
       const rows=[];
-      for(const target of item.targets){
+      for(const [target,edge] of item.targets){
         const label=document.createElement('span');
         label.className='markdown-connected-target';
         label.textContent=target.label;
@@ -77,6 +78,7 @@ export function createSwimlaneControls(panel,onInsert){
         remove.addEventListener('click',()=>onInsert((source,parse)=>removeSwimlaneConnection(source,item.id,target.id,parse),'此连接使用了复合语法，请在 Mermaid 源码中删除。'));
         const row=connection.cloneNode(false);
         row.append(from.cloneNode(true),arrow.cloneNode(true),label,remove);
+        row.append(edgeLabelInput(edge,add.disabled,onInsert));
         rows.push(row);
       }
       panel.replaceChildren(...rows,connection);
@@ -178,6 +180,6 @@ export function createSwimlaneControls(panel,onInsert){
   }
   return {overlay,add,show,clearSelection:()=>select(),setReadOnly(value){
     newLane.disabled=add.disabled=value;
-    for(const button of panel.querySelectorAll('.markdown-remove-connection'))button.disabled=value;
+    for(const button of panel.querySelectorAll('.markdown-remove-connection,.markdown-edge-label'))button.disabled=value;
   }};
 }
