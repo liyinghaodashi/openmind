@@ -117,14 +117,13 @@
 #markdown-editor .markdown-code-viewer>div{height:100%;box-sizing:border-box;margin:0;padding:0}
 
 #markdown-editor [data-mermaid-preview="ready"]::before,.markdown-diagram-viewport{
+  background-color:var(--markdown-block-background);
   display:block;box-sizing:border-box;border-radius:12px;
   box-shadow:inset 0 1px 1px #fffe,inset 0 0 0 1px #70869026;
 }
 #markdown-editor [data-mermaid-preview="ready"]::before{
-  background-color:#edf3f4;
-  background-image:var(--mermaid-image,none),radial-gradient(ellipse at 12% 0%,#cfe6e899,transparent 62%),linear-gradient(120deg,#ffffff99,#e6e7f199);
-  background-position:center;background-size:contain,cover,cover;background-repeat:no-repeat;
-  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)
+  background-image:var(--mermaid-image,none);
+  background-position:center;background-size:contain;background-repeat:no-repeat;
 }
 #markdown-editor [data-mermaid-preview="ready"]::before{content:"";position:static;width:100%;height:var(--mermaid-height);margin-bottom:6px}
 #markdown-editor [data-mermaid-preview="ready"]>pre{display:none!important}
@@ -150,7 +149,7 @@
 .markdown-mermaid-type [role=option][aria-selected=true]::after{content:"";width:8px;height:4px;margin-left:auto;border-left:1.5px solid;border-bottom:1.5px solid;transform:rotate(-45deg)}
 .markdown-mermaid-type button:focus-visible{outline:2px solid #77878a;outline-offset:-2px}
 .markdown-mermaid-canvas>.markdown-code-button{position:absolute;right:8px;top:8px}
-.markdown-diagram-viewport{background-color:var(--markdown-block-background);position:absolute;inset:0;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none;cursor:grab}
+.markdown-diagram-viewport{position:absolute;inset:0;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none;cursor:grab}
 .markdown-diagram-layer{position:absolute;inset:0}
 .markdown-diagram-viewport.panning,.markdown-diagram-viewport.panning *{cursor:grabbing}
 .markdown-mermaid-expanded{display:block;box-sizing:border-box;-webkit-user-drag:none;width:100%;height:100%;min-width:0;min-height:0;object-fit:contain;padding:16px}
