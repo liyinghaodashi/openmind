@@ -186,7 +186,7 @@
 .markdown-swimlane-headers [data-kind]{fill:transparent;pointer-events:all;cursor:pointer}
 .markdown-swimlane-headers [data-kind]:hover{fill:#182e3912}
 .markdown-swimlane-headers [data-kind][aria-pressed=true],.markdown-swimlane-headers [data-kind]:focus-visible{fill:#1717170d;stroke:#474747;stroke-width:1.5;vector-effect:non-scaling-stroke}
-.markdown-lane-actions{display:flex}
+.markdown-lane-actions{display:flex;gap:6px}
 .markdown-lane-actions:empty{display:none}
 .markdown-lane-actions button{display:flex;align-items:center;gap:6px;height:32px;padding:0 12px;font:500 13px system-ui;border:0;border-radius:8px;background:#282828;color:white;cursor:pointer}
 
@@ -196,8 +196,10 @@
 .markdown-diagram-zoom button:is(:hover,:focus-visible):enabled{background:#252525;color:white}
 .markdown-diagram-zoom button:disabled{opacity:.35;cursor:default}
 
-.markdown-lane-actions button::before{content:"+";font:18px/1 system-ui}
+.markdown-lane-actions button:not(.markdown-delete-item)::before{content:"+";font:18px/1 system-ui}
 .markdown-lane-actions button:hover:enabled{background:#444}
+.markdown-lane-actions .markdown-delete-item{background:#efefef;color:#444}
+.markdown-lane-actions .markdown-delete-item:hover:enabled{background:#dedede}
 .markdown-node-connection{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px;padding:10px;margin-bottom:8px;border-radius:10px;background:var(--markdown-block-background);font-size:13px}
 .markdown-node-connection>span:first-child,.markdown-node-drop,.markdown-node-drag{padding:9px 6px;border-radius:8px;text-align:center;overflow-wrap:anywhere}
 .markdown-node-connection>span:first-child,.markdown-node-drag{background:#282828;color:white}

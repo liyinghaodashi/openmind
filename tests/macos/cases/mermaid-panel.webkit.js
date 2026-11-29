@@ -213,7 +213,7 @@ try{
   clickNode();
   assert(node('node2').getAttribute('aria-label')==='审核 "通过"'&&connectedLabels()==='节点 1','重新打开应保留新名称和已有连接');
   clickHeader('lane3');
-  assert(add().textContent==='新建节点'&&laneActions().length===1,'重开后新泳道应可选择');
+  assert(add().textContent==='新建节点'&&laneActions()[1]?.textContent==='删除泳道','重开后新泳道应可选择');
   clickHeader('lane3');
   assert(editor()===document.activeElement&&editor().value==='泳道 3','再次点击泳道应编辑当前名称');
   editor().value='审核 "通过"';
@@ -221,6 +221,15 @@ try{
   await settle();await state.queue.drain();
   await openDocument('根.md');await openDocument(path);await settle();await open();
   assert(header('lane3').getAttribute('aria-label')==='审核 "通过"'&&documentFile.source.includes('lane3["审核 #34;通过#34;"]'),'泳道改名应保存并在重开后显示');
+  const deleteSelected=()=>viewer.querySelector('.markdown-delete-item').click();
+  node('node3').dispatchEvent(new MouseEvent('click',{bubbles:true}));
+  assert(laneActions()[0]?.textContent==='删除节点','节点选中时应显示删除按钮');
+  deleteSelected();await settle();await state.queue.drain();
+  assert(!node('node3')&&!documentFile.source.includes('node3')&&node('node4')&&documentFile.source.includes('node2 --> node1'),'删除节点应清理关联边并保留其他节点和边');
+  clickHeader('lane1');deleteSelected();await settle();await state.queue.drain();
+  await openDocument('根.md');await openDocument(path);await settle();await open();
+  assert(!header('lane1')&&!node('node2')&&!node('node4')&&node('node1')&&header('lane3')&&!documentFile.source.includes('node2 --> node1'),'删除非空泳道应清理成员和跨泳道连接并保存');
+  checkLaneActions();
   choose('flowchart');dialog.querySelector('[value="switch"]').click();await settle();await state.queue.drain();
   assert(!dialog.open&&selected()==='flowchart'&&documentFile.source===changed.replace(swimlane,'flowchart TD'),'切换流程图失败');
   viewer.querySelector('[aria-label^="收起代码块"]').click();

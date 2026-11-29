@@ -1,3 +1,4 @@
+import {removeSwimlaneItem} from './remove-swimlane-item.js';
 import {edgeLabelInput} from './swimlane-edge-label.js';
 import {editSwimlaneLabel,renameSwimlane,renameSwimlaneNode} from './swimlane-label.js';
 import {removeSwimlaneConnection} from './remove-swimlane-connection.js';
@@ -37,6 +38,19 @@ export function createSwimlaneControls(panel,onInsert){
   add.textContent='新建节点';
   const actions=document.createElement('div');
   actions.className='markdown-lane-actions';
+  const deleteItem=document.createElement('button');
+  deleteItem.type='button';
+  deleteItem.className='markdown-delete-item';
+  deleteItem.addEventListener('click',()=>{
+    if(selected)onInsert((source,parse)=>removeSwimlaneItem(source,selected,parse),'此项使用了复合语法，请在 Mermaid 源码中删除。');
+  });
+  actions.addEventListener('keydown',event=>{
+    if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;
+    const buttons=[...actions.querySelectorAll('button:enabled')];
+    if(buttons.length<2)return;
+    event.preventDefault();
+    buttons[1-buttons.indexOf(event.target)]?.focus();
+  });
   const newLane=document.createElement('button');
   newLane.type='button';
   newLane.textContent='新建泳道';
@@ -90,6 +104,10 @@ export function createSwimlaneControls(panel,onInsert){
     }else{
       panel.replaceChildren();
       if(hasDiagram)actions.append(item?add:newLane);
+    }
+    if(item){
+      deleteItem.textContent=item.kind==='lane'?'删除泳道':'删除节点';
+      actions.append(deleteItem);
     }
   }
   add.addEventListener('click',()=>{if(selected?.kind==='lane')onInsert((source,parse)=>insertNode(source,selected.id,parse))});
@@ -186,7 +204,7 @@ export function createSwimlaneControls(panel,onInsert){
     select(items.find(item=>item.id===selected?.id&&item.kind===selected.kind));
   }
   return {overlay,actions,add,show,clearSelection:()=>select(),setReadOnly(value){
-    newLane.disabled=add.disabled=value;
+    deleteItem.disabled=newLane.disabled=add.disabled=value;
     for(const button of panel.querySelectorAll('.markdown-remove-connection,.markdown-edge-label'))button.disabled=value;
   }};
 }
