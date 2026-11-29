@@ -1,5 +1,27 @@
+function encodeLabel(value){
+  return value.replace(/[&"#<>`]/g,char=>'#'+char.codePointAt(0)+';');
+}
+
+export function renameSwimlane(source,id,value,parse){
+  const group=parse(source).subgraphLookup.get(id);
+  if(!group)return;
+  const lines=source.split('\n');
+  const definition=id+'["'+encodeLabel(value)+'"]';
+  const expected=parse('swimlane-beta TB\nsubgraph '+definition+'\nend').subgraphLookup.get(id)?.title;
+  const matches=[];
+  for(const [index,line] of lines.entries()){
+    const declaration=/^(\s*subgraph[ \t]+)([^\s[;]+)(?:[ \t]*\[(?:"[^"]*"|[^\]]*)\])?([ \t]*;?[ \t]*(?:%%.*)?\r?)$/.exec(line);
+    if(declaration?.[2]===id)matches.push([index,declaration[1]+definition+declaration[3]]);
+  }
+  if(matches.length!==1)return;
+  const [index,replacement]=matches[0];
+  lines[index]=replacement;
+  const next=lines.join('\n');
+  if(parse(next).subgraphLookup.get(id)?.title===expected)return next;
+}
+
 export function renameSwimlaneNode(source,id,value,parse){
-  const encoded=value.replace(/[&"#<>`]/g,char=>'#'+char.codePointAt(0)+';');
+  const encoded=encodeLabel(value);
   const definition=id+'["'+encoded+'"]';
   const annotation=id+'@{ label: "'+encoded+'" }';
   const lines=source.split('\n');
@@ -24,7 +46,7 @@ export function editSwimlaneLabel(hit,item,save){
   for(const key of ['x','y','width','height'])field.setAttribute(key,box[key]);
   const input=document.createElement('input');
   input.className='markdown-node-label-input';
-  input.setAttribute('aria-label','节点内容');
+  input.setAttribute('aria-label',item.kind==='lane'?'泳道名称':'节点内容');
   input.value=item.label;
   field.append(input);
   hit.after(field);

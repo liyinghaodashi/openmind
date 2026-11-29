@@ -1,5 +1,5 @@
 import {edgeLabelInput} from './swimlane-edge-label.js';
-import {editSwimlaneLabel,renameSwimlaneNode} from './swimlane-label.js';
+import {editSwimlaneLabel,renameSwimlane,renameSwimlaneNode} from './swimlane-label.js';
 import {removeSwimlaneConnection} from './remove-swimlane-connection.js';
 const svgNamespace='http://www.w3.org/2000/svg';
 
@@ -160,9 +160,10 @@ export function createSwimlaneControls(panel,onInsert){
       hit.setAttribute('tabindex','0');
       hit.setAttribute('aria-label',item.label);
       function activate(){
-        if(item.kind==='node'&&item===selected&&!add.disabled){
+        if(item===selected&&!add.disabled){
+          const rename=item.kind==='lane'?renameSwimlane:renameSwimlaneNode;
           cancelEdit?.();
-          cancelEdit=editSwimlaneLabel(hit,item,value=>onInsert((source,parse)=>renameSwimlaneNode(source,item.id,value,parse)));
+          cancelEdit=editSwimlaneLabel(hit,item,value=>onInsert((source,parse)=>rename(source,item.id,value,parse)));
         }else select(item);
       }
       hit.addEventListener('click',event=>{

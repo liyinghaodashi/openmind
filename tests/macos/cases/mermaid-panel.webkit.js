@@ -198,6 +198,13 @@ try{
   assert(node('node2').getAttribute('aria-label')==='审核 "通过"'&&connectedLabels()==='节点 1','重新打开应保留新名称和已有连接');
   clickHeader('lane3');
   assert(add().textContent==='新建节点'&&laneActions().length===0,'重开后新泳道应可选择');
+  clickHeader('lane3');
+  assert(editor()===document.activeElement&&editor().value==='泳道 3','再次点击泳道应编辑当前名称');
+  editor().value='审核 "通过"';
+  editor().dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
+  await settle();await state.queue.drain();
+  await openDocument('根.md');await openDocument(path);await settle();await open();
+  assert(header('lane3').getAttribute('aria-label')==='审核 "通过"'&&documentFile.source.includes('lane3["审核 #34;通过#34;"]'),'泳道改名应保存并在重开后显示');
   choose('flowchart');dialog.querySelector('[value="switch"]').click();await settle();await state.queue.drain();
   assert(!dialog.open&&selected()==='flowchart'&&documentFile.source===changed.replace(swimlane,'flowchart TD'),'切换流程图失败');
   viewer.querySelector('button').click();
