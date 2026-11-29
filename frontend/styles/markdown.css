@@ -198,7 +198,7 @@
 
 .markdown-lane-actions button:not(.markdown-delete-item)::before{content:"+";font:18px/1 system-ui}
 .markdown-lane-actions button:hover:enabled{background:#444}
-.markdown-lane-actions .markdown-delete-item{background:#efefef;color:#444}
+.markdown-lane-actions .markdown-delete-item{background:#efefef;color:#b42318}
 .markdown-lane-actions .markdown-delete-item:hover:enabled{background:#dedede}
 .markdown-node-connection{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px;padding:10px;margin-bottom:8px;border-radius:10px;background:var(--markdown-block-background);font-size:13px}
 .markdown-node-connection>span:first-child,.markdown-node-drop,.markdown-node-drag{padding:9px 6px;border-radius:8px;text-align:center;overflow-wrap:anywhere}
