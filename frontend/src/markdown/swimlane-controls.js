@@ -32,6 +32,30 @@ export function createSwimlaneControls(panel,onInsert){
   const add=document.createElement('button');
   add.type='button';
   add.textContent='新建节点';
+  const actions=document.createElement('div');
+  actions.className='markdown-lane-actions';
+  const direction=document.createElement('button'),newLane=document.createElement('button');
+  direction.type=newLane.type='button';
+  direction.textContent='切换泳道方向';
+  newLane.textContent='新建泳道';
+  actions.append(direction,newLane);
+  actions.addEventListener('keydown',event=>{
+    if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;
+    event.preventDefault();
+    (event.target===direction?newLane:direction).focus();
+  });
+  direction.addEventListener('click',()=>onInsert((source,parse)=>{
+    const next={LR:'TB',TB:'LR',RL:'BT',BT:'RL'}[parse(source).direction]||'LR';
+    return source.replace(/^((?:\s*---[^\S\n]*\n[\s\S]*?\n---(?:\n|$))?(?:\s*%%[^\n]*)*\s*swimlane-beta)\b(?:[ \t]+(?:LR|RL|TD|TB|BT)\b)?/i,'$1 '+next);
+  }));
+  newLane.addEventListener('click',()=>onInsert((source,parse)=>{
+    const diagram=parse(source);
+    const titles=new Set(diagram.subgraphs.map(group=>group.title));
+    let n=1;
+    while(diagram.nodes.has('lane'+n)||diagram.subgraphLookup.has('lane'+n)||titles.has('泳道 '+n))n++;
+    const separator=source.endsWith('\n')?'':'\n';
+    return source+separator+'  subgraph lane'+n+'["泳道 '+n+'"]\n  end\n';
+  }));
   const connection=document.createElement('div');
   connection.className='markdown-node-connection';
   const from=document.createElement('span'), arrow=document.createElement('span'), drop=document.createElement('span');
@@ -39,7 +63,7 @@ export function createSwimlaneControls(panel,onInsert){
   drop.textContent='拖入目标节点';
   drop.className='markdown-node-drop';
   connection.append(from,arrow,drop);
-  let selected,drag,suppressClick=false;
+  let selected,drag,hasDiagram=false,suppressClick=false;
   function select(item){
     selected=item;
     for(const hit of overlay.children){
@@ -58,6 +82,7 @@ export function createSwimlaneControls(panel,onInsert){
       }
       panel.replaceChildren(...rows,connection);
     }else if(item)panel.replaceChildren(add);
+    else if(hasDiagram)panel.replaceChildren(actions);
     else panel.replaceChildren();
   }
   add.addEventListener('click',()=>{if(selected?.kind==='lane')onInsert((source,parse)=>insertNode(source,selected.id,parse))});
@@ -115,6 +140,7 @@ export function createSwimlaneControls(panel,onInsert){
   window.addEventListener('blur',cancelDrag);
   function show(geometry){
     cancelDrag();
+    hasDiagram=!!geometry;
     overlay.replaceChildren();
     const items=geometry?[...geometry.headers,...geometry.nodes]:[];
     if(geometry)overlay.setAttribute('viewBox',geometry.viewBox);
@@ -143,5 +169,7 @@ export function createSwimlaneControls(panel,onInsert){
     }
     select(items.find(item=>item.id===selected?.id&&item.kind===selected.kind));
   }
-  return {overlay,add,show};
+  return {overlay,add,show,clearSelection:()=>select(),setReadOnly(value){
+    direction.disabled=newLane.disabled=add.disabled=value;
+  }};
 }

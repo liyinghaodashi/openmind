@@ -163,7 +163,8 @@
 .markdown-swimlane-headers [data-kind]{fill:transparent;pointer-events:all;cursor:pointer}
 .markdown-swimlane-headers [data-kind]:hover{fill:#182e3912}
 .markdown-swimlane-headers [data-kind][aria-pressed=true],.markdown-swimlane-headers [data-kind]:focus-visible{fill:#182e3924;stroke:#263b42;stroke-width:2;vector-effect:non-scaling-stroke}
-.markdown-mermaid-panel>button{margin:12px;padding:8px 12px;border:0;border-radius:8px;background:#282828;color:white;cursor:pointer}
+.markdown-lane-actions{display:flex;flex-wrap:wrap;gap:6px;padding:12px}
+.markdown-lane-actions button,.markdown-mermaid-panel>button{margin:12px;padding:8px 12px;border:0;border-radius:8px;background:#282828;color:white;cursor:pointer}
 
 .markdown-diagram-zoom{position:absolute;right:12px;bottom:12px;display:flex;gap:2px;padding:4px;border-radius:10px;background:#fffffff2;box-shadow:0 2px 8px #18333512}
 .markdown-diagram-zoom[hidden]{display:none}
@@ -171,6 +172,7 @@
 .markdown-diagram-zoom button:is(:hover,:focus-visible):enabled{background:#252525;color:white}
 .markdown-diagram-zoom button:disabled{opacity:.35;cursor:default}
 
+.markdown-lane-actions button{margin:0}
 .markdown-node-connection{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px;padding:12px;font-size:13px}
 .markdown-node-connection>span:first-child,.markdown-node-drop,.markdown-node-drag{padding:9px 6px;border-radius:8px;text-align:center;overflow-wrap:anywhere}
 .markdown-node-connection>span:first-child,.markdown-node-drag{background:#282828;color:white}

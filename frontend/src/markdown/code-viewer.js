@@ -104,6 +104,9 @@ export function bindCodeViewer(container,editable,replaceSource){
     replaceSource(body,next);
     updatePreview(active);
   });
+  viewport.addEventListener('click',event=>{
+    if(!event.target.closest('[data-kind]'))lanes.clearSelection();
+  });
   image.after(lanes.overlay);
   panes.append(canvas,divider,panel);
   const stopResize=bindSplitDivider(divider,canvas);
@@ -140,7 +143,7 @@ export function bindCodeViewer(container,editable,replaceSource){
     lanes.show(preview.geometry);
     type.setValue(currentType(preview.source));
     type.trigger.disabled=editable.getAttribute('aria-readonly')==='true';
-    lanes.add.disabled=type.trigger.disabled;
+    lanes.setReadOnly(type.trigger.disabled);
     if(preview.url)image.src=preview.url;
     else image.removeAttribute('src');
     zoomControls.hidden=viewport.hidden=image.hidden=!preview.url;
@@ -177,7 +180,10 @@ export function bindCodeViewer(container,editable,replaceSource){
   function layout(){
     frame=0;
     if(active&&(!editable.contains(active)||container.clientHeight===0))dismiss();
-    if(active)lanes.add.disabled=type.trigger.disabled=editable.getAttribute('aria-readonly')==='true';
+    if(active){
+      type.trigger.disabled=editable.getAttribute('aria-readonly')==='true';
+      lanes.setReadOnly(type.trigger.disabled);
+    }
     const bounds=container.getBoundingClientRect();
     for(const [block,button] of buttons){
       if(!editable.contains(block)){clearPreview(block);button.remove();buttons.delete(block)}

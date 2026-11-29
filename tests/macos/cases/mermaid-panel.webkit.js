@@ -38,6 +38,8 @@ try{
   assert(selected()==='flowchart'&&markdown.currentSource()===original,'取消后应保留原图');
   choose('swimlane');dialog.querySelector('[value="switch"]').click();await settle();await state.queue.drain();
   const swimlane='swimlane-beta LR\n  subgraph lane1["泳道 1"]\n  end\n  subgraph lane2["泳道 2"]\n  end';
+  const laneActions=()=>[...viewer.querySelectorAll('.markdown-lane-actions button')];
+  const checkLaneActions=()=>assert(laneActions().map(button=>button.textContent).join(',')==='切换泳道方向,新建泳道','未选中时应显示泳道操作');
   const changed=original.replace('graph LR\nA --> B',swimlane);
   assert(documentFile.source===changed&&selected()==='swimlane'&&!viewer.querySelector('img').hidden,'泳道图未保存或预览失败');
   const svg=await (await fetch(viewer.querySelector('img').src)).text();
@@ -67,7 +69,7 @@ try{
   const pointer=(kind,x,y)=>lane.dispatchEvent(new PointerEvent(kind,{bubbles:true,isPrimary:true,pointerId:1,clientX:x,clientY:y}));
   pointer('pointerdown',100,100);pointer('pointermove',126,114);pointer('pointerup',126,114);
   lane.dispatchEvent(new MouseEvent('click',{bubbles:true,detail:1}));
-  checkPanel();
+  checkLaneActions();
   for(const [i,el] of [image,lane,type].entries()){
     const box=el.getBoundingClientRect();
     assert(Math.abs(box.x-before[i].x-(i<2?26:0))<1&&Math.abs(box.y-before[i].y-(i<2?14:0))<1,'图表与泳道热区应同步平移，工具栏应固定');
@@ -111,7 +113,7 @@ try{
   const graph=new DOMParser().parseFromString(chainedSvg,'image/svg+xml');
   const positions=['node2','node3','node4'].map(id=>graph.querySelector('.pele-node[data-id="'+id+'"]').transform.baseVal.getItem(0).matrix);
   assert(positions.every((pos,i)=>pos.f===positions[0].f&&(!i||pos.e>positions[i-1].e))&&!graph.querySelector('.pele-edge'),'虚连节点应横向排列且隐藏连线');
-  await openDocument('根.md');await openDocument(path);await settle();await open();checkPanel();
+  await openDocument('根.md');await openDocument(path);await settle();await open();checkLaneActions();
   assert(markdown.currentSource()===chain,'重开后泳道节点丢失');
   const node=id=>viewer.querySelector('[data-kind="node"][data-id="'+id+'"]');
   function center(el){
@@ -149,13 +151,25 @@ try{
   const rows=[...viewer.querySelectorAll('.markdown-node-connection')].map(row=>row.textContent);
   assert(rows.join('|')==='节点 2→节点 1|节点 2→节点 3|节点 2→拖入目标节点','已有连接应逐行显示，拖入行应始终排在最后');
   assert(documentFile.source===sameLane,'有虚连的节点应支持可见箭头');
-  await openDocument('根.md');await openDocument(path);await settle();await open();checkPanel();
+  await openDocument('根.md');await openDocument(path);await settle();await open();checkLaneActions();
   node('node2').dispatchEvent(new MouseEvent('click',{bubbles:true}));
   assert(connectedLabels()==='节点 1,节点 3','重开后应显示已有目标');
   node('node1').dispatchEvent(new MouseEvent('click',{bubbles:true}));
   assert(connectedLabels()==='','切换到仅有入边的节点应清空目标列表');
   const linkedSvg=await (await fetch(viewer.querySelector('img').src)).text();
   assert(markdown.currentSource()===sameLane&&linkedSvg.includes('pele-edge'),'重新打开后连接未保存或未渲染');
+  image.click();checkLaneActions();
+  laneActions()[0].click();await settle();await state.queue.drain();
+  assert(documentFile.source===sameLane.replace('swimlane-beta LR','swimlane-beta TB'),'切换方向应保留所有节点和连线');
+  laneActions()[1].click();await settle();await state.queue.drain();
+  assert(documentFile.source.includes('subgraph lane3["泳道 3"]')&&header('lane3'),'新泳道应保存并渲染');
+  const vertical=header('lane3').getBoundingClientRect();
+  assert(vertical.width>vertical.height,'纵向泳道应显示顶部标题');
+  laneActions()[0].click();await settle();await state.queue.drain();
+  assert(documentFile.source.includes('swimlane-beta LR')&&header('lane3'),'应能切回横向');
+  await openDocument('根.md');await openDocument(path);await settle();await open();checkLaneActions();
+  clickHeader('lane3');
+  assert(add().textContent==='新建节点'&&laneActions().length===0,'重开后新泳道应可选择');
   choose('flowchart');dialog.querySelector('[value="switch"]').click();await settle();await state.queue.drain();
   assert(!dialog.open&&selected()==='flowchart'&&documentFile.source===changed.replace(swimlane,'flowchart TD'),'切换流程图失败');
   viewer.querySelector('button').click();
