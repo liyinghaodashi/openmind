@@ -226,6 +226,9 @@ try{
   assert(laneActions()[0]?.textContent==='删除节点','节点选中时应显示删除按钮');
   deleteSelected();await settle();await state.queue.drain();
   assert(!node('node3')&&!documentFile.source.includes('node3')&&node('node4')&&documentFile.source.includes('node2 --> node1'),'删除节点应清理关联边并保留其他节点和边');
+  const afterDelete=new DOMParser().parseFromString(await (await fetch(image.src)).text(),'image/svg+xml');
+  const [first,last]=['node2','node4'].map(id=>afterDelete.querySelector('.pele-node[data-id="'+id+'"]').transform.baseVal.getItem(0).matrix);
+  assert(first.e===last.e&&first.f<last.f,'删除中间节点后同泳道应保持单列顺序');
   clickHeader('lane1');deleteSelected();await settle();await state.queue.drain();
   await openDocument('根.md');await openDocument(path);await settle();await open();
   assert(!header('lane1')&&!node('node2')&&!node('node4')&&node('node1')&&header('lane3')&&!documentFile.source.includes('node2 --> node1'),'删除非空泳道应清理成员和跨泳道连接并保存');

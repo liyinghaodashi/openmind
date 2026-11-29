@@ -1,3 +1,4 @@
+import {recoverSwimlaneOrder} from './swimlane-order.js';
 const theme = '--pele-surface:rgba(255,255,255,.78);--pele-surface-alt:#e0ecee;--pele-border:#94aaaF;--pele-line:#516975;--pele-fg:#213540;--pele-radius:9px;';
 
 function ensureSwimlaneLength(root, direction) {
@@ -21,7 +22,8 @@ function ensureSwimlaneLength(root, direction) {
 
 export function createMermaidPreview({render, parse}, source) {
   try {
-    const {svg, height} = render(source, {links:false, images:false, fontFamily:'system-ui, sans-serif'});
+    const layoutSource=recoverSwimlaneOrder(source);
+    const {svg, height} = render(layoutSource, {links:false, images:false, fontFamily:'system-ui, sans-serif'});
     let diagram = svg;
     let geometry;
     if (svg.includes('class="pele pele-swimlane"')) {

@@ -1,3 +1,5 @@
+import {recoverSwimlaneOrder} from './swimlane-order.js';
+
 // Keep surviving declarations in their original syntax, including endpoints
 // that were declared inline on a deleted edge.
 function pruneStatement(line,removed){
@@ -24,6 +26,7 @@ function pruneStatement(line,removed){
 }
 
 export function removeSwimlaneItem(source,item,parse){
+  source=recoverSwimlaneOrder(source);
   const before=parse(source);
   const removed=new Set([item.id]);
   const lines=source.split('\n');
@@ -68,6 +71,18 @@ export function removeSwimlaneItem(source,item,parse){
       if(!equal({...group,nodes:members},{...other,nodes:[...other.nodes].sort()}))return;
     }
     if(!equal(before.edges.filter(edge=>!removed.has(edge.start)&&!removed.has(edge.end)),after.edges))return;
+    if(item.kind==='node'){
+      const lane=groups.find(group=>group.nodes.includes(item.id));
+      const layout=before.edges.filter(edge=>edge.stroke==='invisible');
+      const incoming=layout.filter(edge=>edge.end===item.id&&lane?.nodes.includes(edge.start));
+      const outgoing=layout.filter(edge=>edge.start===item.id&&lane?.nodes.includes(edge.end));
+      if(incoming.length===1&&outgoing.length===1){
+        const start=incoming[0].start,end=outgoing[0].end;
+        if(start!==end&&!removed.has(start)&&!removed.has(end)&&!after.edges.some(edge=>edge.stroke==='invisible'&&edge.start===start&&edge.end===end)){
+          return result+(result.endsWith('\n')?'':'\n')+start+' ~~~ '+end+'\n';
+        }
+      }
+    }
     return result;
   }catch{return}
 }
