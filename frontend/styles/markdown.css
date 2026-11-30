@@ -122,10 +122,10 @@
   box-shadow:inset 0 1px 1px #fffe,inset 0 0 0 1px #70869026;
 }
 #markdown-editor [data-mermaid-preview="ready"]::before{
-  background-image:var(--mermaid-image,none);
+  background-image:var(--mermaid-image,none);border-radius:4px;
   background-position:center;background-size:contain;background-repeat:no-repeat;
 }
-#markdown-editor [data-mermaid-preview="ready"]::before{content:"";position:static;width:100%;height:var(--mermaid-height);margin-bottom:6px}
+#markdown-editor [data-mermaid-preview="ready"]::before{content:"";position:static;width:100%;height:var(--mermaid-height)}
 #markdown-editor [data-mermaid-preview="ready"]>pre{display:none!important}
 #markdown-editor [data-mermaid-preview="error"]::after{content:"Mermaid 语法有误，请检查上方源码";position:absolute;left:0;bottom:0;display:block;line-height:24px;color:var(--markdown-muted-text);font-size:13px}
 .markdown-mermaid-panes{
