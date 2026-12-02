@@ -67,12 +67,12 @@
 #markdown-editor [data-type="code-block"]::before,#markdown-editor [data-type="code-block"]::after{content:none}
 #markdown-editor [data-type="code-block"]>pre{margin:0;padding:9px 12px;border-color:#e1e4e8;border-radius:4px}
 #markdown-editor [data-type="code-block"]>[data-type="code-block-info"]{position:absolute;right:0;bottom:0;display:block;box-sizing:border-box;width:min(180px,45%);height:24px;border-radius:3px;background:var(--markdown-block-background);box-shadow:0 1px 1px #0003;color:var(--markdown-text);font:11px/24px ui-monospace,Menlo,monospace;text-align:center;white-space:nowrap;overflow:hidden;cursor:text}
-::highlight(md-keyword){color:#7900a8}
-::highlight(md-type){color:#087837}
-::highlight(md-function){color:#3021cf}
-::highlight(md-operator){color:#a52828}
-::highlight(md-literal){color:#9b4121}
-::highlight(md-comment){color:#65736b}
+#markdown-editor ::highlight(md-keyword){color:#7900a8}
+#markdown-editor ::highlight(md-type){color:#087837}
+#markdown-editor ::highlight(md-function){color:#3021cf}
+#markdown-editor ::highlight(md-operator){color:#a52828}
+#markdown-editor ::highlight(md-literal){color:#9b4121}
+#markdown-editor ::highlight(md-comment){color:#65736b}
 #markdown-editor .vditor-reset table{display:table;width:100%;max-width:100%;table-layout:fixed;border-collapse:collapse;margin:3em 0 1.2em;font-size:14px;background:var(--markdown-background)}
 #markdown-editor .vditor-reset table tr{background-color:transparent}
 #markdown-editor .vditor-reset th,#markdown-editor .vditor-reset td{border:1px solid var(--markdown-border);padding:8px 13px;min-width:0;white-space:normal;overflow-wrap:anywhere;word-break:normal;background-color:transparent}
