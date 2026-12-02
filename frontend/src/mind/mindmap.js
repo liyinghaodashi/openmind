@@ -4,8 +4,8 @@ import {nodeDropTarget} from './node-drop.js';
 import {nodeColors} from './node-colors.js';
 
 export class MindMap {
-  constructor({canvas, scene, nodes, edges, onEdit, onSelect, onCreateMain, onFocus, onFold, onFoldKid, onFoldGrandchildren, onColor, onCopyTree, onExport, onZoom, onLayout, canDrag, onMove, onDragState}) {
-    Object.assign(this,{canvas,scene,nodes,edges,onEdit,onSelect,onCreateMain,onFocus,onFold,onFoldKid, onFoldGrandchildren,onColor,onCopyTree,onExport,onZoom,onLayout,canDrag,onMove,onDragState});
+  constructor({canvas, scene, nodes, edges, onEdit, onSelect, onCreateMain, onFocus, onFold, onFoldKid, onFoldGrandchildren, onColor, onCopyTree, onExport, onExportHtml, onZoom, onLayout, canDrag, onMove, onDragState}) {
+    Object.assign(this,{canvas,scene,nodes,edges,onEdit,onSelect,onCreateMain,onFocus,onFold,onFoldKid, onFoldGrandchildren,onColor,onCopyTree,onExport,onExportHtml,onZoom,onLayout,canDrag,onMove,onDragState});
     this.scale=1;this.x=0;this.y=0;this.collapsed=new Set();this.frame=0;this.selected=null;this.focusedId=null;
     this.doubleClickCreateMain=true;
     this.copyTreeEnabled=true;
@@ -42,6 +42,12 @@ export class MindMap {
     this.copyTreeButton.addEventListener('click',()=>{const id=this.menuNodeId;if(this.copyTreeEnabled)void this.onCopyTree?.(id);this.closeNodeMenu(true)});
     this.exportPngButton=document.createElement('button');this.exportPngButton.type='button';this.exportPngButton.setAttribute('role','menuitem');this.exportPngButton.textContent='导出为 PNG';this.nodeMenu.insertBefore(this.exportPngButton,focusButton);
     this.exportPngButton.addEventListener('click',()=>{this.closeNodeMenu(true);void this.onExport?.()});
+    this.exportHtmlButton=document.createElement('button');
+    this.exportHtmlButton.type='button';
+    this.exportHtmlButton.setAttribute('role','menuitem');
+    this.exportHtmlButton.textContent='导出为 HTML';
+    this.nodeMenu.insertBefore(this.exportHtmlButton,focusButton);
+    this.exportHtmlButton.addEventListener('click',()=>{this.closeNodeMenu(true);void this.onExportHtml?.()});
     foldButton.addEventListener('click',()=>{const id=this.menuNodeId;this.closeNodeMenu(true);this.toggleSelected(id)});
     focusButton.addEventListener('click',()=>{const id=this.menuNodeId,fromOutline=this.menuFromOutline;this.closeNodeMenu();void this.onFocus?.(id,{fromOutline})});
     this.nodeMenu.addEventListener('keydown',event=>{
@@ -173,6 +179,7 @@ export class MindMap {
     this.colorRow.hidden=fromCanvas||fromOutline||!node.editable;
     this.copyTreeButton.hidden=fromCanvas||fromOutline||!this.copyTreeEnabled;
     if(this.exportPngButton)this.exportPngButton.hidden=!fromCanvas||!this.exportPngEnabled;
+    if(this.exportHtmlButton)this.exportHtmlButton.hidden=!fromCanvas;
     focusButton.hidden=fromCanvas&&!this.focusedId;
     const selectedColor=(this.layout?.positions.find(p=>p.id===node.id)?.effectiveColor||'').toUpperCase();
     for(const button of this.colorOptions.children)button.setAttribute('aria-checked',String(button.dataset.color===selectedColor));

@@ -1,4 +1,4 @@
-function styleDepth(node, depth) {
+export function styleDepth(node, depth) {
   return node?.kind === 'heading' ? node.level - 1 : node?.kind === 'list' ? Math.max(2, depth) : depth;
 }
 
@@ -6,10 +6,15 @@ function intersects(p, view) {
   return p.x + p.width >= view.x && p.x <= view.x + view.width && p.y + p.height >= view.y && p.y <= view.y + view.height;
 }
 
-function colorTint(color) {
+export function colorTint(color) {
   if (!/^#[\da-f]{6}$/i.test(color || '')) return '';
   const channels = [1, 3, 5].map(offset => Math.round(parseInt(color.slice(offset, offset + 2), 16) * .20 + 255 * .80));
   return `rgb(${channels.join(', ')})`;
+}
+
+export function edgePath(startX, startY, endX, endY) {
+  const mid = startX + (endX - startX) * .4, radius = Math.min(7, Math.abs(endY - startY), (endX - mid) / 2), direction = Math.sign(endY - startY);
+  return direction === 0 ? `M ${startX} ${startY} H ${endX}` : `M ${startX} ${startY} H ${mid} V ${endY - direction * radius} Q ${mid} ${endY} ${mid + radius} ${endY} H ${endX}`;
 }
 
 function wrapText(label, font, maxWidth, measureText) {
@@ -146,8 +151,7 @@ export class ProcessonRenderer {
       let path = this.edgeElements.get(edge.id);
       if (reuseEdges && path) continue;
       if (!path) {path = this.document.createElementNS('http://www.w3.org/2000/svg', 'path'); path.setAttribute('fill', 'none'); this.edges.append(path); this.edgeElements.set(edge.id, path);}
-      const mid = startX + (b.x - startX) * .4, radius = Math.min(7, Math.abs(endY - startY), (b.x - mid) / 2), direction = Math.sign(endY - startY);
-      path.setAttribute('d', direction === 0 ? `M ${startX} ${startY} H ${b.x}` : `M ${startX} ${startY} H ${mid} V ${endY - direction * radius} Q ${mid} ${endY} ${mid + radius} ${endY} H ${b.x}`);
+      path.setAttribute('d', edgePath(startX, startY, b.x, endY));
       path.setAttribute('stroke-width', '1.85');
       path.setAttribute('stroke-linecap', 'butt');
       path.setAttribute('stroke', edge.color || '#7c808d');
@@ -188,10 +192,9 @@ export class ProcessonRenderer {
       svg.append(edgeGroup);
       for (const edge of layout.edges) {
         const a = edge.from, b = edge.to, startX = a.x + a.width, startY = a.y + a.height / 2, endY = b.y + b.height / 2;
-        const mid = startX + (b.x - startX) * .4, radius = Math.min(7, Math.abs(endY - startY), (b.x - mid) / 2), direction = Math.sign(endY - startY);
         const path = this.document.createElementNS('http://www.w3.org/2000/svg', 'path');
         path.setAttribute('fill', 'none');
-        path.setAttribute('d', direction === 0 ? `M ${startX} ${startY} H ${b.x}` : `M ${startX} ${startY} H ${mid} V ${endY - direction * radius} Q ${mid} ${endY} ${mid + radius} ${endY} H ${b.x}`);
+        path.setAttribute('d', edgePath(startX, startY, b.x, endY));
         path.setAttribute('stroke-width', '1.85');
         path.setAttribute('stroke-linecap', 'butt');
         path.setAttribute('stroke', edge.color || '#7c808d');

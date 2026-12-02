@@ -130,6 +130,38 @@ func (a *App) SavePNG(defaultFilename, dataURL string) error {
 	}
 	return os.WriteFile(path, data, 0644)
 }
+func (a *App) SaveHTML(defaultFilename, html string) (bool, error) {
+	path, err := runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{
+		Title:                "导出为 HTML",
+		DefaultFilename:      defaultFilename,
+		Filters:              []runtime.FileFilter{{DisplayName: "HTML 网页", Pattern: "*.html"}},
+		CanCreateDirectories: true,
+	})
+	if err != nil || path == "" {
+		return false, err
+	}
+	if !strings.HasSuffix(strings.ToLower(path), ".html") {
+		path += ".html"
+	}
+	tmp, err := os.CreateTemp(filepath.Dir(path), ".openmind-html-*")
+	if err != nil {
+		return false, err
+	}
+	defer os.Remove(tmp.Name())
+	_, err = tmp.WriteString(html)
+	closeErr := tmp.Close()
+	if err != nil {
+		return false, err
+	}
+	if closeErr != nil {
+		return false, closeErr
+	}
+	if err = os.Rename(tmp.Name(), path); err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
 func (a *App) RestoreWorkspace() (*WorkspaceInfo, error) {
 	a.mu.Lock()
 	saved, err := a.readWorkspaceState()
