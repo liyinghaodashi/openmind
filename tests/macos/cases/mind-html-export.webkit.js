@@ -34,7 +34,11 @@ try {
   };
   assert(doc.title === '颜色' && card('d') && !card('b') && card('a').querySelector('.node-fold-count').textContent === '2', '初始折叠及多根布局');
   assert(doc.querySelector('.scene').style.transform === 'scale(0.8)', '保留画布缩放');
+  const ring = id => doc.defaultView.getComputedStyle(card(id), '::after').opacity;
+  card('d').click();
+  assert(ring('d') === '1', '点击节点显示选中框');
   card('a').click();
+  assert(ring('a') === '1' && ring('d') === '0' && !doc.getElementById('menu').hidden, '选中框切换且菜单可用');
   assert(buttons().map(button => button.textContent).join('/') === '展开子节点/折叠二级节点/聚焦模式', '只读操作白名单');
   const start = card('a');
   const before = start.getBoundingClientRect();
@@ -48,6 +52,7 @@ try {
   assert(after.x - before.x === 35 && after.y - before.y === 22 && doc.getElementById('menu').hidden, '拖动平移且不触发菜单');
   action('a', '折叠二级节点');
   assert(card('b') && !card('c') && doc.querySelectorAll('svg path').length === 1, '折叠二级节点的连线');
+  assert(ring('a') === '1', '折叠重绘后保留选中框');
   action('b', '展开子节点');
   assert(card('c').textContent === danger && !doc.querySelector('img'), '节点显示纯文本');
   action('b', '聚焦模式');

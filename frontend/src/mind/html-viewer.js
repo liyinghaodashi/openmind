@@ -7,6 +7,7 @@ export function openMindViewer({root, collapsed, scale}, layoutTree, edgePath) {
   const nodes = document.getElementById('nodes');
   const menu = document.getElementById('menu');
   let focused = null;
+  let selectedId = null;
   let visible = new Map();
   let origin = null;
 
@@ -19,6 +20,7 @@ export function openMindViewer({root, collapsed, scale}, layoutTree, edgePath) {
     for (const {node, x, y, hiddenCount} of layout.positions) {
       const card = document.createElement('div');
       card.className = 'mind-node ' + node.appearance;
+      if (node.id === selectedId) card.classList.add('selected');
       card.dataset.id = node.id;
       card.tabIndex = 0;
       card.setAttribute('role', 'button');
@@ -56,11 +58,18 @@ export function openMindViewer({root, collapsed, scale}, layoutTree, edgePath) {
     sheet.style.height = Math.ceil(layout.height * scale + 10) + 'px';
   }
 
+  function select(card) {
+    visible.get(selectedId)?.card.classList.remove('selected');
+    selectedId = card?.dataset.id ?? null;
+    card?.classList.add('selected');
+  }
+
   function showMenu(card, x, y) {
     menu.hidden = true;
     const node = visible.get(card?.dataset.id)?.node;
     if (!node && !focused) return;
     origin = card || visible.get(focused.id)?.card;
+    select(origin);
     menu.replaceChildren();
     function action(label, change) {
       const button = document.createElement('button');
@@ -125,10 +134,10 @@ export function openMindViewer({root, collapsed, scale}, layoutTree, edgePath) {
     canvas.classList.remove('panning');
   }
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(type, endPan);
-  nodes.addEventListener('click', event => {
+  canvas.addEventListener('click', event => {
     if (event.detail && suppressClick) return;
     const card = event.target.closest('.mind-node');
-    if (!card) return;
+    if (!card) { select(null); return; }
     showMenu(card, event.clientX, event.clientY);
   });
   nodes.addEventListener('keydown', event => {
