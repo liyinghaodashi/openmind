@@ -99,7 +99,34 @@ export function openMindViewer({root, collapsed, scale}, layoutTree, edgePath) {
     event.preventDefault();
     showMenu(event.target.closest('.mind-node'), event.clientX, event.clientY);
   });
+  const canvas = sheet.closest('main');
+  let panX = 0, panY = 0, drag = null, suppressClick = false;
+  canvas.addEventListener('pointerdown', event => {
+    if (drag || !event.isPrimary || event.ctrlKey || ![0, 1].includes(event.button)) return;
+    suppressClick = false;
+    drag = {id: event.pointerId, x: event.clientX, y: event.clientY, startX: panX, startY: panY, moved: false};
+    event.target.setPointerCapture(event.pointerId);
+    if (event.button === 1) event.preventDefault();
+  });
+  canvas.addEventListener('pointermove', event => {
+    if (event.pointerId !== drag?.id) return;
+    const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) < 4) return;
+    drag.moved = true;
+    canvas.classList.add('panning');
+    panX = drag.startX + dx;
+    panY = drag.startY + dy;
+    sheet.style.transform = 'translate(' + panX + 'px,' + panY + 'px)';
+  });
+  function endPan(event) {
+    if (event.pointerId !== drag?.id) return;
+    suppressClick = drag.moved;
+    drag = null;
+    canvas.classList.remove('panning');
+  }
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(type, endPan);
   nodes.addEventListener('click', event => {
+    if (event.detail && suppressClick) return;
     const card = event.target.closest('.mind-node');
     if (!card) return;
     showMenu(card, event.clientX, event.clientY);

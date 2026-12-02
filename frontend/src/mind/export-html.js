@@ -36,7 +36,8 @@ ${css}
 @font-face{font-family:LocalUI;src:local("SF Pro Text")}
 *{box-sizing:border-box}
 body{margin:0;font-family:LocalUI,-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;font-synthesis:none}
-main{display:grid;place-items:center;min-width:100%;width:max-content;min-height:100vh;padding:32px}
+main{display:grid;place-items:center;min-width:100%;width:max-content;min-height:100vh;padding:32px;overflow:clip;touch-action:none;cursor:grab}
+main.panning,main.panning .mind-node{cursor:grabbing}
 #sheet{position:relative;overflow:hidden}
 .mind-node:focus-visible{outline:2px solid #555;outline-offset:2px}
 #menu{position:fixed;z-index:1;padding:5px;min-width:150px;background:white;border:1px solid #e5e5e5;border-radius:9px;box-shadow:0 8px 30px #0002}

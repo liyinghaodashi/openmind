@@ -36,6 +36,16 @@ try {
   assert(doc.querySelector('.scene').style.transform === 'scale(0.8)', '保留画布缩放');
   card('a').click();
   assert(buttons().map(button => button.textContent).join('/') === '展开子节点/折叠二级节点/聚焦模式', '只读操作白名单');
+  const start = card('a');
+  const before = start.getBoundingClientRect();
+  // Synthetic pointers have no native capture session in WebKit.
+  start.setPointerCapture = () => {};
+  for (const [type, x, y] of [['pointerdown', 15, 10], ['pointermove', 50, 32], ['pointerup', 50, 32]]) {
+    start.dispatchEvent(new PointerEvent(type, {pointerId: 3, isPrimary: true, clientX: x, clientY: y, bubbles: true}));
+  }
+  start.dispatchEvent(new MouseEvent('click', {bubbles: true, detail: 1}));
+  const after = start.getBoundingClientRect();
+  assert(after.x - before.x === 35 && after.y - before.y === 22 && doc.getElementById('menu').hidden, '拖动平移且不触发菜单');
   action('a', '折叠二级节点');
   assert(card('b') && !card('c') && doc.querySelectorAll('svg path').length === 1, '折叠二级节点的连线');
   action('b', '展开子节点');
