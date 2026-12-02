@@ -4,8 +4,8 @@ import {nodeDropTarget} from './node-drop.js';
 import {nodeColors} from './node-colors.js';
 
 export class MindMap {
-  constructor({canvas, scene, nodes, edges, onEdit, onSelect, onCreateMain, onFocus, onFold, onFoldKid, onColor, onCopyTree, onExport, onZoom, onLayout, canDrag, onMove, onDragState}) {
-    Object.assign(this,{canvas,scene,nodes,edges,onEdit,onSelect,onCreateMain,onFocus,onFold,onFoldKid,onColor,onCopyTree,onExport,onZoom,onLayout,canDrag,onMove,onDragState});
+  constructor({canvas, scene, nodes, edges, onEdit, onSelect, onCreateMain, onFocus, onFold, onFoldKid, onFoldGrandchildren, onColor, onCopyTree, onExport, onZoom, onLayout, canDrag, onMove, onDragState}) {
+    Object.assign(this,{canvas,scene,nodes,edges,onEdit,onSelect,onCreateMain,onFocus,onFold,onFoldKid, onFoldGrandchildren,onColor,onCopyTree,onExport,onZoom,onLayout,canDrag,onMove,onDragState});
     this.scale=1;this.x=0;this.y=0;this.collapsed=new Set();this.frame=0;this.selected=null;this.focusedId=null;
     this.doubleClickCreateMain=true;
     this.copyTreeEnabled=true;
@@ -16,6 +16,16 @@ export class MindMap {
     this.elements=this.renderer.elements;this.edgeElements=this.renderer.edgeElements;
     this.nodeMenu=document.createElement('div');this.nodeMenu.className='file-context-menu node-context-menu';this.nodeMenu.setAttribute('role','menu');this.nodeMenu.setAttribute('aria-label','节点操作');this.nodeMenu.hidden=true;
     const foldButton=document.createElement('button');foldButton.type='button';foldButton.setAttribute('role','menuitem');this.nodeMenu.append(foldButton);document.body.append(this.nodeMenu);
+    this.foldGrandchildrenButton=document.createElement('button');
+    this.foldGrandchildrenButton.type='button';
+    this.foldGrandchildrenButton.setAttribute('role','menuitem');
+    this.foldGrandchildrenButton.textContent='折叠二级节点';
+    this.nodeMenu.append(this.foldGrandchildrenButton);
+    this.foldGrandchildrenButton.addEventListener('click',()=>{
+      const id=this.menuNodeId;
+      this.closeNodeMenu(true);
+      void this.onFoldGrandchildren?.(id);
+    });
     this.textFoldButton=document.createElement('button');this.textFoldButton.type='button';this.textFoldButton.setAttribute('role','menuitem');this.nodeMenu.append(this.textFoldButton);
     this.textFoldButton.addEventListener('click',()=>{const id=this.menuNodeId;this.closeNodeMenu();void this.onFold?.(id)});
     const focusButton=document.createElement('button');focusButton.type='button';focusButton.setAttribute('role','menuitemcheckbox');focusButton.setAttribute('aria-checked','false');focusButton.textContent='聚焦模式';this.nodeMenu.append(focusButton);
@@ -155,6 +165,7 @@ export class MindMap {
     this.menuNodeId=node.id;this.menuFromOutline=fromOutline;this.menuOrigin=editor||(fromCanvas?this.canvas:fromOutline?el.querySelector('.outline-row'):el);
     this.nodeMenu.setAttribute('aria-label',fromCanvas?'画布操作':'节点操作');
     const button=this.nodeMenu.firstChild;button.hidden=fromCanvas||fromOutline||!node.children.length;button.textContent=this.collapsed.has(node.id)?'展开子节点':'折叠子节点';
+    this.foldGrandchildrenButton.hidden=button.hidden||!node.children.some(child=>child.children.length);
     const position=this.layout?.positions.find(p=>p.id===node.id),label=editor?editor.value:node.label;
     this.textFoldButton.hidden=fromCanvas||fromOutline||!node.editable||(!node.isFold&&this.renderer.measure(label,position?.depth||0,node).lines<=2);
     this.textFoldButton.textContent=node.isFold?'取消折叠':'折叠';

@@ -52,6 +52,34 @@ func (d *Document) withFold(id string, folded, children bool) (*Document, error)
 	return d.withNodeFlags(n, fold, foldKid, n.focusMarks), nil
 }
 
+func (d *Document) WithFoldedGrandchildren(id string) (*Document, error) {
+	parent := d.Nodes[id]
+	if !d.mind || parent == nil || !parent.Editable {
+		return nil, fmt.Errorf("仅思维导图节点支持折叠")
+	}
+	var out strings.Builder
+	start := 0
+	setFold := func(n *Node, folded bool) {
+		if n.FoldKid == folded {
+			return
+		}
+		out.Write(d.Source[start:n.Start])
+		out.WriteString(renderNodeFlags(string(d.Source[n.Start:n.End]), n.Fold, folded, n.focusMarks))
+		start = n.End
+	}
+	setFold(parent, false)
+	for _, child := range parent.Children {
+		if len(child.Children) > 0 {
+			setFold(child, true)
+		}
+	}
+	if out.Len() == 0 {
+		return d, nil
+	}
+	out.Write(d.Source[start:])
+	return parseMind([]byte(out.String()), d.name), nil
+}
+
 func renderNodeFlags(raw string, fold, foldKid bool, focus int) string {
 	raw, _, _, _ = mindLabelFlags(raw)
 	if fold {

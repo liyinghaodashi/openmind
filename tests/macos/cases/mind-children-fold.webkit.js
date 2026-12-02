@@ -44,5 +44,24 @@ try {
     enqueue('source',state.snapshot.source.replaceAll(' [isFoldKid]',''));await state.queue.drain();
     assert(map.layout.positions.some(p=>p.node.label==='孙节点'),'removing source marker expands children');
   }
+  const before='# A [isFoldKid]\n## B\n### B1\n## C [isFoldKid]\n### C1\n## D\n# E\n## E1\n';
+  enqueue('source',before);await state.queue.drain();
+  const foldSecond=async()=>{
+    const id=state.snapshot.root.children[0].id;
+    map.render();
+    map.showNodeMenu({target:map.elements.get(id),clientX:50,clientY:50,preventDefault(){}});
+    assert(!map.foldGrandchildrenButton.hidden,'second-level folding available on collapsed parent');
+    map.foldGrandchildrenButton.click();
+    while(movingNode)await new Promise(resolve=>setTimeout(resolve,10));
+  };
+  await foldSecond();
+  const expected=before.replace('# A [isFoldKid]','# A').replace('## B\n','## B [isFoldKid]\n');
+  assert(state.snapshot.source===expected,'expand parent and fold only direct branches');
+  assert(map.layout.positions.map(p=>p.node.label).join(',')==='A,B,C,D,E,E1','direct children and neighboring tree stay visible');
+  await restoreMindHistory('undo');
+  assert(state.snapshot.source===before,'one undo restores mixed fold states');
+  await restoreMindHistory('redo');
+  await foldSecond();await open();
+  assert(state.snapshot.source===expected,'repeating and reopening preserve the folds');
   window.webkit.messageHandlers.result.postMessage({passed:true,message:'PASS: '+checks+' children fold checks'});
 }catch(error){window.webkit.messageHandlers.result.postMessage({passed:false,message:'FAIL: '+error.message+'\n'+error.stack})}

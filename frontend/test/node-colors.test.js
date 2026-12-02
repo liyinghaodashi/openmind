@@ -18,7 +18,7 @@ for(const [name,parentColor,ownColor,expected] of [
   const map=Object.assign(Object.create(MindMap.prototype),{
     layout:layoutTree(root,new Set(),()=>({width:100,height:40})),collapsed:new Set(),
     nodeMenu:Object.assign(element(),{firstChild:element(),lastChild:element(),querySelectorAll(){return [this.firstChild,this.lastChild]}}),
-    renderer:{measure:()=>({lines:1})},textFoldButton:element(),colorRow:element(),colorOptions:{children:buttons},copyTreeButton:element(),copyTreeEnabled:true,
+    renderer:{measure:()=>({lines:1})},foldGrandchildrenButton:element(),textFoldButton:element(),colorRow:element(),colorOptions:{children:buttons},copyTreeButton:element(),copyTreeEnabled:true,
   });
   const previous=globalThis.window;globalThis.window={innerWidth:800,innerHeight:600};
   try{

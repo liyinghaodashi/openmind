@@ -301,7 +301,7 @@ async function exportMindMapPng(){
     toast('已导出 PNG。');
   }catch(error){toast(errorText(error))}
 }
-const map=new MindMap({canvas:$('canvas'),scene:$('scene'),nodes:$('nodes'),edges:$('edges'),onEdit:editNode,onSelect:selectNode,onCreateMain:()=>addNode({main:true}),onFocus:toggleFocusMode,onFold:toggleNodeFold,onFoldKid:id=>toggleNodeFold(id,{children:true}),onColor:setNodeColor,onCopyTree:id=>copyNode(id,{tree:true}),onExport:exportMindMapPng,onLayout:updateOutlineCollapseButtons,onZoom:scale=>$('zoom-value').textContent=Math.round(scale*100)+'%',canDrag:canDragNode,onMove:relocateNode,onDragState:active=>{state.nodeDragging=active;if(state.editor)state.editor.readOnly=active||state.blocked||state.closing;$('source-editor').readOnly=active||preview||state.blocked||state.closing||!!state.editor}});
+const map=new MindMap({canvas:$('canvas'),scene:$('scene'),nodes:$('nodes'),edges:$('edges'),onEdit:editNode,onSelect:selectNode,onCreateMain:()=>addNode({main:true}),onFocus:toggleFocusMode,onFold:toggleNodeFold,onFoldKid:id=>toggleNodeFold(id,'node-fold-kid'),onFoldGrandchildren:id=>toggleNodeFold(id,'node-fold-grandchildren'),onColor:setNodeColor,onCopyTree:id=>copyNode(id,{tree:true}),onExport:exportMindMapPng,onLayout:updateOutlineCollapseButtons,onZoom:scale=>$('zoom-value').textContent=Math.round(scale*100)+'%',canDrag:canDragNode,onMove:relocateNode,onDragState:active=>{state.nodeDragging=active;if(state.editor)state.editor.readOnly=active||state.blocked||state.closing;$('source-editor').readOnly=active||preview||state.blocked||state.closing||!!state.editor}});
 let mdImageStorageMode='base64';
 const markdown=new MarkdownEditor({container:$('markdown-editor'),onInput:text=>enqueue('source',text),onComposition:composing=>state.composing=composing,onBeforeInput:canInputMarkdown,onOutline:()=>{if(state.snapshot&&!isMindMapPath(state.snapshot.path))renderOutline()},images:{importImage:(session,data)=>call('ImportImage',session,data),convertImage:(session,data)=>call('ConvertImageAVIF',session,data),discardImages:(session,paths)=>call('DiscardImages',session,paths),getImageStorageMode:()=>mdImageStorageMode,onError:error=>toast(errorText(error))}});
 const documentSearch=mountDocumentSearch({
@@ -404,6 +404,11 @@ state.queue=new EditQueue({
     if(edit.kind==='node-fold-kid'){
       if(edit.text==='true')map.collapsed.add(edit.nodeId);else map.collapsed.delete(edit.nodeId);
     }
+    if(edit.kind==='node-fold-grandchildren'){
+      const node=nodeAtPath(reply.root,nodePath(reply.root,edit.nodeId));
+      map.collapsed.delete(node.id);
+      for(const child of node.children)if(child.children.length)map.collapsed.add(child.id);
+    }
     applySnapshot(reply,{restoreFolds:edit.kind==='source'});
   },
   onError:async error=>{state.blocked=true;setEditorsReadOnly();let message=errorText(error);try{const path=await preserveDraft();message+='。本地内容已保留到恢复副本。';state.recoveryPath=path}catch(e){message+='；恢复副本失败：'+errorText(e)+'。请保留窗口并复制文字。'}banner(message,true)}
@@ -502,7 +507,7 @@ async function toggleFocusMode(id,{fromOutline=false}={}){
 function canDragNode(){
   return !!state.snapshot&&isMindMapPath(state.snapshot.path)&&!state.fileDragging&&!addingChild&&!deletingNode&&!movingNode&&!state.checking&&!state.blocked&&!state.closing&&!state.composing&&!state.navigating&&!state.queue.pending&&!finishing&&!document.querySelector('dialog[open]')&&!document.body.classList.contains('settings-open');
 }
-async function toggleNodeFold(id,{children=false}={}){
+async function toggleNodeFold(id,kind='node-fold'){
   if(state.fileDragging||state.nodeDragging||addingChild||deletingNode||movingNode||state.checking||state.blocked||state.closing||state.composing||state.navigating||!state.snapshot||!isMindMapPath(state.snapshot.path))return;
   if(preview){toast('请在 macOS 应用中折叠节点。');return}
   const path=nodePath(state.snapshot.root,id);if(!path)return;
@@ -510,8 +515,9 @@ async function toggleNodeFold(id,{children=false}={}){
   try{
     if(!await finishNode()||!await state.queue.drain())return;
     const node=nodeAtPath(state.snapshot.root,path);if(!node)return;
-    if(children&&!node.children.length)return;
-    enqueue(children?'node-fold-kid':'node-fold',String(children?!map.collapsed.has(node.id):!node.isFold),node.id);
+    if(kind!=='node-fold'&&!node.children.length)return;
+    const folded=kind==='node-fold-kid'?map.collapsed.has(node.id):node.isFold;
+    enqueue(kind,kind==='node-fold-grandchildren'?'':String(!folded),node.id);
     if(!await state.queue.drain())return;
     state.draft=null;map.selected=node.id;map.setRoot(state.snapshot.root);map.render();map.elements.get(node.id)?.focus({preventScroll:true});
   }catch(error){banner(errorText(error),true)}finally{

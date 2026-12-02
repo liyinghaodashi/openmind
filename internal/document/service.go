@@ -229,6 +229,8 @@ func (s *Service) Apply(edit Edit) (*Snapshot, error) {
 		next, err = base.WithLabel(edit.NodeID, edit.Text)
 	case "node-focus":
 		next, err = base.WithFocus(edit.NodeID, edit.Text == "true")
+	case "node-fold-grandchildren":
+		next, err = base.WithFoldedGrandchildren(edit.NodeID)
 	case "node-fold-kid":
 		next, err = base.WithFoldKid(edit.NodeID, edit.Text == "true")
 	case "node-fold":
@@ -380,11 +382,13 @@ func (s *Service) PreserveDraft(session, kind, nodeID, value string) (string, er
 		return "", fmt.Errorf("恢复内容超过 2MB")
 	}
 	data := markdown.PreserveLineEndings(doc.Source, value)
-	if kind == "node-focus" || kind == "label" || kind == "node-color" || kind == "node-fold" || kind == "node-fold-kid" {
+	if kind == "node-focus" || kind == "label" || kind == "node-color" || kind == "node-fold" || kind == "node-fold-kid" || kind == "node-fold-grandchildren" {
 		var d *markdown.Document
 		var err error
 		if kind == "node-focus" {
 			d, err = doc.WithFocus(nodeID, value == "true")
+		} else if kind == "node-fold-grandchildren" {
+			d, err = doc.WithFoldedGrandchildren(nodeID)
 		} else if kind == "node-fold-kid" {
 			d, err = doc.WithFoldKid(nodeID, value == "true")
 		} else if kind == "node-fold" {
