@@ -253,7 +253,7 @@ const fileTreeDrag=mountFileTreeDrag({
   onError:error=>toast(errorText(error))
 });
 const fileTree=createFileTree({
-  tree:$('file-tree'),state,preview,fileActions,fileTreeHover,fileTreeDrag,openDocument,
+  tree:$('file-tree'),searchInput:$('file-search'),searchButton:$('toggle-file-search'),state,preview,fileActions,fileTreeHover,fileTreeDrag,openDocument,
   listDirectory:path=>call('ListDirectory',path),
   report:error=>banner('工作区暂时不可用：'+errorText(error))
 });
@@ -781,6 +781,7 @@ async function chooseWorkspace(root,id){
 }
 async function setWorkspace(workspace){
   mindHistory.clear();
+  fileTree.closeSearch();
   state.workspace=workspace;state.snapshot=null;state.selectedDir='';state.expanded=new Set(['']);fileTree.invalidate();state.queue.reset();state.draft=null;state.sourceOpen=false;map.clear();markdown.clear();updateDocumentView();
   $('workspace-name').textContent=workspace.name;$('workspace-detail').textContent=workspace.root;$('workspace-detail').title=workspace.root;
   $('welcome').hidden=false;$('zoom-controls').hidden=true;$('source-editor').value='';$('document-title').textContent='选择一份 Markdown';$('error-banner').hidden=true;
@@ -956,6 +957,7 @@ function setOutlineMode(enabled){
   fileTreeDrag.cancel();
   map.closeNodeMenu();
   closeWorkspaceMenu();outlineMode=enabled;
+  if(enabled)fileTree.closeSearch();
   $('file-tree').hidden=outlineMode;$('document-outline').hidden=!outlineMode;$('file-actions').hidden=outlineMode;updateSidebarTitle();
   const button=$('toggle-outline'),label=outlineMode?'切换到文件':'切换到大纲';button.setAttribute('aria-pressed',String(outlineMode));button.setAttribute('aria-label',label);button.title=label+'（⌘L）';
   sidebarCollapse.expand();

@@ -19,10 +19,11 @@
     <div class="section-label">
       <span id="sidebar-title">文件</span>
       <div class="sidebar-actions">
-        <div id="file-actions"><button id="new-folder" class="icon-button" title="新建文件夹" aria-label="新建文件夹">▱+</button><button id="new-file" class="icon-button" title="新建 Markdown" aria-label="新建 Markdown">＋</button></div>
+        <div id="file-actions"><button id="toggle-file-search" class="icon-button" type="button" title="搜索文件名" aria-label="搜索文件名" aria-controls="file-search file-tree" aria-expanded="false"><svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4" stroke-linecap="round"/></svg></button><button id="new-folder" class="icon-button" title="新建文件夹" aria-label="新建文件夹">▱+</button><button id="new-file" class="icon-button" title="新建 Markdown" aria-label="新建 Markdown">＋</button></div>
         <button id="toggle-outline" class="icon-button outline-toggle" title="切换到大纲（⌘L）" aria-label="切换到大纲" aria-keyshortcuts="Meta+L" aria-controls="document-outline file-tree" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 5h2m3 0h9M5 10h2m3 0h7M5 15h2m3 0h7"/></svg></button>
       </div>
     </div>
+    <input id="file-search" type="search" placeholder="搜索文件名" aria-label="搜索文件名" autocomplete="off" spellcheck="false" hidden>
     <nav id="file-tree" class="file-tree" aria-label="工作区文件"><p class="tree-placeholder">选择一个文件夹，<br>让想法有处安放。</p></nav>
     <nav id="document-outline" class="file-tree" aria-label="文档大纲" hidden><p class="tree-placeholder">打开一份 Markdown 查看大纲。</p></nav>
     <div id="workspace-picker" class="workspace-picker">
@@ -61,7 +62,7 @@
   </main>
   <div id="split-divider" role="separator" tabindex="0" aria-label="左侧文档宽度" aria-orientation="vertical" aria-controls="workspace-page" aria-valuemin="25" aria-valuemax="75" aria-valuenow="50"></div>
   <main id="settings-page" class="settings-page" aria-labelledby="settings-title" tabindex="-1" hidden>
-    <header class="toolbar"><button id="back-from-settings" class="quiet-button settings-back" type="button" aria-label="返回正常模式"><span aria-hidden="true">←</span> 返回</button><h1 id="settings-title">设置</h1><span class="settings-version" aria-label="当前版本 v0.11.63">v0.11.63</span></header>
+    <header class="toolbar"><button id="back-from-settings" class="quiet-button settings-back" type="button" aria-label="返回正常模式"><span aria-hidden="true">←</span> 返回</button><h1 id="settings-title">设置</h1><span class="settings-version" aria-label="当前版本 v0.11.64">v0.11.64</span></header>
     <div id="settings-options" class="settings-content"></div>
   </main>
   <dialog id="create-dialog"><form id="create-form"><h2 id="create-title">新建 Markdown</h2><p id="create-location"></p><label for="entry-name">名称</label><div class="entry-name-field"><input id="entry-name" autocomplete="off" maxlength="180" required><div id="document-kind-field"><input type="hidden" name="document-kind" value="markdown"><button id="document-kind-toggle" type="button" aria-label="文档类型：Markdown" aria-haspopup="listbox" aria-expanded="false" aria-controls="document-kind-menu"><span data-kind-label>.md</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button><div id="document-kind-menu" role="listbox" aria-label="文档类型" hidden><button type="button" role="option" data-kind="markdown" aria-selected="true" tabindex="-1"><span>Markdown</span><small>.md</small></button><button type="button" role="option" data-kind="mindmap" aria-selected="false" tabindex="-1"><span>思维导图</span><small>.mind.md</small></button></div></div></div><div id="create-error" class="form-error" role="alert"></div><div class="dialog-actions"><button type="button" id="cancel-create" class="quiet-button">取消</button><button type="submit" class="primary-button">创建</button></div></form></dialog>
