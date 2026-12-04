@@ -14,6 +14,7 @@ try{
     getSelection().addRange(range);
   };
   const code=markdown.editable.querySelector('pre code');
+  if(markdown.editable.querySelector('[data-type="code-block-info"]').getClientRects().length)throw new Error("Idle language field visible");
   select(code);
   code.dispatchEvent(new MouseEvent('click',{bubbles:true}));
   await new Promise(resolve=>setTimeout(resolve,200));
@@ -29,9 +30,15 @@ try{
   if(markdown.editable.querySelector('[data-type="code-block-info"]').textContent.trim().replaceAll('\u200b','')!=='java')throw new Error('Language lost on reload');
   await new Promise(resolve=>setTimeout(resolve,180));
   const block=markdown.editable.querySelector('[data-type="code-block"]');
+  select(block.querySelector('pre code'));
+  await new Promise(resolve=>setTimeout(resolve,80));
   const field=block.querySelector('[data-type="code-block-info"]').getBoundingClientRect();
   const body=block.querySelector('pre').getBoundingClientRect();
-  if(field.top<body.bottom||Math.abs(body.right-field.right)>1)throw new Error('Language field must sit below the code on the right');
+  if(!field.width||field.top<body.top||field.bottom>body.bottom||Math.abs(body.right-field.right-8)>1||block.getBoundingClientRect().bottom!==body.bottom)throw new Error('Language field must fit inside the block at the right');
+  markdown.editable.blur();
+  if(block.querySelector('[data-type="code-block-info"]').getClientRects().length)throw new Error('Language field visible after blur');
+  select(block.querySelector('pre code'));
+  await new Promise(resolve=>setTimeout(resolve,80));
   for(const side of ['::before','::after'])if(getComputedStyle(block,side).content!=='none')throw new Error('Fence marker visible');
   for(const [style,word] of [['keyword','public'],['type','boolean'],['type','String'],['function','pushAccessRefreshData']]){
     const ranges=CSS.highlights.get('md-'+style);

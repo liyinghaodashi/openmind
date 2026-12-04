@@ -12,9 +12,9 @@ try{
   assert(buttons().length===1,'Only the mixed-case Mermaid block should have a button');
   assert(!buttons()[0].closest('[title]'),'Expand button must have no hover tooltip');
   const buttonBounds=buttons()[0].getBoundingClientRect();
-  const language=markdown.editable.querySelectorAll('[data-type="code-block-info"]')[1].getBoundingClientRect();
-  assert(buttonBounds.right<=language.left&&Math.abs(buttonBounds.top-language.top)<2,'Button placement');
   const block=markdown.editable.querySelectorAll('[data-type="code-block"]')[1];
+  const blockBounds=block.getBoundingClientRect();
+  assert(buttonBounds.width&&buttonBounds.right<=blockBounds.right&&buttonBounds.top>=blockBounds.top&&buttonBounds.bottom<=blockBounds.bottom,'Button placement');
   assert(block.dataset.mermaidPreview==='ready'&&getComputedStyle(block,'::before').backgroundImage.includes('blob:'),'Inline diagram missing');
   assert(block.querySelector('pre code').getClientRects().length===0,'Rendered Mermaid source occupies space');
   assert(markdown.editable.querySelector('pre code').getBoundingClientRect().height>0,'Ordinary code hidden');

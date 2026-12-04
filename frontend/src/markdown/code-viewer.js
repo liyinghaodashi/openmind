@@ -177,6 +177,26 @@ export function bindCodeViewer(container,editable,replaceSource){
     editable.inert=true;
     close.focus({preventScroll:true});
   }
+  let caretBlock;
+  function syncCaret(){
+    const selection=window.getSelection();
+    const node=selection?.isCollapsed&&selection.focusNode;
+    const element=node?.nodeType===Node.ELEMENT_NODE?node:node?.parentElement;
+    const next=editable.contains(document.activeElement)&&editable.contains(element||null)
+      ?element.closest(blockSelector):null;
+    if(next===caretBlock)return;
+    caretBlock?.removeAttribute('data-code-caret');
+    caretBlock=next;
+    caretBlock?.setAttribute('data-code-caret','');
+    schedule();
+  }
+  document.addEventListener('selectionchange',syncCaret);
+  editable.addEventListener('focusin',syncCaret);
+  editable.addEventListener('focusout',()=>{
+    caretBlock?.removeAttribute('data-code-caret');
+    caretBlock=null;
+    schedule();
+  });
   function layout(){
     frame=0;
     if(active&&(!editable.contains(active)||container.clientHeight===0))dismiss();
@@ -198,16 +218,17 @@ export function bindCodeViewer(container,editable,replaceSource){
       }
       updatePreview(block);
       if(!renderer)continue;
-      const rect=field.getBoundingClientRect();
+      const rect=block.getBoundingClientRect();
+      const fieldRect=field.getBoundingClientRect();
       let button=buttons.get(block);
       if(!button){
         button=iconButton('放大代码块','M6 2H2v4m0-4 4 4m4 8h4v-4m0 4-4-4');
         button.addEventListener('click',()=>open(block));
         controls.append(button);buttons.set(block,button);
       }
-      button.hidden=!rect.height||rect.bottom<=bounds.top||rect.top>=bounds.bottom;
-      button.style.left=(rect.left-bounds.left-30)+'px';
-      button.style.top=(rect.top-bounds.top)+'px';
+      button.hidden=!rect.height||rect.top+32<=bounds.top||rect.top+8>=bounds.bottom;
+      button.style.left=((fieldRect.width?fieldRect.left-30:rect.right-32)-bounds.left)+'px';
+      button.style.top=(rect.top+8-bounds.top)+'px';
     }
   }
   function schedule(){if(!frame)frame=requestAnimationFrame(layout)}
