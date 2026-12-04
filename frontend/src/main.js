@@ -932,6 +932,10 @@ const settings=mountSettings({
   container:$('settings-options'),
   features:preferenceFields({
     sidebarCollapse,map,fileTreeHover,mindOutlineActions,renderOutline,setSourceViewEnabled,
+    setFileActionVisible(button,visible){
+      $(button).hidden=!visible;
+      if(button==='toggle-file-search'&&!visible&&!$('file-search').hidden)fileTree.closeSearch();
+    },
     setHideExtensions:fileTree.setHideExtensions,
     setZoomControls(enabled){mindZoomControlsEnabled=enabled;updateDocumentView()},
     setSidebarFontSize,setSidebarWidth,setSidebarResizeEnabled,

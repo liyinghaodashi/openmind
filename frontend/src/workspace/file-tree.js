@@ -177,7 +177,7 @@ export function createFileTree({tree,searchInput,searchButton,state,preview,file
     if (!fragment.childNodes.length || (query && searchStatus)) {
       const empty = document.createElement('p');
       empty.className = 'tree-placeholder';
-      empty.textContent = query ? searchStatus || '没有匹配的文件' : '这里还没有 Markdown。点击 + 创建第一份。';
+      empty.textContent = query ? searchStatus || '没有匹配的文件' : '这里还没有 Markdown 文件。';
       fragment.append(empty);
     }
     tree.replaceChildren(fragment);

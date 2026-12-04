@@ -8,6 +8,9 @@ import (
 )
 
 type AppSettings struct {
+	ShowFileSearchButton      bool   `json:"showFileSearchButton"`
+	ShowNewFolderButton       bool   `json:"showNewFolderButton"`
+	ShowNewFileButton         bool   `json:"showNewFileButton"`
 	MindNodeMaxWidth          int    `json:"mindNodeMaxWidth"`
 	SidebarFontSize           int    `json:"sidebarFontSize"`
 	SidebarWidth              int    `json:"sidebarWidth"`

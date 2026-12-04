@@ -1,6 +1,14 @@
 export function preferenceFields({sidebarCollapse,map,fileTreeHover,mindOutlineActions,renderOutline,
-  setHideExtensions,setSourceViewEnabled,setZoomControls,setCompactWindowEnabled,setSidebarFontSize,setSidebarWidth,setSidebarResizeEnabled,setImageStorageMode}) {
-  return [sidebarCollapse,{
+  setFileActionVisible,setHideExtensions,setSourceViewEnabled,setZoomControls,setCompactWindowEnabled,setSidebarFontSize,setSidebarWidth,setSidebarResizeEnabled,setImageStorageMode}) {
+  const fileActionSettings = [
+    ['showFileSearchButton', 'toggle-file-search', '搜索文件名'],
+    ['showNewFolderButton', 'new-folder', '新建文件夹'],
+    ['showNewFileButton', 'new-file', '新建文件']
+  ].map(([id, button, label]) => ({
+    id, group:'通用设置', label:`显示「${label}」按钮`, description:`在文件树顶部显示「${label}」按钮。`,
+    default:false, enable:()=>setFileActionVisible(button,true), disable:()=>setFileActionVisible(button,false)
+  }));
+  return [sidebarCollapse,...fileActionSettings,{
     id:'hideFileExtensions',group:'通用设置',label:'隐藏文件后缀',description:'文件树隐藏 .md、.markdown 和 .mind.md 后缀。',
     enable:()=>setHideExtensions(true),disable:()=>setHideExtensions(false)
   },{
