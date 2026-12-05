@@ -149,6 +149,7 @@
 .markdown-mermaid-type{position:relative;z-index:1;max-width:calc(100% - 56px);color:#262a2c}
 .markdown-mermaid-type button{display:flex;align-items:center;gap:9px;border:0;font:500 13px/1.2 -apple-system,BlinkMacSystemFont,sans-serif;white-space:nowrap}
 .markdown-mermaid-type svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+.markdown-code-viewer,.markdown-node-drag{--mermaid-control-fill:#5b6975}
 .markdown-mermaid-type>button{max-width:100%;height:32px;padding:0 10px;border-radius:8px;background:#efefef;color:inherit}
 .markdown-mermaid-type>button span{overflow:hidden;text-overflow:ellipsis}
 .markdown-mermaid-type>button svg:last-child{width:13px;height:13px;margin-left:auto;color:#697374}
@@ -161,7 +162,7 @@
 .markdown-mermaid-type button:focus-visible{outline:2px solid #77878a;outline-offset:-2px}
 .markdown-mermaid-toolbar button:focus-visible,.markdown-mermaid-panel button:focus-visible{outline:2px solid #555;outline-offset:1px}
 .markdown-mermaid-toolbar button:disabled{opacity:.45}
-.markdown-mermaid-type [role=option][aria-selected=true]{background:#262626;color:white}
+.markdown-mermaid-type [role=option][aria-selected=true]{background:var(--mermaid-control-fill);color:white}
 .markdown-diagram-viewport{position:absolute;inset:0;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none;cursor:grab}
 .markdown-diagram-layer{position:absolute;inset:0;margin:auto;--diagram-padding:16px;max-width:calc(var(--flow-width) + 2 * var(--diagram-padding));max-height:calc(var(--flow-height) + 2 * var(--diagram-padding))}
 .markdown-diagram-viewport.panning,.markdown-diagram-viewport.panning *{cursor:grabbing}
@@ -194,23 +195,23 @@
 .markdown-swimlane-headers [data-kind][aria-pressed=true],.markdown-swimlane-headers [data-kind]:focus-visible{fill:#1717170d;stroke:#474747;stroke-width:1.5;vector-effect:non-scaling-stroke}
 .markdown-lane-actions{display:flex;gap:6px}
 .markdown-lane-actions:empty{display:none}
-.markdown-lane-actions button{display:flex;align-items:center;gap:6px;height:32px;padding:0 12px;font:500 13px system-ui;border:0;border-radius:8px;background:#282828;color:white;cursor:pointer}
+.markdown-lane-actions button{display:flex;align-items:center;gap:6px;height:32px;padding:0 12px;font:500 13px system-ui;border:0;border-radius:8px;background:var(--mermaid-control-fill);color:white;cursor:pointer}
 
 .markdown-diagram-zoom{margin-left:auto;display:flex;gap:1px;padding:2px;border-radius:8px;background:#efefef}
 .markdown-diagram-zoom[hidden]{display:none}
 .markdown-diagram-zoom button{width:28px;height:28px;border-radius:6px;background:transparent;color:#596062}
-.markdown-diagram-zoom button:is(:hover,:focus-visible):enabled{background:#252525;color:white}
+.markdown-diagram-zoom button:is(:hover,:focus-visible):enabled{background:var(--mermaid-control-fill);color:white}
 .markdown-diagram-zoom button:disabled{opacity:.35;cursor:default}
 
 .markdown-lane-actions>button:not(.markdown-delete-item)::before{content:"+";font:18px/1 system-ui}
-.markdown-lane-actions button:hover:enabled{background:#444}
+.markdown-lane-actions button:hover:enabled{background:#4c5a65}
 .markdown-lane-actions .markdown-delete-item{background:#efefef;color:#b42318}
 .markdown-lane-actions .markdown-delete-item:hover:enabled{background:#dedede}
 .markdown-node-connection{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px;padding:10px;margin-bottom:8px;border-radius:10px;background:var(--markdown-block-background);font-size:13px}
 .markdown-node-connection>span:first-child,.markdown-node-drop,.markdown-node-drag{padding:9px 6px;border-radius:8px;text-align:center;overflow-wrap:anywhere}
-.markdown-node-connection>span:first-child,.markdown-node-drag{background:#282828;color:white}
+.markdown-node-connection>span:first-child,.markdown-node-drag{background:var(--mermaid-control-fill);color:white}
 .markdown-node-drop{background:#e7e7e7;color:#555}
-.markdown-node-drop.over{background:#282828;color:white}
+.markdown-node-drop.over{background:var(--mermaid-control-fill);color:white}
 .markdown-node-drag{position:fixed;top:10px;left:10px;z-index:999;pointer-events:none;max-width:180px;font-size:13px}
 
 .markdown-node-drop{border:1px dashed #aaa;background:transparent}
