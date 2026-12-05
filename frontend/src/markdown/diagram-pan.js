@@ -14,6 +14,7 @@ export function bindDiagramPan(viewer, viewport, layer, zoomOut, zoomIn, resetBu
     x=anchorX+(x-anchorX)*ratio;
     y=anchorY+(y-anchorY)*ratio;
     scale=next;
+    layer.style.setProperty('--diagram-scale',scale);
     apply();
   }
   function step(increase){
@@ -70,11 +71,9 @@ export function bindDiagramPan(viewer, viewport, layer, zoomOut, zoomIn, resetBu
   },true);
   window.addEventListener('blur',stop);
   function reset(){
-    stop();
     moved=false;
     x=y=0;
-    scale=1;
-    apply();
+    zoom(1);
   }
   return reset;
 }
