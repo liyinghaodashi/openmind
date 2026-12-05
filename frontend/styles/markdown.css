@@ -189,6 +189,7 @@
 
 .markdown-swimlane-headers{position:absolute;inset:var(--diagram-padding);width:calc(100% - 2 * var(--diagram-padding));height:calc(100% - 2 * var(--diagram-padding));pointer-events:none}
 .markdown-swimlane-headers [data-kind]{fill:transparent;pointer-events:all;cursor:pointer}
+.markdown-swimlane-headers [data-kind=node]:focus{outline:none}
 .markdown-swimlane-headers [data-kind]:hover{fill:#182e3912}
 .markdown-swimlane-headers [data-kind][aria-pressed=true],.markdown-swimlane-headers [data-kind]:focus-visible{fill:#1717170d;stroke:#474747;stroke-width:1.5;vector-effect:non-scaling-stroke}
 .markdown-lane-actions{display:flex;gap:6px}

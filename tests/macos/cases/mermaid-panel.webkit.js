@@ -309,6 +309,9 @@ try{
   for(const shape of ['rect','stadium','lean-r','diam']){
     pick('节点形状',shape);
     const hit=node('node1');
+    hit.focus();
+    assert(document.activeElement===hit&&getComputedStyle(hit).outlineStyle==='none'&&
+      getComputedStyle(hit).stroke!=='none','聚焦节点应仅沿形状描边');
     hit.dispatchEvent(new MouseEvent('click',{bubbles:true}));
     const input=editor(),style=getComputedStyle(input);
     assert(style.backgroundColor==='rgba(0, 0, 0, 0)'&&style.boxShadow==='none'&&
