@@ -225,7 +225,10 @@
 .markdown-node-label-input{pointer-events:auto;box-sizing:border-box;width:100%;height:100%;padding:2px 4px;border:0;border-radius:6px;box-shadow:inset 0 0 0 1.5px #484848;background:white;color:#213540;text-align:center;font:16px system-ui;outline:none;-webkit-user-select:text;user-select:text}
 
 .markdown-node-connection>span:first-child,.markdown-connected-target,.markdown-node-drag{white-space:pre-wrap}
-textarea.markdown-node-label-input{resize:none;align-content:safe center}
+.markdown-node-label-wrap{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;height:100%;padding:2px 8px;pointer-events:auto;cursor:text}
+textarea.markdown-node-label-input{display:block;max-height:100%;min-height:0;padding:0;resize:none;appearance:none;background:transparent;border-radius:0;box-shadow:none;line-height:20px;caret-color:currentColor}
+.markdown-swimlane-headers polygon+foreignObject .markdown-node-label-wrap{padding:0 16%}
+.markdown-swimlane-headers [data-kind=node][aria-pressed=true]:has(+foreignObject){fill:white;stroke:#474747;stroke-width:1.5;vector-effect:non-scaling-stroke}
 
 .markdown-swimlane-headers [data-kind]:has(+foreignObject){stroke:none;outline:none}
 .markdown-swimlane-headers [data-kind=lane]+foreignObject input{border-radius:0;font-weight:600;box-shadow:inset 0 -2px #333}

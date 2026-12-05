@@ -298,7 +298,19 @@ try{
     select.value=value;select.dispatchEvent(new Event('change'));
   };
   assert(!viewer.querySelector('[aria-label="流程方向"]'),'工具栏应省略流程方向');
-  pick('节点形状','diam');
+  for(const shape of ['rect','stadium','lean-r','diam']){
+    pick('节点形状',shape);
+    const hit=node('node1');
+    hit.dispatchEvent(new MouseEvent('click',{bubbles:true}));
+    const input=editor(),style=getComputedStyle(input);
+    assert(style.backgroundColor==='rgba(0, 0, 0, 0)'&&style.boxShadow==='none'&&
+      getComputedStyle(hit).fill==='rgb(255, 255, 255)','输入时应保留节点轮廓并遮住旧文字');
+    const first=input.getBoundingClientRect(),bounds=hit.getBoundingClientRect();
+    assert(Math.abs(first.top+first.height/2-bounds.top-bounds.height/2)<2,'单行输入文字应在节点内垂直居中');
+    input.value='第一行\n第二行';input.dispatchEvent(new Event('input'));
+    assert(input.getBoundingClientRect().height>first.height,'节点输入框应随多行文字增高');
+    input.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+  }
   await dragTarget('node2',center(viewer.querySelector('.markdown-node-drop')));
   await settle();await state.queue.drain();
   assert(documentFile.source.includes('flowchart TD')&&documentFile.source.includes('node1@{ shape: diam }')&&

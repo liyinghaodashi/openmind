@@ -50,7 +50,15 @@ export function editSwimlaneLabel(hit,item,save){
   input.setAttribute('aria-label',item.kind==='lane'?'泳道名称':'节点内容');
   if(multiline)input.setAttribute('data-native-caret','');
   input.value=item.label;
-  field.append(input);
+  if(multiline){
+    const wrap=document.createElement('div');
+    wrap.className='markdown-node-label-wrap';
+    wrap.addEventListener('pointerdown',event=>{
+      if(event.target===wrap){event.preventDefault();input.focus()}
+    });
+    wrap.append(input);
+    field.append(wrap);
+  }else field.append(input);
   hit.after(field);
   let finished=false;
   function finish(commit){
@@ -71,6 +79,14 @@ export function editSwimlaneLabel(hit,item,save){
     }
   });
   input.addEventListener('blur',()=>finish(true));
+  if(multiline){
+    function fitText(){
+      input.style.height='0px';
+      input.style.height=input.scrollHeight+'px';
+    }
+    input.addEventListener('input',fitText);
+    fitText();
+  }
   input.focus();
   input.select();
   return ()=>finish(false);
