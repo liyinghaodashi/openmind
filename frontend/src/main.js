@@ -292,6 +292,25 @@ function clearCurrentDocument(){
   updateDocumentView();renderOutline();
 }
 function banner(message,reload=false){$('error-text').textContent=message;$('error-banner').hidden=false;$('reload-document').hidden=!reload}
+async function exportMermaidPng(url){
+  if(preview){toast('请在 macOS 应用中导出 PNG。');return}
+  const filename=documentTitle(state.snapshot.path)+'.png';
+  try{
+    const image=new Image();
+    image.src=url;
+    await image.decode();
+    const width=image.naturalWidth,height=image.naturalHeight;
+    const scale=Math.min(2,16384/Math.max(width,height),Math.sqrt(16777216/(width*height)));
+    const canvas=document.createElement('canvas');
+    canvas.width=Math.max(1,Math.floor(width*scale));
+    canvas.height=Math.max(1,Math.floor(height*scale));
+    const context=canvas.getContext('2d');
+    context.fillStyle='#fff';
+    context.fillRect(0,0,canvas.width,canvas.height);
+    context.drawImage(image,0,0,canvas.width,canvas.height);
+    await call('SavePNG',filename,canvas.toDataURL('image/png'));
+  }catch(error){toast(errorText(error))}
+}
 async function exportMindMapPng(){
   if(preview){toast('请在 macOS 应用中导出 PNG。');return}
   if(!state.snapshot||!isMindMapPath(state.snapshot.path))return;
@@ -1099,7 +1118,7 @@ async function finishAppClose(windowOnly){
 }
 
 await Promise.all([settings.ready,markdown.ready]);
-markdown.dismissCodeViewer=bindCodeViewer(markdown.container,markdown.editable,(body,source)=>markdown.replaceCodeSource(body,source));
+markdown.dismissCodeViewer=bindCodeViewer(markdown.container,markdown.editable,(body,source)=>markdown.replaceCodeSource(body,source),exportMermaidPng);
 const tableActions=markdown.tableActions=new TableActions(markdown);
 if(paneHost){
   let locked=false;

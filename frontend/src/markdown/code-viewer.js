@@ -26,7 +26,7 @@ function currentType(source){
   return '';
 }
 
-export function bindCodeViewer(container,editable,replaceSource){
+export function bindCodeViewer(container,editable,replaceSource,exportPng){
   const controls=document.createElement('div');
   controls.className='markdown-code-controls';
   const viewer=document.createElement('section');
@@ -78,7 +78,15 @@ export function bindCodeViewer(container,editable,replaceSource){
   const zoomOut=iconButton('缩小','M3 8h10');
   const zoomIn=iconButton('放大','M3 8h10M8 3v10');
   const resetButton=iconButton('复位','M3 2v4h4M3 6a5.5 5.5 0 1 1-.2 4');
-  zoomControls.append(zoomOut,zoomIn,resetButton);
+  const exportButton=iconButton('导出为 PNG','M8 10V2m-3 3 3-3 3 3M2 9v4h12V9');
+  exportButton.title='导出为 PNG';
+  exportButton.addEventListener('click',async()=>{
+    const url=previews.get(active)?.url;
+    if(!url||exportButton.disabled)return;
+    exportButton.disabled=true;
+    try{await exportPng(url)}finally{exportButton.disabled=false}
+  });
+  zoomControls.append(zoomOut,zoomIn,resetButton,exportButton);
   zoomControls.addEventListener('keydown',event=>{
     if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;
     const buttons=[...zoomControls.querySelectorAll('button:enabled')];
