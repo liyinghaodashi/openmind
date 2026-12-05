@@ -268,6 +268,12 @@ export function bindCodeViewer(container,editable,replaceSource){
   });
   close.addEventListener('click',()=>dismiss(true));
   viewer.addEventListener('keydown',event=>{
+    if(event.key==='Delete'||event.key==='Backspace'){
+      if(event.defaultPrevented||event.repeat||event.isComposing||event.keyCode===229||
+        event.metaKey||event.ctrlKey||event.altKey||event.shiftKey||!type.element.querySelector('[role=listbox]').hidden||
+        event.target.closest('input,textarea,select,[contenteditable]'))return;
+      if(lanes.deleteSelectedNode()){event.preventDefault();event.stopPropagation()}
+    }
     if(event.key==='Escape'&&!event.isComposing&&event.keyCode!==229){event.preventDefault();event.stopPropagation();dismiss(true)}
   });
   editable.addEventListener('scroll',schedule,true);

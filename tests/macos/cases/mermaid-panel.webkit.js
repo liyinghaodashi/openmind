@@ -234,6 +234,7 @@ try{
       '节点输入应显示 WebKit 原生插入光标');
   }
   await checkNativeCaret(1);
+  press('Backspace');assert(node('node2')&&editor(),'编辑节点文字时应保留节点');
   editor().value='取消编辑';
   editor().dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
   assert(!editor()&&documentFile.source===beforeRename&&!viewer.hidden,'Esc 应取消编辑');
@@ -274,7 +275,7 @@ try{
   const deleteSelected=()=>viewer.querySelector('.markdown-delete-item').click();
   node('node3').dispatchEvent(new MouseEvent('click',{bubbles:true}));
   assert(laneActions()[0]?.textContent==='删除节点','节点选中时应显示删除按钮');
-  deleteSelected();await settle();await state.queue.drain();
+  press('Backspace');await settle();await state.queue.drain();
   assert(!node('node3')&&!documentFile.source.includes('node3')&&node('node4')&&documentFile.source.includes('node2 --> node1'),'删除节点应清理关联边并保留其他节点和边');
   const afterDelete=new DOMParser().parseFromString(await (await fetch(image.src)).text(),'image/svg+xml');
   const [first,last]=['node2','node4'].map(id=>afterDelete.querySelector('.pele-node[data-id="'+id+'"]').transform.baseVal.getItem(0).matrix);
@@ -330,7 +331,9 @@ try{
   await openDocument('根.md');await openDocument(path);await settle();await open();
   node('node1').dispatchEvent(new MouseEvent('click',{bubbles:true}));
   assert(connectedLabels()==='节点 2'&&viewer.querySelector('[aria-label="节点形状"] [aria-pressed=true]').value==='diam','重开流程图后节点或连线丢失');
-  deleteSelected();await settle();await state.queue.drain();
+  const edgeInput=viewer.querySelector('.markdown-edge-label');
+  edgeInput.focus();press('Delete');assert(node('node1'),'编辑连线文字时应保留节点');
+  node('node1').focus();press('Delete');await settle();await state.queue.drain();
   assert(!node('node1')&&node('node2')&&!documentFile.source.includes('node1'),'删除流程节点应清理形状及关联边');
   viewer.querySelector('[aria-label^="收起代码块"]').click();
   assert(markdown.editable.querySelector('[data-mermaid-preview="ready"] pre code').textContent.includes('node2'),'正文预览未同步');

@@ -210,7 +210,10 @@ export function createSwimlaneControls(panel,onInsert){
           const rename=item.kind==='lane'?renameSwimlane:renameSwimlaneNode;
           cancelEdit?.();
           cancelEdit=editSwimlaneLabel(hit,item,value=>onInsert((source,parse)=>rename(source,item.id,value,parse)));
-        }else select(item,pointer);
+        }else{
+          select(item,pointer);
+          if(item.kind==='node')hit.focus({preventScroll:true});
+        }
       }
       hit.addEventListener('click',event=>{
         if(!suppressClick||!event.detail)activate(event.detail>0);
@@ -234,7 +237,11 @@ export function createSwimlaneControls(panel,onInsert){
     message.textContent=text;
     panel.append(message);
   }
-  return {overlay,actions,add,show,showStatus,clearSelection:()=>select(),setReadOnly(value){
+  return {overlay,actions,add,show,showStatus,clearSelection:()=>select(),deleteSelectedNode(){
+    if(selected?.kind!=='node'||deleteItem.disabled)return false;
+    deleteItem.click();
+    return true;
+  },setReadOnly(value){
     flow.setReadOnly(value);
     deleteItem.disabled=newLane.disabled=add.disabled=value;
     for(const button of panel.querySelectorAll('.markdown-remove-connection,.markdown-edge-label'))button.disabled=value;
