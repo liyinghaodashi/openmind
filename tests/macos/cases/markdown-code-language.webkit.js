@@ -46,7 +46,6 @@ try{
     if(!ranges||![...ranges].some(range=>range.toString()===word))throw new Error('Missing '+style+' color on '+word);
   }
   const language=block.querySelector('[data-type="code-block-info"]');
-  if(getComputedStyle(language).fontSize!==getComputedStyle(block.querySelector('pre code')).fontSize)throw new Error('Language name must match the code font size');
   if(getComputedStyle(language).color!==getComputedStyle(block.querySelector('pre code')).color)throw new Error('Language name must match the code text color: '+getComputedStyle(language).color+' vs '+getComputedStyle(block.querySelector('pre code')).color);
   select(language);
   document.execCommand('insertText',false,'unknown');
