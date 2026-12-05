@@ -30,7 +30,7 @@ try{
   const imageBounds=diagram.getBoundingClientRect(),panel=viewer.querySelector('.markdown-mermaid-panel'),panelBounds=panel.getBoundingClientRect();
   const close=viewer.querySelector('[aria-label^="收起代码块"]');
   assert(close.getBoundingClientRect().bottom<=imageBounds.top,'工具栏应位于画布上方');
-  assert(!panelBounds.width&&Math.abs(imageBounds.width-(box.width-32))<2,'流程图应使用整个可用画布');
+  assert(!panelBounds.width&&Math.abs(diagram.closest('.markdown-diagram-viewport').getBoundingClientRect().width-(box.width-32))<2,'流程图应使用整个可用画布');
   assert(side.getBoundingClientRect().width===sidebarBounds.width,'Sidebar resized');
   assert(!panel.hasChildNodes()&&!viewer.querySelector('textarea'),'Expected an empty workbench panel');
   close.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));

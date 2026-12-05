@@ -140,6 +140,14 @@ export function bindCodeViewer(container,editable,replaceSource){
     if(block===active)showDiagram(preview);
   }
   function showDiagram(preview){
+    if(preview.geometry?.type==='flowchart'){
+      const [, , width,height]=preview.geometry.viewBox.split(/\s+/).map(Number);
+      layer.style.setProperty('--flow-width',width+'px');
+      layer.style.setProperty('--flow-height',height+'px');
+    }else{
+      layer.style.removeProperty('--flow-width');
+      layer.style.removeProperty('--flow-height');
+    }
     lanes.show(preview.geometry);
     type.setValue(currentType(preview.source));
     type.trigger.disabled=editable.getAttribute('aria-readonly')==='true';

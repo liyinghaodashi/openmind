@@ -279,8 +279,20 @@ try{
   choose('flowchart');dialog.querySelector('[value="switch"]').click();await settle();await state.queue.drain();
   assert(!dialog.open&&selected()==='flowchart'&&documentFile.source===changed.replace(swimlane,'flowchart TD'),'切换流程图失败');
   const newFlowNode=()=>viewer.querySelector('.markdown-lane-actions button').click();
-  newFlowNode();newFlowNode();await settle();
-  node('node1').dispatchEvent(new MouseEvent('click',{bubbles:true}));
+  newFlowNode();await settle();
+  const single=node('node1');
+  const checkNodeSize=()=>{
+    const box=single.getBoundingClientRect(),native=single.getBBox();
+    assert(Math.abs(box.width-native.width)<1&&Math.abs(box.height-native.height)<1,'单节点应按原始尺寸显示');
+    const point=center(single);
+    assert(document.elementFromPoint(point.clientX,point.clientY)===single,'流程节点热区未对齐');
+  };
+  checkNodeSize();single.dispatchEvent(new MouseEvent('click',{bubbles:true}));await settle();
+  checkNodeSize();
+  action('放大');
+  assert(single.getBoundingClientRect().width>single.getBBox().width,'流程节点未放大');
+  action('复位');checkNodeSize();
+  newFlowNode();await settle();
   const pick=(label,value)=>{
     const select=viewer.querySelector('select[aria-label="'+label+'"]');
     select.value=value;select.dispatchEvent(new Event('change'));
