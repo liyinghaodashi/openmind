@@ -49,7 +49,7 @@ export function removeSwimlaneItem(source,item,parse){
   for(const line of lines){
     if(!inDiagram||/^\s*(?:%%|subgraph\s|end\b)/.test(line)){
       output.push(line);
-      if(/^\s*swimlane-beta\b/i.test(line))inDiagram=true;
+      if(/^\s*(?:swimlane-beta|flowchart|graph)\b/i.test(line))inDiagram=true;
       continue;
     }
     const next=pruneStatement(line,removed);
@@ -71,7 +71,7 @@ export function removeSwimlaneItem(source,item,parse){
       if(!equal({...group,nodes:members},{...other,nodes:[...other.nodes].sort()}))return;
     }
     if(!equal(before.edges.filter(edge=>!removed.has(edge.start)&&!removed.has(edge.end)),after.edges))return;
-    if(item.kind==='node'){
+    if(item.kind==='node'&&/^\s*swimlane-beta\b/im.test(source)){
       const lane=groups.find(group=>group.nodes.includes(item.id));
       const layout=before.edges.filter(edge=>edge.stroke==='invisible');
       const incoming=layout.filter(edge=>edge.end===item.id&&lane?.nodes.includes(edge.start));

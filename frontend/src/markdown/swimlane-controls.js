@@ -1,3 +1,4 @@
+import {createFlowchartControls} from './flowchart-controls.js';
 import {removeSwimlaneItem} from './remove-swimlane-item.js';
 import {edgeLabelInput} from './swimlane-edge-label.js';
 import {editSwimlaneLabel,renameSwimlane,renameSwimlaneNode} from './swimlane-label.js';
@@ -31,6 +32,8 @@ function insertNode(source,laneId,parse){
 }
 
 export function createSwimlaneControls(panel,onInsert){
+  const flow=createFlowchartControls(onInsert);
+  let diagram;
   const overlay=document.createElementNS(svgNamespace,'svg');
   overlay.classList.add('markdown-swimlane-headers');
   const add=document.createElement('button');
@@ -46,10 +49,12 @@ export function createSwimlaneControls(panel,onInsert){
   });
   actions.addEventListener('keydown',event=>{
     if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;
-    const buttons=[...actions.querySelectorAll('button:enabled')];
+    if(event.target.tagName==='SELECT')return;
+    const buttons=[...actions.querySelectorAll('button:enabled,select:enabled')];
     if(buttons.length<2)return;
     event.preventDefault();
-    buttons[1-buttons.indexOf(event.target)]?.focus();
+    const step=event.key==='ArrowRight'?1:-1;
+    buttons[(buttons.indexOf(event.target)+step+buttons.length)%buttons.length].focus();
   });
   const newLane=document.createElement('button');
   newLane.type='button';
@@ -91,7 +96,8 @@ export function createSwimlaneControls(panel,onInsert){
       const startId=inspected.id;
       from.textContent=inspected.label;
       const rows=[];
-      for(const [target,edge] of inspected.targets){
+      for(const edge of inspected.targets.values()){
+        const target=edge.target;
         const label=document.createElement('span');
         label.className='markdown-connected-target';
         label.textContent=target.label;
@@ -101,7 +107,7 @@ export function createSwimlaneControls(panel,onInsert){
         remove.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7"/></svg>';
         remove.setAttribute('aria-label','删除连接：'+inspected.label+' → '+target.label);
         remove.disabled=add.disabled;
-        remove.addEventListener('click',()=>onInsert((source,parse)=>removeSwimlaneConnection(source,startId,target.id,parse),'此连接使用了复合语法，请在 Mermaid 源码中删除。'));
+        remove.addEventListener('click',()=>onInsert((source,parse)=>removeSwimlaneConnection(source,startId,target.id,parse,diagram.type==='flowchart'?edge.id:undefined),'此连接使用了复合语法，请在 Mermaid 源码中删除。'));
         const card=connection.cloneNode(false);
         card.append(from.cloneNode(true),arrow.cloneNode(true),label,edgeLabelInput(edge,add.disabled,onInsert));
         const row=document.createElement('div');
@@ -114,13 +120,15 @@ export function createSwimlaneControls(panel,onInsert){
       panel.replaceChildren(heading);
       showStatus('选择节点以查看连线');
     }else panel.replaceChildren();
-    if(hasDiagram&&item?.kind!=='node')actions.append(item?add:newLane);
+    if(diagram?.type==='flowchart')flow.show(actions,diagram,item,add);
+    else if(hasDiagram&&item?.kind!=='node')actions.append(item?add:newLane);
     if(item){
       deleteItem.textContent=item.kind==='lane'?'删除泳道':'删除节点';
       actions.append(deleteItem);
     }
   }
-  add.addEventListener('click',()=>{if(selected?.kind==='lane')onInsert((source,parse)=>insertNode(source,selected.id,parse))});
+  add.addEventListener('click',()=>{if(diagram?.type==='flowchart')onInsert(flow.insert);
+    else if(selected?.kind==='lane')onInsert((source,parse)=>insertNode(source,selected.id,parse))});
 
   function cancelDrag(){
     if(!drag)return;
@@ -177,6 +185,8 @@ export function createSwimlaneControls(panel,onInsert){
     cancelEdit?.();
     cancelEdit=undefined;
     cancelDrag();
+    if(diagram?.type!==geometry?.type){panelOpen=false;inspected=selected=undefined}
+    diagram=geometry;
     hasDiagram=!!geometry;
     if(!geometry)panelOpen=false;
     inspected=geometry?.nodes.find(node=>node.id===inspected?.id);
@@ -225,6 +235,7 @@ export function createSwimlaneControls(panel,onInsert){
     panel.append(message);
   }
   return {overlay,actions,add,show,showStatus,clearSelection:()=>select(),setReadOnly(value){
+    flow.setReadOnly(value);
     deleteItem.disabled=newLane.disabled=add.disabled=value;
     for(const button of panel.querySelectorAll('.markdown-remove-connection,.markdown-edge-label'))button.disabled=value;
   }};

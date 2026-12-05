@@ -232,3 +232,4 @@ textarea.markdown-node-label-input{resize:none;align-content:safe center}
 
 .markdown-edge-label{grid-column:1/4;box-sizing:border-box;width:100%;min-width:0;padding:5px 8px;border:0;border-radius:6px;background:white;color:inherit;font:inherit;-webkit-user-select:text;user-select:text}
 .markdown-edge-label:focus-visible{outline:1px solid #788d91}
+.markdown-lane-actions select{height:32px;padding:0 8px;border:0;border-radius:8px;background:#efefef;color:#282828;font:500 13px system-ui}

@@ -26,10 +26,11 @@ export function createMermaidPreview({render, parse}, source) {
     const {svg, height} = render(layoutSource, {links:false, images:false, fontFamily:'system-ui, sans-serif'});
     let diagram = svg;
     let geometry;
-    if (svg.includes('class="pele pele-swimlane"')) {
+    const swimlane=svg.includes('class="pele pele-swimlane"');
+    if (swimlane || svg.includes('class="pele pele-flowchart"')) {
       const root = new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement;
       const model=parse(source);
-      ensureSwimlaneLength(root,model.direction);
+      if(swimlane)ensureSwimlaneLength(root,model.direction);
       const headers = [...root.querySelectorAll('.pele-cluster.pele-lane')].map(lane => {
         const header = lane.querySelector('rect:nth-of-type(2)');
         const id = lane.getAttribute('data-id');
@@ -48,26 +49,28 @@ export function createMermaidPreview({render, parse}, source) {
         const id=node.getAttribute('data-id');
         const lines=[...node.querySelectorAll('.pele-label > tspan[y]')];
         const label=lines.length?lines.map(line=>line.textContent===' '?'':line.textContent).join('\n'):node.textContent.trim();
-        nodes.push({kind:'node', tag:shape.localName, id, label:label || id, attributes, targets:new Map()});
+        nodes.push({kind:'node', tag:shape.localName, id, shape:model.nodes.get(id)?.type, label:label || id, attributes, targets:new Map()});
       }
       const byId = new Map(nodes.map(node => [node.id, node]));
       const labels=new Map([...root.querySelectorAll('.pele-edge-label[data-id]')].map(el=>[el.getAttribute('data-id'),el.textContent.trim()]));
       for (const edge of model.edges) {
         const start = byId.get(edge.start), target = byId.get(edge.end);
-        if (start && target && edge.stroke !== 'invisible' && !start.targets.has(target)){
-          start.targets.set(target,{id:edge.id,start:edge.start,end:edge.end,label:labels.get(edge.id)||''});
+        if (start && target && edge.stroke !== 'invisible' && (!swimlane || !start.targets.has(target))){
+          start.targets.set(swimlane?target:edge.id,{target,id:edge.id,start:edge.start,end:edge.end,label:labels.get(edge.id)||''});
         }
       }
-      geometry = {viewBox:root.getAttribute('viewBox'), headers, nodes};
-      const style=root.ownerDocument.createElementNS(root.namespaceURI,'style');
-      style.textContent=`
-        .pele-swimlane>g{--_a:#ededeb;--_b:#c6c7c3;--_s:#fafaf9;--_fg:#242521;--_m:#454641;--_l:#60625d}
-        .pele-swimlane .pele-lane>rect:first-child[fill="none"]{fill:white}
-        .pele-swimlane .pele-label{fill:var(--_fg)}
-        .pele-swimlane .pele-cluster-label{font-weight:600}
-      `;
-      root.append(style);
-      diagram = new XMLSerializer().serializeToString(root);
+      geometry = {type:swimlane?'swimlane':'flowchart', direction:model.direction, viewBox:root.getAttribute('viewBox'), headers, nodes};
+      if(swimlane){
+        const style=root.ownerDocument.createElementNS(root.namespaceURI,'style');
+        style.textContent=`
+          .pele-swimlane>g{--_a:#ededeb;--_b:#c6c7c3;--_s:#fafaf9;--_fg:#242521;--_m:#454641;--_l:#60625d}
+          .pele-swimlane .pele-lane>rect:first-child[fill="none"]{fill:white}
+          .pele-swimlane .pele-label{fill:var(--_fg)}
+          .pele-swimlane .pele-cluster-label{font-weight:600}
+        `;
+        root.append(style);
+        diagram = new XMLSerializer().serializeToString(root);
+      }
     }
     const themed = diagram.replace('style="', 'style="' + theme);
     const url = URL.createObjectURL(new Blob([themed], {type:'image/svg+xml'}));

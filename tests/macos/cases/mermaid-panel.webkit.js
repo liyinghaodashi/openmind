@@ -278,7 +278,24 @@ try{
   checkLaneActions();
   choose('flowchart');dialog.querySelector('[value="switch"]').click();await settle();await state.queue.drain();
   assert(!dialog.open&&selected()==='flowchart'&&documentFile.source===changed.replace(swimlane,'flowchart TD'),'切换流程图失败');
+  const newFlowNode=()=>viewer.querySelector('.markdown-lane-actions button').click();
+  newFlowNode();newFlowNode();await settle();
+  node('node1').dispatchEvent(new MouseEvent('click',{bubbles:true}));
+  const pick=(label,value)=>{
+    const select=viewer.querySelector('select[aria-label="'+label+'"]');
+    select.value=value;select.dispatchEvent(new Event('change'));
+  };
+  pick('节点形状','diam');pick('流程方向','LR');
+  await dragTarget('node2',center(viewer.querySelector('.markdown-node-drop')));
+  await settle();await state.queue.drain();
+  assert(documentFile.source.includes('flowchart LR')&&documentFile.source.includes('node1@{ shape: diam }')&&
+    documentFile.source.includes('node1 --> node2'),'流程图方向、形状或连线未保存');
+  await openDocument('根.md');await openDocument(path);await settle();await open();
+  node('node1').dispatchEvent(new MouseEvent('click',{bubbles:true}));
+  assert(connectedLabels()==='节点 2'&&viewer.querySelector('[aria-label="节点形状"]').value==='diam','重开流程图后节点或连线丢失');
+  deleteSelected();await settle();await state.queue.drain();
+  assert(!node('node1')&&node('node2')&&!documentFile.source.includes('node1'),'删除流程节点应清理形状及关联边');
   viewer.querySelector('[aria-label^="收起代码块"]').click();
-  assert(markdown.editable.querySelector('[data-mermaid-preview="ready"] pre code').textContent.trim()==='flowchart TD','正文预览未同步');
+  assert(markdown.editable.querySelector('[data-mermaid-preview="ready"] pre code').textContent.includes('node2'),'正文预览未同步');
   window.webkit.messageHandlers.result.postMessage({passed:true,message:'PASS: Mermaid type switch, confirmation, inline preview, save and reopen'});
 }catch(error){window.webkit.messageHandlers.result.postMessage({passed:false,message:error.message})}

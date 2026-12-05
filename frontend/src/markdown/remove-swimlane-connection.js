@@ -1,5 +1,5 @@
-export function removeSwimlaneConnection(source,start,end,parse){
-  const matches=edge=>edge.start===start&&edge.end===end&&edge.stroke!=='invisible';
+export function removeSwimlaneConnection(source,start,end,parse,id){
+  const matches=edge=>edge.start===start&&edge.end===end&&edge.stroke!=='invisible'&&(!id||edge.id===id);
   const signature=edge=>JSON.stringify([edge.start,edge.end,edge.type,edge.stroke,edge.text]);
   let model=parse(source);
   const lines=source.split('\n');
@@ -33,6 +33,7 @@ export function removeSwimlaneConnection(source,start,end,parse){
         if(!valid)continue;
         if(replacement)lines[i]=replacement;
         else lines.splice(i--,1);
+        if(id)return lines.join('\n');
         model=checked;
         removed=true;
         break;
