@@ -5,7 +5,7 @@ try{
   const assert=(value,message)=>{if(!value)throw new Error(message)};
   const pele=await import('./vendor/pele/pele.js');
   const {createMermaidPreview}=await import('./markdown/mermaid-preview.js');
-  const branch=createMermaidPreview(pele,'flowchart TD\nA{节点 1} --> B[节点 2]\nA --> C[节点 3]');
+  const branch=createMermaidPreview(pele,'flowchart TD\nA{节点 1} -->|你好| B[节点 2]\nA --> C[节点 3]');
   try{
     const svg=new DOMParser().parseFromString(await (await fetch(branch.url)).text(),'image/svg+xml');
     const paths=[...svg.querySelectorAll('.pele-edge > path:first-child')];
