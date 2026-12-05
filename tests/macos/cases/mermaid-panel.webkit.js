@@ -297,10 +297,11 @@ try{
     const select=viewer.querySelector('select[aria-label="'+label+'"]');
     select.value=value;select.dispatchEvent(new Event('change'));
   };
-  pick('节点形状','diam');pick('流程方向','LR');
+  assert(!viewer.querySelector('[aria-label="流程方向"]'),'工具栏应省略流程方向');
+  pick('节点形状','diam');
   await dragTarget('node2',center(viewer.querySelector('.markdown-node-drop')));
   await settle();await state.queue.drain();
-  assert(documentFile.source.includes('flowchart LR')&&documentFile.source.includes('node1@{ shape: diam }')&&
+  assert(documentFile.source.includes('flowchart TD')&&documentFile.source.includes('node1@{ shape: diam }')&&
     documentFile.source.includes('node1 --> node2'),'流程图方向、形状或连线未保存');
   await openDocument('根.md');await openDocument(path);await settle();await open();
   node('node1').dispatchEvent(new MouseEvent('click',{bubbles:true}));
