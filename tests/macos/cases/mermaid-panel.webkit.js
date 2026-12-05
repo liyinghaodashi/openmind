@@ -3,6 +3,14 @@ try{
   documentFile.source='正文\n\n```mermaid\ngraph LR\nA --> B\n```\n\n结尾\n';
   const settle=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   const assert=(value,message)=>{if(!value)throw new Error(message)};
+  const pele=await import('./vendor/pele/pele.js');
+  const {createMermaidPreview}=await import('./markdown/mermaid-preview.js');
+  const branch=createMermaidPreview(pele,'flowchart TD\nA{节点 1} --> B[节点 2]\nA --> C[节点 3]');
+  try{
+    const svg=new DOMParser().parseFromString(await (await fetch(branch.url)).text(),'image/svg+xml');
+    const paths=[...svg.querySelectorAll('.pele-edge > path:first-child')];
+    assert(paths.length===2&&paths.every(path=>/^M[^A-Z]+L[^A-Z]+$/.test(path.getAttribute('d'))),'无遮挡的判断分支应各用一条直线');
+  }finally{URL.revokeObjectURL(branch.url)}
   await openDocument(path);await settle();
   const open=async()=>{
     const selector='button[aria-label="放大代码块"]';

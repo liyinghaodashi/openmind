@@ -20,10 +20,12 @@ function ensureSwimlaneLength(root, direction) {
   root.setAttribute(dimension, viewBox[index]);
 }
 
-export function createMermaidPreview({render, parse}, source) {
+export function createMermaidPreview({render, parse, detectType}, source) {
   try {
     const layoutSource=recoverSwimlaneOrder(source);
-    const {svg, height} = render(layoutSource, {links:false, images:false, fontFamily:'system-ui, sans-serif'});
+    const options={links:false, images:false, fontFamily:'system-ui, sans-serif'};
+    if(detectType(layoutSource)==='flowchart')options.config={flowchart:{curve:'linear'}};
+    const {svg, height} = render(layoutSource, options);
     let diagram = svg;
     let geometry;
     const swimlane=svg.includes('class="pele pele-swimlane"');
