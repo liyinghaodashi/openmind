@@ -132,47 +132,73 @@ export function createSwimlaneControls(panel,onInsert){
 
   function cancelDrag(){
     if(!drag)return;
-    const {hit,pointer,ghost}=drag;
+    const {hit,pointer,ghost,target}=drag;
     drag=null;
     if(hit.hasPointerCapture(pointer))hit.releasePointerCapture(pointer);
     ghost?.remove();
+    target?.classList.remove('connection-target');
     drop.classList.remove('over');
   }
   function overDrop(event){
     return drop.contains(document.elementFromPoint(event.clientX,event.clientY));
   }
+  function targetAt(event){
+    const hit=document.elementFromPoint(event.clientX,event.clientY);
+    return hit?.parentNode===overlay&&hit.dataset.kind==='node'&&hit!==drag.hit?hit:null;
+  }
   function bindTarget(hit,item){
     hit.addEventListener('pointerdown',event=>{
       suppressClick=false;
-      if(drag||add.disabled||!inspected||inspected.id===item.id||event.button!==0||!event.isPrimary)return;
+      const direct=selected===item;
+      if(drag||add.disabled||!inspected||(!direct&&inspected===item)||event.button!==0||!event.isPrimary)return;
       event.stopPropagation();
       hit.setPointerCapture(event.pointerId);
-      drag={hit,pointer:event.pointerId,x:event.clientX,y:event.clientY};
+      drag={hit,direct,start:inspected.id,pointer:event.pointerId,x:event.clientX,y:event.clientY};
     });
     hit.addEventListener('pointermove',event=>{
       if(drag?.hit!==hit||event.pointerId!==drag.pointer)return;
       if(!drag.ghost){
         if(Math.hypot(event.clientX-drag.x,event.clientY-drag.y)<4)return;
-        drag.ghost=document.createElement('span');
-        drag.ghost.className='markdown-node-drag';
-        drag.ghost.textContent=item.label;
-        document.body.append(drag.ghost);
+        if(drag.direct){
+          const line=document.createElementNS(svgNamespace,'line');
+          const start=new DOMPoint(drag.x,drag.y).matrixTransform(overlay.getScreenCTM().inverse());
+          line.setAttribute('x1',start.x);
+          line.setAttribute('y1',start.y);
+          line.classList.add('markdown-connection-preview');
+          overlay.prepend(line);
+          drag.ghost=line;
+        }else{
+          drag.ghost=document.createElement('span');
+          drag.ghost.className='markdown-node-drag';
+          drag.ghost.textContent=item.label;
+          document.body.append(drag.ghost);
+        }
         suppressClick=true;
       }
-      drag.ghost.style.transform='translate('+event.clientX+'px,'+event.clientY+'px)';
-      drop.classList.toggle('over',overDrop(event));
+      if(drag.direct){
+        const point=new DOMPoint(event.clientX,event.clientY).matrixTransform(overlay.getScreenCTM().inverse());
+        drag.ghost.setAttribute('x2',point.x);
+        drag.ghost.setAttribute('y2',point.y);
+        drag.target?.classList.remove('connection-target');
+        drag.target=targetAt(event);
+        drag.target?.classList.add('connection-target');
+      }else{
+        drag.ghost.style.transform='translate('+event.clientX+'px,'+event.clientY+'px)';
+        drop.classList.toggle('over',overDrop(event));
+      }
     });
     hit.addEventListener('pointerup',event=>{
       if(drag?.hit!==hit||event.pointerId!==drag.pointer)return;
-      const connect=drag.ghost&&overDrop(event);
+      const start=drag.start;
+      const end=drag.direct?targetAt(event)?.dataset.id:(overDrop(event)?item.id:null);
+      const connect=drag.ghost&&end;
       cancelDrag();
       if(connect){
-        const start=inspected.id;
         onInsert((source,parse)=>{
           const diagram=parse(source);
-          if(diagram.edges.some(edge=>edge.start===start&&edge.end===item.id&&edge.stroke!=='invisible'))return source;
+          if(diagram.edges.some(edge=>edge.start===start&&edge.end===end&&edge.stroke!=='invisible'))return source;
           const separator=source.endsWith('\n')?'':'\n';
-          return source+separator+start+' --> '+item.id+'\n';
+          return source+separator+start+' --> '+end+'\n';
         });
       }
     });

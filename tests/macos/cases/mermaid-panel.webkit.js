@@ -171,7 +171,7 @@ try{
   assert(documentFile.source===connected&&node('node2').getAttribute('aria-pressed')==='true','跨泳道连接方向或保存错误');
   await dragTarget('node1',center(drop));
   assert(documentFile.source===connected,'重复拖入不应重复连线');
-  await dragTarget('node3',center(drop));
+  await dragTarget('node2',center(node('node3')));
   const sameLane=connected.replace('\n```\n','\nnode2 --> node3\n```\n');
   assert(!viewer.querySelector('[title],svg title'),'工作台控件和连接行不应显示悬停提示');
   const rows=[...viewer.querySelectorAll('.markdown-node-connection')].map(row=>row.textContent);
@@ -324,7 +324,11 @@ try{
     assert(input.getBoundingClientRect().height>first.height,'节点输入框应随多行文字增高');
     input.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
   }
-  await dragTarget('node2',center(viewer.querySelector('.markdown-node-drop')));
+  await dragTarget('node1',center(node('node2')));
+  const directSource=documentFile.source;
+  await dragTarget('node1',center(node('node2')));
+  await dragTarget('node1',center(type));
+  assert(documentFile.source===directSource&&!viewer.querySelector('.markdown-connection-preview,.connection-target'),'重复连线或拖到空处应清理预览并保留原文');
   await settle();await state.queue.drain();
   assert(documentFile.source.includes('flowchart TD')&&documentFile.source.includes('node1@{ shape: diam }')&&
     documentFile.source.includes('node1 --> node2'),'流程图方向、形状或连线未保存');
