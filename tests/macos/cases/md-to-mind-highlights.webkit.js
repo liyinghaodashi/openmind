@@ -17,7 +17,7 @@ try {
   document.querySelector(expandSelector).click();
   await settle();
   const viewer = document.querySelector('.markdown-code-viewer');
-  if (viewer.hidden || !viewer.querySelector('img')?.naturalWidth)
+  if (viewer.hidden || !viewer.querySelector('.markdown-mermaid-expanded image')?.getBBox().width)
     throw new Error('Mermaid 代码块未放大');
 
   await openDocument(mind);

@@ -34,7 +34,7 @@ function insertNode(source,laneId,parse){
 export function createSwimlaneControls(panel,onInsert){
   const flow=createFlowchartControls(onInsert);
   let diagram;
-  const overlay=document.createElementNS(svgNamespace,'svg');
+  const overlay=document.createElementNS(svgNamespace,'g');
   overlay.classList.add('markdown-swimlane-headers');
   const add=document.createElement('button');
   add.type='button';
@@ -218,7 +218,6 @@ export function createSwimlaneControls(panel,onInsert){
     inspected=geometry?.nodes.find(node=>node.id===inspected?.id);
     overlay.replaceChildren();
     const items=geometry?[...geometry.headers,...geometry.nodes]:[];
-    if(geometry)overlay.setAttribute('viewBox',geometry.viewBox);
     for(const item of items){
       const hit=document.createElementNS(svgNamespace,item.tag);
       if(item.attributes){

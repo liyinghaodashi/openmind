@@ -41,18 +41,20 @@ export function bindCodeViewer(container,editable,replaceSource){
 
   const panes=document.createElement('div');
   panes.className='markdown-mermaid-panes';
-  const image=document.createElement('img');
-  image.className='markdown-mermaid-expanded';
-  image.draggable=false;
-  image.alt='Mermaid 图表';
-  image.id='markdown-mermaid-diagram';
+  const svgNamespace='http://www.w3.org/2000/svg';
+  const diagram=document.createElementNS(svgNamespace,'svg');
+  diagram.classList.add('markdown-mermaid-expanded');
+  diagram.id='markdown-mermaid-diagram';
+  diagram.setAttribute('aria-label','Mermaid 图表');
+  const image=document.createElementNS(svgNamespace,'image');
+  diagram.append(image);
   const divider=document.createElement('div');
   divider.className='markdown-mermaid-divider';
   divider.tabIndex=0;
   divider.setAttribute('role','separator');
   divider.setAttribute('aria-label','图表宽度');
   divider.setAttribute('aria-orientation','vertical');
-  divider.setAttribute('aria-controls',image.id);
+  divider.setAttribute('aria-controls',diagram.id);
   divider.setAttribute('aria-valuemin','15');
   divider.setAttribute('aria-valuemax','85');
   divider.setAttribute('aria-valuenow','75');
@@ -67,7 +69,7 @@ export function bindCodeViewer(container,editable,replaceSource){
   viewport.className='markdown-diagram-viewport';
   const layer=document.createElement('div');
   layer.className='markdown-diagram-layer';
-  layer.append(image);
+  layer.append(diagram);
   viewport.append(layer);
   const zoomControls=document.createElement('div');
   zoomControls.className='markdown-diagram-zoom';
@@ -107,7 +109,7 @@ export function bindCodeViewer(container,editable,replaceSource){
   viewport.addEventListener('click',event=>{
     if(!event.target.closest('[data-kind]'))lanes.clearSelection();
   });
-  image.after(lanes.overlay);
+  diagram.append(lanes.overlay);
   toolbar.append(type.element,lanes.actions,zoomControls,close);
   panes.append(toolbar,canvas,divider,panel);
   const stopResize=bindSplitDivider(divider,canvas);
@@ -149,13 +151,25 @@ export function bindCodeViewer(container,editable,replaceSource){
       layer.style.removeProperty('--flow-width');
       layer.style.removeProperty('--flow-height');
     }
+    if(preview.geometry){
+      const {viewBox}=preview.geometry;
+      diagram.setAttribute('viewBox',viewBox);
+      const [x,y,width,height]=viewBox.split(/\s+/);
+      for(const [key,value] of Object.entries({x,y,width,height}))image.setAttribute(key,value);
+    }else{
+      diagram.removeAttribute('viewBox');
+      image.removeAttribute('x');
+      image.removeAttribute('y');
+      image.setAttribute('width','100%');
+      image.setAttribute('height','100%');
+    }
     lanes.show(preview.geometry);
     type.setValue(currentType(preview.source));
     type.trigger.disabled=editable.getAttribute('aria-readonly')==='true';
     lanes.setReadOnly(type.trigger.disabled);
-    if(preview.url)image.src=preview.url;
-    else image.removeAttribute('src');
-    zoomControls.hidden=viewport.hidden=image.hidden=!preview.url;
+    if(preview.url)image.setAttribute('href',preview.url);
+    else image.removeAttribute('href');
+    zoomControls.hidden=viewport.hidden=!preview.url;
     error.hidden=!!preview.url;
     error.textContent=preview.error?'Mermaid 语法错误：'+preview.error:'';
   }
@@ -166,7 +180,7 @@ export function bindCodeViewer(container,editable,replaceSource){
     type.close();
     stopResize();
     resetView();
-    image.removeAttribute('src');
+    image.removeAttribute('href');
     lanes.show();
     active=null;
     viewer.hidden=true;

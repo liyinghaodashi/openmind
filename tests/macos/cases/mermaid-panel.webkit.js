@@ -38,7 +38,7 @@ try{
   press('Escape');
   assert(menu.hidden&&!viewer.hidden&&document.activeElement===type,'Esc 应只关闭菜单');
   type.click();
-  viewer.querySelector('img').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));
+  viewer.querySelector('.markdown-mermaid-expanded image').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));
   assert(menu.hidden,'点击画布应关闭菜单');
   choose('swimlane');
   assert(dialog.open&&document.activeElement.value==='cancel','缺少清空确认');
@@ -55,11 +55,11 @@ try{
   const laneActions=()=>[...viewer.querySelectorAll('.markdown-lane-actions button')];
   const checkLaneActions=()=>assert(laneActions().map(button=>button.textContent).join(',')==='新建泳道','未选中时应显示泳道操作');
   const changed=original.replace('graph LR\nA --> B',swimlane);
-  assert(documentFile.source===changed&&selected()==='swimlane'&&!viewer.querySelector('img').hidden,'泳道图未保存或预览失败');
+  assert(documentFile.source===changed&&selected()==='swimlane'&&!viewer.querySelector('.markdown-diagram-viewport').hidden,'泳道图未保存或预览失败');
   const inlineBlock=markdown.editable.querySelector('[data-mermaid-preview="ready"]');
   const inlineURL=JSON.parse(inlineBlock.style.getPropertyValue('--mermaid-image').slice(4,-1));
-  assert(inlineURL===viewer.querySelector('img').src,'正文与工作台应使用相同的泳道图及样式');
-  const svg=await (await fetch(viewer.querySelector('img').src)).text();
+  assert(inlineURL===viewer.querySelector('.markdown-mermaid-expanded image').href.baseVal,'正文与工作台应使用相同的泳道图及样式');
+  const svg=await (await fetch(viewer.querySelector('.markdown-mermaid-expanded image').href.baseVal)).text();
   const diagram=document.importNode(new DOMParser().parseFromString(svg,'image/svg+xml').documentElement,true);
   diagram.style.position='absolute';
   document.body.append(diagram);
@@ -85,8 +85,8 @@ try{
     assert(target===header(id),'泳道头部无法点选');
     target.dispatchEvent(new MouseEvent('click',{bubbles:true}));
   }
-  const image=viewer.querySelector('img'),lane=header('lane1');
-  assert(!image.draggable,'工作台图表应禁用原生图片拖动');
+  const image=viewer.querySelector('.markdown-mermaid-expanded image'),lane=header('lane1');
+  assert(image.parentNode===lane.parentNode.parentNode,'图像与泳道热区应共用同一 SVG 坐标系');
   const before=[image,lane,type].map(el=>el.getBoundingClientRect());
   lane.setPointerCapture=()=>{};
   const pointer=(kind,x,y)=>lane.dispatchEvent(new PointerEvent(kind,{bubbles:true,isPrimary:true,pointerId:1,clientX:x,clientY:y}));
@@ -134,7 +134,7 @@ try{
   assert(header('lane2').getAttribute('aria-pressed')==='true'&&header('lane1').getAttribute('aria-pressed')==='false'&&add().textContent==='新建节点','选中泳道或操作按钮错误');
   assert(markdown.currentSource()===changed,'选择泳道不应修改原文');
   add().click();await settle();await state.queue.drain();
-  const populatedSvg=await (await fetch(viewer.querySelector('img').src)).text();
+  const populatedSvg=await (await fetch(viewer.querySelector('.markdown-mermaid-expanded image').href.baseVal)).text();
   const populated=new DOMParser().parseFromString(populatedSvg,'image/svg+xml');
   const emptyHeight=Number(lanes[0].querySelector('rect').getAttribute('height'));
   for(const outline of populated.querySelectorAll('.pele-lane > rect:first-child')){
@@ -150,7 +150,7 @@ try{
   add().click();await settle();await state.queue.drain();
   const chain=withBoth.replace('node2["节点 2"]','node2["节点 2"]\n    node3["节点 3"]\n    node2 ~~~ node3\n    node4["节点 4"]\n    node3 ~~~ node4');
   assert(documentFile.source===chain,'同泳道连续新建节点应逐个虚连');
-  const chainedSvg=await (await fetch(viewer.querySelector('img').src)).text();
+  const chainedSvg=await (await fetch(viewer.querySelector('.markdown-mermaid-expanded image').href.baseVal)).text();
   const graph=new DOMParser().parseFromString(chainedSvg,'image/svg+xml');
   const positions=['node2','node3','node4'].map(id=>graph.querySelector('.pele-node[data-id="'+id+'"]').transform.baseVal.getItem(0).matrix);
   assert(positions.every((pos,i)=>pos.e===positions[0].e&&(!i||pos.f>positions[i-1].f))&&!graph.querySelector('.pele-edge'),'虚连节点应从上向下排列且隐藏连线');
@@ -206,9 +206,9 @@ try{
   const inspector=viewer.querySelector('.markdown-mermaid-panel'),divider=viewer.querySelector('.markdown-mermaid-divider');
   assert(inspector.getBoundingClientRect().width>0&&inspector.querySelector('h2').textContent==='节点连线','节点选中后应出现连线面板');
   if(divider.getBoundingClientRect().width){
-    const width=image.getBoundingClientRect().width;
+    const width=inspector.getBoundingClientRect().width;
     divider.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true}));
-    assert(image.getBoundingClientRect().width<width,'连线面板宽度应可调整');
+    assert(inspector.getBoundingClientRect().width>width,'连线面板宽度应可调整');
   }
   assert(connectedLabels()==='节点 1,节点 3','重开后应显示已有目标');
   const edgeField=()=>viewer.querySelectorAll('.markdown-edge-label')[1];
@@ -230,15 +230,15 @@ try{
   await openDocument('根.md');await openDocument(path);await settle();await open();
   node('node1').dispatchEvent(new MouseEvent('click',{bubbles:true}));
   assert(connectedLabels()==='','切换到仅有入边的节点应清空目标列表');
-  const linkedSvg=await (await fetch(viewer.querySelector('img').src)).text();
+  const linkedSvg=await (await fetch(viewer.querySelector('.markdown-mermaid-expanded image').href.baseVal)).text();
   assert(markdown.currentSource()===connected&&linkedSvg.includes('pele-edge'),'重新打开后连接未保存或未渲染');
-  image.click();checkLaneActions();
+  diagramViewport.click();checkLaneActions();
   const panelVisible=()=>drawer.getBoundingClientRect().width>0&&!!drawer.querySelector('h2');
   assert(!drawer.querySelector('[aria-label="关闭节点连线面板"]'),'面板应移除关闭按钮');
   assert(panelVisible()&&drop.parentElement.firstChild.textContent==='节点 1','点击空白应保留连线面板和起点');
   clickHeader('lane1');
   assert(panelVisible()&&drop.parentElement.firstChild.textContent==='节点 1','选中泳道应保留展开的面板');
-  image.click();checkLaneActions();
+  diagramViewport.click();checkLaneActions();
   laneActions()[0].click();await settle();await state.queue.drain();
   assert(documentFile.source.includes('subgraph lane3["泳道 3"]')&&header('lane3'),'新泳道应保存并渲染');
   const vertical=header('lane3').getBoundingClientRect();
@@ -301,7 +301,7 @@ try{
   assert(laneActions()[0]?.textContent==='删除节点','节点选中时应显示删除按钮');
   press('Backspace');await settle();await state.queue.drain();
   assert(!node('node3')&&!documentFile.source.includes('node3')&&node('node4')&&documentFile.source.includes('node2 --> node1'),'删除节点应清理关联边并保留其他节点和边');
-  const afterDelete=new DOMParser().parseFromString(await (await fetch(image.src)).text(),'image/svg+xml');
+  const afterDelete=new DOMParser().parseFromString(await (await fetch(image.href.baseVal)).text(),'image/svg+xml');
   const [first,last]=['node2','node4'].map(id=>afterDelete.querySelector('.pele-node[data-id="'+id+'"]').transform.baseVal.getItem(0).matrix);
   assert(first.e===last.e&&first.f<last.f,'删除中间节点后同泳道应保持单列顺序');
   assert(panelVisible()&&!drawer.querySelector('.markdown-node-drop'),'删除当前节点后保留面板并清理失效起点');

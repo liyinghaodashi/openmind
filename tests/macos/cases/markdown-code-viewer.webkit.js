@@ -26,7 +26,7 @@ try{
   const viewer=page.querySelector('.markdown-code-viewer'),box=viewer.getBoundingClientRect();
   assert(box.width>0&&Math.abs(box.width-bounds.width)<2&&Math.abs(box.height-bounds.height)<2&&box.left>=sidebarBounds.right-1,'Viewer must fill only the canvas');
   const diagram=viewer.querySelector('.markdown-mermaid-expanded');
-  assert(diagram?.complete&&diagram.naturalWidth>0,'WebKit could not display the SVG');
+  assert(diagram.querySelector('image').getBBox().width>0&&diagram.querySelector('image').href.baseVal.startsWith('blob:'),'WebKit could not display the SVG');
   const imageBounds=diagram.getBoundingClientRect(),panel=viewer.querySelector('.markdown-mermaid-panel'),panelBounds=panel.getBoundingClientRect();
   const close=viewer.querySelector('[aria-label^="收起代码块"]');
   assert(close.getBoundingClientRect().bottom<=imageBounds.top,'工具栏应位于画布上方');
