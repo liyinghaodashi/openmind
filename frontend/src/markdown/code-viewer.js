@@ -32,6 +32,7 @@ export function bindCodeViewer(container,editable,replaceSource){
   const viewer=document.createElement('section');
   viewer.className='markdown-code-viewer';
   viewer.setAttribute('aria-label','放大的代码块');
+  viewer.tabIndex=-1;
   viewer.hidden=true;
   const close=iconButton('收起代码块（Esc）','M1 5h4V1m10 10h-4v4');
   const content=document.createElement('div');
@@ -86,7 +87,7 @@ export function bindCodeViewer(container,editable,replaceSource){
   const toolbar=document.createElement('div');
   toolbar.className='markdown-mermaid-toolbar';
   canvas.append(viewport,error);
-  const resetView=bindDiagramPan(viewport,layer,zoomOut,zoomIn,resetButton);
+  const resetView=bindDiagramPan(viewer,viewport,layer,zoomOut,zoomIn,resetButton);
   const panel=document.createElement('div');
   panel.className='markdown-mermaid-panel';
   const lanes=createSwimlaneControls(panel,(insert,errorText)=>{

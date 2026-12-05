@@ -110,6 +110,24 @@ try{
     assert(Math.abs(box.width-before[i].width)<1&&Math.abs(box.x-before[i].x)<1&&Math.abs(box.y-before[i].y)<1,'复位应恢复比例和位置');
   }
   assert(zoom.getBoundingClientRect().x===zoomBounds.x&&zoom.getBoundingClientRect().y===zoomBounds.y,'缩放按钮应固定在画布上');
+  const zoomKey=key=>viewer.dispatchEvent(new KeyboardEvent('keydown',{key,metaKey:true,bubbles:true,cancelable:true}));
+  for(const key of ['=','+','-']){
+    assert(!zoomKey(key),'Command 缩放快捷键应由工作台处理');
+  }
+  assert(Math.abs(image.getBoundingClientRect().width/before[0].width-1.25)<0.001,'键盘应与按钮共用缩放档位');
+  const diagramViewport=viewer.querySelector('.markdown-diagram-viewport');
+  const anchor=image.getBoundingClientRect();
+  const clientX=Math.round(anchor.left+anchor.width/3),clientY=Math.round(anchor.top+anchor.height/3);
+  const wheel=(deltaY,metaKey)=>diagramViewport.dispatchEvent(new WheelEvent('wheel',{clientX,clientY,deltaY,metaKey,bubbles:true,cancelable:true}));
+  assert(wheel(-120,false),'普通滚轮应保留默认行为');
+  assert(!wheel(-12000,true),'Command 滚轮应由画布处理');
+  const enlarged=image.getBoundingClientRect();
+  const ratio=enlarged.width/anchor.width;
+  assert(Math.abs(enlarged.width/before[0].width-16)<0.001,'放大上限应为 16 倍');
+  assert(Math.abs(enlarged.left+(clientX-anchor.left)*ratio-clientX)<1&&Math.abs(enlarged.top+(clientY-anchor.top)*ratio-clientY)<1,'滚轮缩放应保持光标处的图表位置');
+  wheel(12000,true);
+  assert(Math.abs(image.getBoundingClientRect().width/before[0].width-0.25)<0.001,'缩小下限应为四分之一');
+  action('复位');
   pointer('pointerdown',126,114);pointer('pointerup',126,114);
   clickHeader('lane1');
   clickHeader('lane2');

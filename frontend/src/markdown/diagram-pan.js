@@ -1,24 +1,41 @@
-export function bindDiagramPan(viewport, layer, zoomOut, zoomIn, resetButton) {
-  const scales=[0.25,0.5,0.75,1,1.25,1.5,2,3,4];
-  const initial=scales.indexOf(1);
-  let level=initial, x=0, y=0, drag, moved=false;
+export function bindDiagramPan(viewer, viewport, layer, zoomOut, zoomIn, resetButton) {
+  const scales=[0.25,0.5,0.75,1,1.25,1.5,2,3,4,6,8,12,16];
+  const min=scales[0], max=scales.at(-1);
+  let scale=1, x=0, y=0, drag, moved=false;
 
   function apply(){
-    layer.style.transform='translate('+x+'px,'+y+'px) scale('+scales[level]+')';
-    zoomOut.disabled=level===0;
-    zoomIn.disabled=level===scales.length-1;
+    layer.style.transform='translate('+x+'px,'+y+'px) scale('+scale+')';
+    zoomOut.disabled=scale===min;
+    zoomIn.disabled=scale===max;
   }
-  function zoom(step){
+  function zoom(next,anchorX=0,anchorY=0){
     stop();
-    const previous=scales[level];
-    level=Math.max(0,Math.min(scales.length-1,level+step));
-    const ratio=scales[level]/previous;
-    x*=ratio;
-    y*=ratio;
+    const ratio=next/scale;
+    x=anchorX+(x-anchorX)*ratio;
+    y=anchorY+(y-anchorY)*ratio;
+    scale=next;
     apply();
   }
-  zoomOut.addEventListener('click',()=>zoom(-1));
-  zoomIn.addEventListener('click',()=>zoom(1));
+  function step(increase){
+    zoom(increase?(scales.find(value=>value>scale)??max):(scales.findLast(value=>value<scale)??min));
+  }
+  zoomOut.addEventListener('click',()=>step(false));
+  zoomIn.addEventListener('click',()=>step(true));
+  viewer.addEventListener('keydown',event=>{
+    if(viewport.hidden||event.defaultPrevented||event.isComposing||!event.metaKey||event.ctrlKey||event.altKey)return;
+    if(!['+','=','-'].includes(event.key))return;
+    event.preventDefault();
+    event.stopPropagation();
+    step(event.key!=='-');
+  });
+  viewport.addEventListener('wheel',event=>{
+    if(!event.metaKey||event.ctrlKey||event.altKey||!event.deltaY)return;
+    event.preventDefault();
+    const rect=viewport.getBoundingClientRect();
+    const unit=event.deltaMode===1?16:event.deltaMode===2?rect.height:1;
+    const next=Math.min(max,Math.max(min,scale*Math.exp(-event.deltaY*unit*0.004)));
+    zoom(next,event.clientX-rect.left-rect.width/2,event.clientY-rect.top-rect.height/2);
+  },{passive:false});
   resetButton.addEventListener('click',reset);
 
   function stop() {
@@ -56,7 +73,7 @@ export function bindDiagramPan(viewport, layer, zoomOut, zoomIn, resetButton) {
     stop();
     moved=false;
     x=y=0;
-    level=initial;
+    scale=1;
     apply();
   }
   return reset;
