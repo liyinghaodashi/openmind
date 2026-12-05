@@ -42,7 +42,13 @@ try{
   assert(menu.hidden,'点击画布应关闭菜单');
   choose('swimlane');
   assert(dialog.open&&document.activeElement.value==='cancel','缺少清空确认');
-  dialog.querySelector('[value="cancel"]').click();await settle();
+  const cancel=dialog.querySelector('[value="cancel"]'),confirm=dialog.querySelector('[value="switch"]');
+  const checkDialogColors=(active,other)=>assert(getComputedStyle(active).backgroundColor==='rgb(32, 32, 32)'&&
+    getComputedStyle(other).backgroundColor==='rgb(255, 255, 255)'&&getComputedStyle(active).outlineStyle==='none','确认弹窗应以黑白区分当前选项');
+  checkDialogColors(cancel,confirm);
+  press('ArrowRight');assert(document.activeElement===confirm,'方向键应切换确认按钮');checkDialogColors(confirm,cancel);
+  press('ArrowLeft');assert(document.activeElement===cancel,'方向键应切回取消按钮');checkDialogColors(cancel,confirm);
+  cancel.click();await settle();
   assert(selected()==='flowchart'&&markdown.currentSource()===original,'取消后应保留原图');
   choose('swimlane');dialog.querySelector('[value="switch"]').click();await settle();await state.queue.drain();
   const swimlane='swimlane-beta TB\n  subgraph lane1["泳道 1"]\n  end\n  subgraph lane2["泳道 2"]\n  end';
