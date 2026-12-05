@@ -218,17 +218,16 @@ export function bindCodeViewer(container,editable,replaceSource){
       }
       updatePreview(block);
       if(!renderer)continue;
-      const rect=block.getBoundingClientRect();
-      const fieldRect=field.getBoundingClientRect();
+      const rect=field.getBoundingClientRect();
       let button=buttons.get(block);
       if(!button){
         button=iconButton('放大代码块','M6 2H2v4m0-4 4 4m4 8h4v-4m0 4-4-4');
         button.addEventListener('click',()=>open(block));
         controls.append(button);buttons.set(block,button);
       }
-      button.hidden=!rect.height||rect.top+32<=bounds.top||rect.top+8>=bounds.bottom;
-      button.style.left=((fieldRect.width?fieldRect.left-30:rect.right-32)-bounds.left)+'px';
-      button.style.top=(rect.top+8-bounds.top)+'px';
+      button.hidden=!rect.height||rect.bottom<=bounds.top||rect.top>=bounds.bottom;
+      button.style.left=(rect.left-30-bounds.left)+'px';
+      button.style.top=(rect.top-bounds.top)+'px';
     }
   }
   function schedule(){if(!frame)frame=requestAnimationFrame(layout)}

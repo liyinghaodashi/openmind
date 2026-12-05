@@ -14,7 +14,10 @@ try{
   const buttonBounds=buttons()[0].getBoundingClientRect();
   const block=markdown.editable.querySelectorAll('[data-type="code-block"]')[1];
   const blockBounds=block.getBoundingClientRect();
-  assert(buttonBounds.width&&buttonBounds.right<=blockBounds.right&&buttonBounds.top>=blockBounds.top&&buttonBounds.bottom<=blockBounds.bottom,'Button placement');
+  const languageBounds=block.querySelector('[data-type="code-block-info"]').getBoundingClientRect();
+  const previewHeight=parseFloat(getComputedStyle(block,'::before').height);
+  assert(languageBounds.width&&languageBounds.top>=blockBounds.top+previewHeight&&Math.abs(languageBounds.right-blockBounds.right)<1,'Mermaid language field must sit below the diagram on the right');
+  assert(buttonBounds.width&&buttonBounds.right<=languageBounds.left&&Math.abs(buttonBounds.top-languageBounds.top)<1,'Expand button must sit beside the language field');
   assert(block.dataset.mermaidPreview==='ready'&&getComputedStyle(block,'::before').backgroundImage.includes('blob:'),'Inline diagram missing');
   assert(block.querySelector('pre code').getClientRects().length===0,'Rendered Mermaid source occupies space');
   assert(markdown.editable.querySelector('pre code').getBoundingClientRect().height>0,'Ordinary code hidden');
