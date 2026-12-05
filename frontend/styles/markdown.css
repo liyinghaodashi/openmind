@@ -132,7 +132,7 @@
 }
 #markdown-editor [data-mermaid-preview="ready"]::before{content:"";position:static;width:100%;height:var(--mermaid-height)}
 #markdown-editor [data-mermaid-preview="ready"]>pre{display:none!important}
-#markdown-editor [data-mermaid-preview="error"]::after{content:"Mermaid 语法有误，请检查上方源码";position:static;display:block;line-height:24px;color:var(--markdown-muted-text);font-size:13px}
+#markdown-editor [data-mermaid-preview="error"]::after{content:"Mermaid 语法有误，请检查上方源码";position:absolute;left:0;right:calc(min(180px,45%) + 36px);bottom:0;display:block;line-height:24px;color:var(--markdown-muted-text);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .markdown-mermaid-panes{
   --left-pane-share:75;--divider-width:12px;display:grid;
   grid-template-columns:calc((100% - var(--divider-width)) * var(--left-pane-share) / 100) var(--divider-width) minmax(0,1fr);

@@ -48,6 +48,11 @@ try{
   const body=block.querySelector('pre code');
   body.textContent='invalid diagram';await wait();
   assert(block.dataset.mermaidPreview==='error'&&body.textContent==='invalid diagram'&&body.getBoundingClientRect().height>0,'Invalid source lost');
+  const errorStyle=getComputedStyle(block,'::after');
+  const errorField=block.querySelector('[data-type="code-block-info"]').getBoundingClientRect();
+  const errorBody=block.querySelector('pre').getBoundingClientRect();
+  const errorBlock=block.getBoundingClientRect();
+  assert(errorStyle.position==='absolute'&&Math.abs(errorBlock.bottom-errorBody.bottom-29)<1&&Math.abs(errorField.bottom-errorBlock.bottom)<1,'Error message must share the controls row');
   body.textContent='sequenceDiagram\nAlice->>Bob: Hello';await wait();
   assert(block.dataset.mermaidPreview==='ready','Diagram did not recover after editing');
   buttons()[0].click();markdown.load('另一篇文档', {...options,path:'另一篇.md'});
