@@ -301,13 +301,14 @@ try{
   assert(single.getBoundingClientRect().width>single.getBBox().width,'流程节点未放大');
   action('复位');checkNodeSize();
   newFlowNode();await settle();
-  const pick=(label,value)=>{
-    const select=viewer.querySelector('select[aria-label="'+label+'"]');
-    select.value=value;select.dispatchEvent(new Event('change'));
-  };
+  const shapeButtons=[...viewer.querySelectorAll('[aria-label="节点形状"] button')];
+  assert(shapeButtons.map(button=>button.textContent).join(',')==='步骤,判断,开始／结束,输入／输出'&&
+    shapeButtons.every(button=>button.firstElementChild?.localName==='svg'),'四个形状按钮应显示图标和中文名称');
+  shapeButtons[0].focus();press('ArrowLeft');
+  assert(document.activeElement===shapeButtons[3]&&shapeButtons[0].getAttribute('aria-pressed')==='true','方向键应移动形状焦点');
   assert(!viewer.querySelector('[aria-label="流程方向"]'),'工具栏应省略流程方向');
   for(const shape of ['rect','stadium','lean-r','diam']){
-    pick('节点形状',shape);
+    shapeButtons.find(button=>button.value===shape).click();
     const hit=node('node1');
     hit.focus();
     assert(document.activeElement===hit&&getComputedStyle(hit).outlineStyle==='none'&&
@@ -328,7 +329,7 @@ try{
     documentFile.source.includes('node1 --> node2'),'流程图方向、形状或连线未保存');
   await openDocument('根.md');await openDocument(path);await settle();await open();
   node('node1').dispatchEvent(new MouseEvent('click',{bubbles:true}));
-  assert(connectedLabels()==='节点 2'&&viewer.querySelector('[aria-label="节点形状"]').value==='diam','重开流程图后节点或连线丢失');
+  assert(connectedLabels()==='节点 2'&&viewer.querySelector('[aria-label="节点形状"] [aria-pressed=true]').value==='diam','重开流程图后节点或连线丢失');
   deleteSelected();await settle();await state.queue.drain();
   assert(!node('node1')&&node('node2')&&!documentFile.source.includes('node1'),'删除流程节点应清理形状及关联边');
   viewer.querySelector('[aria-label^="收起代码块"]').click();

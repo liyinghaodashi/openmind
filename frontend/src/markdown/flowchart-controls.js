@@ -1,20 +1,36 @@
-const shapes={
-  rect:'步骤',diam:'判断',stadium:'开始／结束','lean-r':'输入／输出'
-};
-
-function picker(label,options,change){
-  const select=document.createElement('select');
-  select.setAttribute('aria-label',label);
-  for(const [value,text] of Object.entries(options))select.add(new Option(text,value));
-  select.addEventListener('change',()=>change(select.value));
-  return select;
-}
+const shapes=[
+  ['rect','步骤','M3 5h14v10H3z'],
+  ['diam','判断','M10 2l8 8-8 8-8-8z'],
+  ['stadium','开始／结束','M7 5h6a5 5 0 0 1 0 10H7a5 5 0 0 1 0-10z'],
+  ['lean-r','输入／输出','M6 5h12l-4 10H2z']
+];
 
 export function createFlowchartControls(onEdit){
   let selected;
-  const shape=picker('节点形状',shapes,value=>{
-    if(!selected)return;
-    onEdit(source=>append(source,selected.id+'@{ shape: '+value+' }'));
+  const group=document.createElement('div');
+  group.className='markdown-flow-shapes';
+  group.setAttribute('role','group');
+  group.setAttribute('aria-label','节点形状');
+  const buttons=shapes.map(([value,label,path])=>{
+    const button=document.createElement('button');
+    button.type='button';
+    button.value=value;
+    button.innerHTML='<svg aria-hidden="true" viewBox="0 0 20 20"><path d="'+path+'"/></svg>';
+    button.append(label);
+    button.addEventListener('click',()=>{
+      if(!selected||button.getAttribute('aria-pressed')==='true')return;
+      onEdit(source=>append(source,selected.id+'@{ shape: '+value+' }'));
+      if(button.isConnected)button.focus({preventScroll:true});
+    });
+    group.append(button);
+    return button;
+  });
+  group.addEventListener('keydown',event=>{
+    if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;
+    event.preventDefault();
+    event.stopPropagation();
+    const step=event.key==='ArrowRight'?1:-1;
+    buttons[(buttons.indexOf(event.target)+step+buttons.length)%buttons.length].focus();
   });
   const append=(source,statement)=>source+(source.endsWith('\n')?'':'\n')+statement+'\n';
   function insert(source,parse){
@@ -27,9 +43,10 @@ export function createFlowchartControls(onEdit){
     selected=item;
     actions.append(add);
     if(item){
-      shape.value=({square:'rect',diamond:'diam',lean_right:'lean-r'})[item.shape]||item.shape||'rect';
-      actions.append(shape);
+      const current=({square:'rect',diamond:'diam',lean_right:'lean-r'})[item.shape]||item.shape||'rect';
+      for(const button of buttons)button.setAttribute('aria-pressed',String(button.value===current));
+      actions.append(group);
     }
   }
-  return {insert,show,setReadOnly(value){shape.disabled=value}};
+  return {insert,show,setReadOnly(value){for(const button of buttons)button.disabled=value}};
 }
