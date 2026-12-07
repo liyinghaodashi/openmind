@@ -86,7 +86,7 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng){
     exportButton.disabled=true;
     try{await exportPng(url)}finally{exportButton.disabled=false}
   });
-  zoomControls.append(zoomOut,zoomIn,resetButton,exportButton);
+  zoomControls.append(zoomOut,zoomIn,resetButton);
   zoomControls.addEventListener('keydown',event=>{
     if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;
     const buttons=[...zoomControls.querySelectorAll('button:enabled')];
@@ -118,7 +118,7 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng){
     if(!event.target.closest('[data-kind]'))lanes.clearSelection();
   });
   diagram.append(lanes.overlay);
-  toolbar.append(type.element,lanes.actions,zoomControls,close);
+  toolbar.append(type.element,lanes.actions,zoomControls,exportButton,close);
   panes.append(toolbar,canvas,divider,panel);
   const stopResize=bindSplitDivider(divider,canvas);
 
@@ -177,7 +177,7 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng){
     lanes.setReadOnly(type.trigger.disabled);
     if(preview.url)image.setAttribute('href',preview.url);
     else image.removeAttribute('href');
-    zoomControls.hidden=viewport.hidden=!preview.url;
+    zoomControls.hidden=exportButton.hidden=viewport.hidden=!preview.url;
     error.hidden=!!preview.url;
     error.textContent=preview.error?'Mermaid 语法错误：'+preview.error:'';
   }

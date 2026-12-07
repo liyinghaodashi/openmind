@@ -98,6 +98,12 @@ try{
     assert(Math.abs(box.x-before[i].x-(i<2?26:0))<1&&Math.abs(box.y-before[i].y-(i<2?14:0))<1,'图表与泳道热区应同步平移，工具栏应固定');
   }
   const zoom=viewer.querySelector('.markdown-diagram-zoom');
+  const exportButton=viewer.querySelector('[aria-label="导出为 PNG"]');
+  const closeButton=viewer.querySelector('[aria-label^="收起代码块"]');
+  const exportBox=exportButton.getBoundingClientRect(),closeBox=closeButton.getBoundingClientRect();
+  assert(zoom.nextElementSibling===exportButton&&exportButton.nextElementSibling===closeButton&&
+    exportBox.left>zoom.getBoundingClientRect().right&&closeBox.left>exportBox.right&&
+    exportBox.width===closeBox.width&&exportBox.height===closeBox.height,'导出应与收起按钮等大，独立排列在缩放组右侧');
   const action=name=>zoom.querySelector('[aria-label="'+name+'"]').click();
   const zoomBounds=zoom.getBoundingClientRect();
   action('放大');
