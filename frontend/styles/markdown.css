@@ -50,6 +50,8 @@
 #markdown-editor .vditor-reset[contenteditable=false]{opacity:1;cursor:text}
 #markdown-editor .vditor-reset h1:before,#markdown-editor .vditor-reset h2:before,#markdown-editor .vditor-reset h3:before,#markdown-editor .vditor-reset h4:before,#markdown-editor .vditor-reset h5:before,#markdown-editor .vditor-reset h6:before{display:none}
 #markdown-editor .vditor-reset p{margin:0 0 16px}
+#markdown-editor .vditor-reset>p:has(+[data-paragraph-gap]){margin-bottom:0}
+#markdown-editor .vditor-reset>[data-paragraph-gap]{display:block;height:16px;line-height:16px}
 #markdown-editor .vditor-reset ul,#markdown-editor .vditor-reset ol{padding-left:2em;margin:0 0 16px}
 #markdown-editor .vditor-reset li>p{margin:16px 0}
 #markdown-editor .vditor-reset li>ul,#markdown-editor .vditor-reset li>ol{margin:.25em 0}

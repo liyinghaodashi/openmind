@@ -14,6 +14,7 @@ export class MarkdownEditor {
     container.addEventListener('beforeinput',event=>{
       if(this.readOnly||!this.onBeforeInput(this.source,event)){event.preventDefault();return}
       if(!this.editable?.contains(event.target))return;
+      this.prepareBlankLineInput();
       this.handleListCodeContinuation(event);
       this.handleHeadingContinuation(event);
     },true);
@@ -45,6 +46,7 @@ export class MarkdownEditor {
       if(!text)return;
       const selection=window.getSelection();
       if(!selection?.rangeCount||!this.editable.contains(selection.anchorNode)||!this.editable.contains(selection.focusNode))return;
+      this.prepareBlankLineInput();
       const range=selection.getRangeAt(0);
       const node=document.createTextNode(text.replace(/\r\n?/g,'\n'));
       range.deleteContents();
@@ -278,6 +280,7 @@ export class MarkdownEditor {
     this.editor.vditor.lute.SetLinkBase(documentAssetBase(session,path));
     this.source=source;this.session=session;this.path=path;this.bom=source.startsWith('\uFEFF');
     this.editor.setValue(this.bom?source.slice(1):source,true);
+    this.ensureParagraphGaps();
     this.ensureEmptyHeadingLines();
     this.normalized=this.editor.getValue();this.loaded=true;
     if(reset)this.scrollElement.scrollTop=0;
@@ -285,11 +288,41 @@ export class MarkdownEditor {
   }
   flush() {
     if(!this.loaded||this.composing||this.readOnly)return;
+    this.ensureParagraphGaps();
     this.ensureEmptyHeadingLines();
     const value=this.editor.getValue();
     if(value===this.normalized)return;
     this.normalized=value;this.source=(this.bom?'\uFEFF':'')+value;
     this.onInput(this.source);this.onOutline?.();
+  }
+  ensureParagraphGaps() {
+    for(const gap of this.editable.querySelectorAll(':scope > [data-paragraph-gap]')){
+      if(!gap.previousElementSibling?.matches('p')||!gap.nextElementSibling?.matches('p'))gap.remove();
+    }
+    for(const next of this.editable.querySelectorAll(':scope > p + p')){
+      if(!next.previousElementSibling.textContent.trim()||!next.textContent.trim())continue;
+      const gap=document.createElement('span');
+      gap.setAttribute('data-paragraph-gap','');
+      next.before(gap);
+    }
+  }
+  prepareBlankLineInput() {
+    const selection=window.getSelection();
+    if(!selection?.rangeCount)return;
+    const points=[[selection.anchorNode,selection.anchorOffset],[selection.focusNode,selection.focusOffset]];
+    const gaps=new Set(points.map(([node])=>(node.nodeType===Node.ELEMENT_NODE?node:node.parentElement)?.closest('[data-paragraph-gap]')));
+    for(const gap of gaps){
+      if(!gap||gap.parentElement!==this.editable)continue;
+      const previous=gap.previousElementSibling,next=gap.nextElementSibling;
+      previous.append('\n',gap,'\n');
+      gap.removeAttribute('data-paragraph-gap');
+      for(const point of points){
+        if(point[0]===next){point[0]=previous;point[1]+=previous.childNodes.length}
+      }
+      previous.append(...next.childNodes);
+      next.remove();
+      selection.setBaseAndExtent(...points[0],...points[1]);
+    }
   }
   ensureEmptyHeadingLines() {
     for(const heading of this.editable.querySelectorAll('h1,h2,h3,h4,h5,h6')){

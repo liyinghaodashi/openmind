@@ -18,6 +18,13 @@ function indexBody(root,selection){
       return;
     }
     if(node.nodeType!==Node.ELEMENT_NODE||node.matches('.vditor-ir__preview,script,style'))return;
+    if(node.hasAttribute('data-paragraph-gap')){
+      if(node.contains(selection?.anchorNode))anchor=text.length;
+      if(node.contains(selection?.focusNode))focus=text.length;
+      runs.push({node,start:text.length,end:text.length});
+      text+='\n';
+      return;
+    }
     const block=node.hasAttribute('data-block')||node.matches('li,tr,pre');
     if(block&&text&&!text.endsWith('\n'))text+='\n';
     if(node.matches('li'))text+=(node.getAttribute('data-marker')||'-')+' ';
@@ -32,7 +39,7 @@ function indexBody(root,selection){
     if(!marker&&first===runs.length&&node.matches('p,li,h1,h2,h3,h4,h5,h6,th,td'))
       runs.push({node,start:contentStart,end:contentStart});
     if(node.matches('br')||(block&&!text.endsWith('\n')))text+='\n';
-    if(node.parentElement===root&&!text.endsWith('\n\n'))text+='\n';
+    if(node.parentElement===root&&!node.nextElementSibling?.hasAttribute('data-paragraph-gap')&&!text.endsWith('\n\n'))text+='\n';
   }
   visit(root);
   return {text,runs,anchor,focus};
