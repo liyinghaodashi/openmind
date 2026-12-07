@@ -241,7 +241,8 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng){
     }
     for(const block of editable.querySelectorAll(blockSelector)){
       const field=block.querySelector('[data-type="code-block-info"]');
-      if(field?.textContent.replaceAll('\u200b','').trim().toLowerCase()!=='mermaid'){
+      const language=field?.textContent.replaceAll('\u200b','').trim().toLowerCase();
+      if(language!=='mermaid'&&language!=='map'){
         if(previews.has(block)||block.hasAttribute('data-mermaid-preview'))clearPreview(block);
         buttons.get(block)?.remove();
         buttons.delete(block);

@@ -1,5 +1,5 @@
 try{
-  const source=['正文','','~~~js','const first = 1;','~~~','','~~~MeRmAiD','graph TD','A --> B','~~~'].join('\n');
+  const source=['正文','','~~~js','const first = 1;','~~~','','~~~map','graph TD','A --> B','~~~'].join('\n');
   const options={session:'viewer',path:'代码.md',reset:true};
   applySnapshot({...options,source,version:1,root:{id:'r',label:'',children:[]}},{resetView:true});
   const wait=()=>new Promise(resolve=>setTimeout(resolve,150));
@@ -9,7 +9,7 @@ try{
   const buttons=()=>page.querySelectorAll('button[aria-label="放大代码块"]');
   const original=markdown.currentSource(),scroll=markdown.editable.scrollTop;
   const sidebarBounds=side.getBoundingClientRect(),bounds=page.getBoundingClientRect();
-  assert(buttons().length===1,'Only the mixed-case Mermaid block should have a button');
+  assert(buttons().length===1,'Only the map block should have a button');
   assert(!buttons()[0].closest('[title]'),'Expand button must have no hover tooltip');
   const buttonBounds=buttons()[0].getBoundingClientRect();
   const block=markdown.editable.querySelectorAll('[data-type="code-block"]')[1];
@@ -41,7 +41,7 @@ try{
   assert(document.querySelector('#source-editor').value===source,'Original Mermaid source missing in source mode');
   await toggleSource(false);await wait();
   const field=markdown.editable.querySelectorAll('[data-type="code-block-info"]')[1];
-  for(const [language,count] of [['mermaidx',0],['MERMAID',1],['',0],['mermaid',1]]){
+  for(const [language,count] of [['mermaidx',0],['MeRmAiD',1],['mapping',0],['MAP',1],['',0],['mermaid',1]]){
     field.textContent=language;await wait();
     assert(buttons().length===count,'Unexpected button count for '+language);
   }
