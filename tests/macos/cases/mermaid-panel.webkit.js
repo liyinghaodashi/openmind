@@ -117,12 +117,14 @@ try{
   assert(Math.abs(image.getBoundingClientRect().width/before[0].width-1.25)<0.001,'键盘应与按钮共用缩放档位');
   const diagramViewport=viewer.querySelector('.markdown-diagram-viewport');
   const anchor=image.getBoundingClientRect();
+  const svgWidth=image.ownerSVGElement.clientWidth;
   const clientX=Math.round(anchor.left+anchor.width/3),clientY=Math.round(anchor.top+anchor.height/3);
   const wheel=(deltaY,metaKey)=>diagramViewport.dispatchEvent(new WheelEvent('wheel',{clientX,clientY,deltaY,metaKey,bubbles:true,cancelable:true}));
   assert(wheel(-120,false),'普通滚轮应保留默认行为');
   assert(!wheel(-12000,true),'Command 滚轮应由画布处理');
   const enlarged=image.getBoundingClientRect();
   const ratio=enlarged.width/anchor.width;
+  assert(Math.abs(image.ownerSVGElement.clientWidth-svgWidth*ratio)<=ratio,'滚轮放大时 SVG 必须按目标尺寸重新绘制');
   assert(Math.abs(enlarged.width/before[0].width-16)<0.001,'放大上限应为 16 倍');
   assert(Math.abs(enlarged.left+(clientX-anchor.left)*ratio-clientX)<1&&Math.abs(enlarged.top+(clientY-anchor.top)*ratio-clientY)<1,'滚轮缩放应保持光标处的图表位置');
   wheel(12000,true);
@@ -197,7 +199,7 @@ try{
   assert(documentFile.source===connected,'重复拖入不应重复连线');
   await dragTarget('node2',center(node('node3')));
   const sameLane=connected.replace('\n```\n','\nnode2 --> node3\n```\n');
-  assert(!viewer.querySelector('[title],svg title'),'工作台控件和连接行不应显示悬停提示');
+  assert(!viewer.querySelector('[title]:not([aria-label="导出为 PNG"]),svg title'),'除 PNG 导出按钮外，工作台控件和连接行不应显示悬停提示');
   const rows=[...viewer.querySelectorAll('.markdown-node-connection')].map(row=>row.textContent);
   assert(rows.join('|')==='节点 2→节点 1|节点 2→节点 3|节点 2→拖入目标节点','已有连接应逐行显示，拖入行应始终排在最后');
   assert(documentFile.source===sameLane,'有虚连的节点应支持可见箭头');

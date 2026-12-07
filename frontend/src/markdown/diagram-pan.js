@@ -4,7 +4,8 @@ export function bindDiagramPan(viewer, viewport, layer, zoomOut, zoomIn, resetBu
   let scale=1, x=0, y=0, drag, moved=false;
 
   function apply(){
-    layer.style.transform='translate('+x+'px,'+y+'px) scale('+scale+')';
+    layer.style.setProperty('--diagram-x',x+'px');
+    layer.style.setProperty('--diagram-y',y+'px');
     zoomOut.disabled=scale===min;
     zoomIn.disabled=scale===max;
   }

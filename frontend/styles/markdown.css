@@ -172,7 +172,13 @@
 .markdown-diagram-viewport{position:absolute;inset:0;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none;cursor:grab}
 .markdown-diagram-layer{position:absolute;inset:0;margin:auto;--diagram-padding:16px;max-width:calc(var(--flow-width) + 2 * var(--diagram-padding));max-height:calc(var(--flow-height) + 2 * var(--diagram-padding))}
 .markdown-diagram-viewport.panning,.markdown-diagram-viewport.panning *{cursor:grabbing}
-.markdown-mermaid-expanded{position:absolute;inset:var(--diagram-padding);width:calc(100% - 2 * var(--diagram-padding));height:calc(100% - 2 * var(--diagram-padding));pointer-events:none}
+.markdown-mermaid-expanded{
+  --scaled-size:calc((100% - 2 * var(--diagram-padding)) * var(--diagram-scale,1));
+  position:absolute;width:var(--scaled-size);height:var(--scaled-size);
+  left:calc((100% - var(--scaled-size)) / 2 + var(--diagram-x,0px));
+  top:calc((100% - var(--scaled-size)) / 2 + var(--diagram-y,0px));
+  pointer-events:none
+}
 .markdown-mermaid-panel{min-width:0;overflow:auto;padding:4px;background:var(--markdown-background)}
 .markdown-mermaid-panel h2{font:600 14px/28px system-ui;color:var(--markdown-text);margin:4px 6px 10px 10px}
 .markdown-mermaid-panel [role=status]{font:13px/1.5 system-ui;padding:0 8px}
@@ -197,7 +203,7 @@
 .markdown-swimlane-headers [data-kind]{fill:transparent;pointer-events:all;cursor:pointer}
 .markdown-swimlane-headers [data-kind=node]:focus{outline:none}
 .markdown-swimlane-headers [data-kind]:hover{fill:#182e3912}
-.markdown-swimlane-headers [data-kind][aria-pressed=true],.markdown-swimlane-headers [data-kind]:focus-visible{fill:#1717170d;stroke:#474747;stroke-width:calc(1.5px / var(--diagram-scale,1));vector-effect:non-scaling-stroke}
+.markdown-swimlane-headers [data-kind][aria-pressed=true],.markdown-swimlane-headers [data-kind]:focus-visible{fill:#1717170d;stroke:#474747;stroke-width:1.5px;vector-effect:non-scaling-stroke}
 .markdown-lane-actions{display:flex;gap:6px}
 .markdown-lane-actions:empty{display:none}
 .markdown-lane-actions button{display:flex;align-items:center;gap:6px;height:32px;padding:0 12px;font:500 13px system-ui;border:0;border-radius:8px;background:var(--mermaid-control-fill);color:white;cursor:pointer}
