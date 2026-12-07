@@ -7,7 +7,7 @@ export class MarkdownEditor {
   constructor({container,onInput,onComposition,onBeforeInput,onOutline,images}) {
     Object.assign(this,{container,onInput,onComposition,onBeforeInput,onOutline});
     this.loaded=false;this.composing=false;this.readOnly=true;this.source='';this.normalized='';
-    this.imageGeneration=0;
+    this.imageGeneration=0;this.pastePlainText=true;
     if(images)bindImageImport(this,images);
     container.addEventListener('compositionstart',()=>{this.headingContinuation=null;this.ensureEmptyHeadingLines();this.composing=true;this.onComposition(true)},true);
     container.addEventListener('compositionend',()=>{this.composing=false;this.onComposition(false);this.flush()});
@@ -33,7 +33,26 @@ export class MarkdownEditor {
       const selection=window.getSelection();
       if(selection&&this.editable.contains(selection.anchorNode))selection.removeAllRanges();
     });
-    container.addEventListener('paste',event=>{this.headingContinuation=null;const text=event.clipboardData?.getData('text')||'';if(this.readOnly||!this.onBeforeInput(this.source,{data:text})){event.preventDefault();event.stopImmediatePropagation()}},true);
+    container.addEventListener('paste',event=>{
+      this.headingContinuation=null;
+      const clipboard=event.clipboardData;
+      const text=clipboard?.getData('text/plain')||'';
+      if(this.readOnly||!this.onBeforeInput(this.source,{data:text})){
+        event.preventDefault();event.stopImmediatePropagation();return;
+      }
+      if(!this.pastePlainText||!this.editable?.contains(event.target)||!clipboard?.types.includes('text/plain'))return;
+      event.preventDefault();event.stopImmediatePropagation();
+      if(!text)return;
+      const selection=window.getSelection();
+      if(!selection?.rangeCount||!this.editable.contains(selection.anchorNode)||!this.editable.contains(selection.focusNode))return;
+      const range=selection.getRangeAt(0);
+      const node=document.createTextNode(text.replace(/\r\n?/g,'\n'));
+      range.deleteContents();
+      range.insertNode(node);
+      selection.collapse(node,node.length);
+      this.editor.vditor.undo.addToUndoStack(this.editor.vditor);
+      this.flush();
+    },true);
     container.addEventListener('pointerdown',()=>{this.headingContinuation=null},true);
     container.addEventListener('keydown',event=>{if(!this.editable?.contains(event.target))return;this.headingContinuation=null;this.handleCodeEnter(event);this.handleHeadingStartEnter(event);this.handleShortcut(event)},true);
     this.ready=new Promise(resolve=>{

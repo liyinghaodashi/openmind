@@ -1,5 +1,5 @@
 export function preferenceFields({sidebarCollapse,map,fileTreeHover,mindOutlineActions,renderOutline,
-  setFileActionVisible,setHideExtensions,setSourceViewEnabled,setZoomControls,setCompactWindowEnabled,setSidebarFontSize,setSidebarWidth,setSidebarResizeEnabled,setImageStorageMode}) {
+  setFileActionVisible,setHideExtensions,setSourceViewEnabled,setZoomControls,setCompactWindowEnabled,setSidebarFontSize,setSidebarWidth,setSidebarResizeEnabled,setImageStorageMode,setPastePlainText}) {
   const fileActionSettings = [
     ['showFileSearchButton', 'toggle-file-search', '搜索文件名'],
     ['showNewFolderButton', 'new-folder', '新建文件夹'],
@@ -53,6 +53,9 @@ export function preferenceFields({sidebarCollapse,map,fileTreeHover,mindOutlineA
   },{
     id:'mindDoubleClickCreateMain',group:'mind模式',label:'双击新建一级节点',description:'在 mind 模式中双击画布空白处新建一级节点。',
     enable:()=>{map.doubleClickCreateMain=true},disable:()=>{map.doubleClickCreateMain=false}
+  },{
+    id:'mdPastePlainText',group:'md模式',label:'粘贴为纯文本',description:'粘贴文字时去掉来源的字体、颜色和背景。',
+    default:true,enable:()=>setPastePlainText(true),disable:()=>setPastePlainText(false)
   },{
     id:'mdImageStorage',group:'md模式',label:'图片存储方式',description:'粘贴图片时使用内嵌 AVIF Base64，或使用文档专属的 .assets 文件夹。',options:[
       {value:'base64',label:'内嵌 Base64'},

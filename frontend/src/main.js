@@ -958,6 +958,7 @@ const settings=mountSettings({
     setHideExtensions:fileTree.setHideExtensions,
     setZoomControls(enabled){mindZoomControlsEnabled=enabled;updateDocumentView()},
     setSidebarFontSize,setSidebarWidth,setSidebarResizeEnabled,
+    setPastePlainText(value){markdown.pastePlainText=value},
     setImageStorageMode(value){mdImageStorageMode=value},
     setCompactWindowEnabled(enabled){mdCompactWindowEnabled=enabled;updateDocumentView()}
   }),
