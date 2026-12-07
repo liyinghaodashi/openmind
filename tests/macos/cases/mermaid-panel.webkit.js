@@ -100,6 +100,8 @@ try{
   const zoom=viewer.querySelector('.markdown-diagram-zoom');
   const exportButton=viewer.querySelector('[aria-label="导出为 PNG"]');
   const closeButton=viewer.querySelector('[aria-label^="收起代码块"]');
+  const backgrounds=[zoom,exportButton,closeButton].map(control=>getComputedStyle(control).backgroundColor);
+  assert(new Set(backgrounds).size===1,'缩放组、导出和收起的背景色应一致');
   const exportBox=exportButton.getBoundingClientRect(),closeBox=closeButton.getBoundingClientRect();
   assert(zoom.nextElementSibling===exportButton&&exportButton.nextElementSibling===closeButton&&
     exportBox.left>zoom.getBoundingClientRect().right&&closeBox.left>exportBox.right&&
