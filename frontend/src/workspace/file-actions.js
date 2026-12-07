@@ -52,7 +52,7 @@ export function mountFileActions({menu,renameDialog,deleteDialog,begin,finish,cr
     activeEntry=entry;
     try {
       if(!await begin(entry)){activeEntry=null;return}
-      const kind=entry.directory?'文件夹':'文件';
+      const kind=entry.alias?'文件夹替身':entry.directory?'文件夹':'文件';
       if(action==='rename') {
         renameDialog.querySelector('h2').textContent='重命名'+kind;
         name.value=entry.name;renameError.textContent='';
@@ -60,7 +60,7 @@ export function mountFileActions({menu,renameDialog,deleteDialog,begin,finish,cr
         renameDialog.showModal();name.focus();name.select();
       } else {
         deleteDialog.querySelector('h2').textContent='删除'+kind+'？';
-        deleteDialog.querySelector('[data-description]').textContent=entry.directory?`将“${entry.name}”及其中全部内容移到废纸篓。`:`将“${entry.name}”移到废纸篓。`;
+        deleteDialog.querySelector('[data-description]').textContent=entry.alias?`仅将替身“${entry.name}”移到废纸篓，保留原文件夹和其中的文件。`:entry.directory?`将“${entry.name}”及其中全部内容移到废纸篓。`:`将“${entry.name}”移到废纸篓。`;
         deleteError.textContent='';
         deleteDialog.showModal();deleteDialog.querySelector('[data-cancel]').focus();
       }

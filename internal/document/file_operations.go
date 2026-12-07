@@ -8,6 +8,7 @@ import (
 	"strings"
 	"syscall"
 
+	"openmind/internal/bookmark"
 	"openmind/internal/filestore"
 	"openmind/internal/markdown"
 	"openmind/internal/workspace"
@@ -86,7 +87,7 @@ func (s *Service) entryOperationPath(path string) (string, string, bool, error) 
 	if err != nil {
 		return "", "", false, err
 	}
-	if !info.IsDir() {
+	if !info.IsDir() && !(info.Mode().IsRegular() && bookmark.DirectoryAliasTarget(full) != "") {
 		full, rel, err = s.fileOperationPath(path)
 		return full, rel, false, err
 	}

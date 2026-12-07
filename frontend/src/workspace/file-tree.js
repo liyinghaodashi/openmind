@@ -162,7 +162,7 @@ export function createFileTree({tree,searchInput,searchButton,state,preview,file
         }
         const symbol = document.createElement('span');
         symbol.className = 'tree-symbol';
-        symbol.textContent = entry.directory ? '▱' : isMindMapPath(entry.path) ? '⋈' : '≡';
+        symbol.textContent = entry.alias ? '↗' : entry.directory ? '▱' : isMindMapPath(entry.path) ? '⋈' : '≡';
         const name = document.createElement('span');
         name.className = 'tree-name';
         name.textContent = displayName(entry);

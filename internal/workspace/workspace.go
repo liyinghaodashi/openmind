@@ -17,6 +17,7 @@ type Entry struct {
 	Path      string `json:"path"`
 	Name      string `json:"name"`
 	Directory bool   `json:"directory"`
+	Alias     bool   `json:"alias,omitempty"`
 }
 
 type Workspace struct {
@@ -49,6 +50,14 @@ func Open(root string) (*Workspace, error) {
 }
 
 func (w *Workspace) Resolve(rel string, allowMissing bool) (string, error) {
+	return w.resolve(rel, allowMissing, false)
+}
+
+func (w *Workspace) ResolveDirectory(rel string) (string, error) {
+	return w.resolve(rel, false, true)
+}
+
+func (w *Workspace) resolve(rel string, allowMissing, directory bool) (string, error) {
 	root := w.Root
 	info, err := os.Stat(root)
 	if err != nil || !os.SameFile(info, w.identity) {
@@ -73,6 +82,7 @@ func (w *Workspace) Resolve(rel string, allowMissing bool) (string, error) {
 		return current, nil
 	}
 	parts := strings.Split(clean, string(filepath.Separator))
+	ancestors := []os.FileInfo{info}
 	for i, part := range parts {
 		current = filepath.Join(current, part)
 		fi, e := os.Lstat(current)
@@ -85,15 +95,35 @@ func (w *Workspace) Resolve(rel string, allowMissing bool) (string, error) {
 		if fi.Mode()&os.ModeSymlink != 0 {
 			return "", fmt.Errorf("v0.1 不跟随符号链接")
 		}
-		if i < len(parts)-1 && !fi.IsDir() {
-			return "", fmt.Errorf("父路径不是目录")
+		if i == len(parts)-1 && !directory {
+			break
 		}
+		if !fi.IsDir() {
+			target := ""
+			if fi.Mode().IsRegular() && !strings.HasPrefix(part, ".") {
+				target = bookmark.DirectoryAliasTarget(current)
+			}
+			if target == "" {
+				return "", fmt.Errorf("路径不是目录：%s", part)
+			}
+			current = target
+			fi, e = os.Stat(current)
+			if e != nil {
+				return "", e
+			}
+		}
+		for _, ancestor := range ancestors {
+			if os.SameFile(fi, ancestor) {
+				return "", fmt.Errorf("目录存在循环引用：%s", part)
+			}
+		}
+		ancestors = append(ancestors, fi)
 	}
 	return current, nil
 }
 
 func (w *Workspace) List(rel string) ([]Entry, error) {
-	p, err := w.Resolve(rel, false)
+	p, err := w.ResolveDirectory(rel)
 	if err != nil {
 		return nil, err
 	}
@@ -106,10 +136,11 @@ func (w *Workspace) List(rel string) ([]Entry, error) {
 		if strings.HasPrefix(item.Name(), ".") || item.Type()&os.ModeSymlink != 0 {
 			continue
 		}
-		if !item.IsDir() && !IsMarkdown(item.Name()) {
+		alias := item.Type().IsRegular() && bookmark.DirectoryAliasTarget(filepath.Join(p, item.Name())) != ""
+		if !alias && !item.IsDir() && !IsMarkdown(item.Name()) {
 			continue
 		}
-		result = append(result, Entry{Path: filepath.ToSlash(filepath.Join(rel, item.Name())), Name: item.Name(), Directory: item.IsDir()})
+		result = append(result, Entry{Path: filepath.ToSlash(filepath.Join(rel, item.Name())), Name: item.Name(), Directory: item.IsDir() || alias, Alias: alias})
 	}
 	nameOrder := collate.New(language.SimplifiedChinese, collate.Numeric)
 	sort.Slice(result, func(i, j int) bool {

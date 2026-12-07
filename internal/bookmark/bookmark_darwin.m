@@ -90,3 +90,16 @@ char *om_bookmark_resolve(const char *encoded, int *stale, char **message) {
         return strdup(url.path.fileSystemRepresentation);
     }
 }
+
+char *om_directory_alias_target(const char *path) {
+    @autoreleasepool {
+        NSURL *url = [NSURL fileURLWithFileSystemRepresentation:path isDirectory:NO relativeToURL:nil];
+        NSNumber *alias = nil;
+        if (![url getResourceValue:&alias forKey:NSURLIsAliasFileKey error:NULL] || !alias.boolValue) return NULL;
+        NSURL *target = [NSURL URLByResolvingAliasFileAtURL:url
+            options:NSURLBookmarkResolutionWithoutUI | NSURLBookmarkResolutionWithoutMounting error:NULL];
+        struct stat info;
+        if (!target.isFileURL || lstat(target.fileSystemRepresentation, &info) != 0 || !S_ISDIR(info.st_mode)) return NULL;
+        return strdup(target.fileSystemRepresentation);
+    }
+}

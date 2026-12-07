@@ -24,7 +24,7 @@ func (s *Service) MoveEntry(path, parent string) (*MoveResult, error) {
 	if rel == "." {
 		return nil, fmt.Errorf("不能移动工作区根目录")
 	}
-	full, err := s.workspace.Resolve(path, false)
+	full, _, isDirectory, err := s.entryOperationPath(path)
 	if err != nil {
 		return nil, err
 	}
@@ -32,19 +32,14 @@ func (s *Service) MoveEntry(path, parent string) (*MoveResult, error) {
 	if err != nil {
 		return nil, err
 	}
-	if !info.IsDir() {
-		if _, _, err := s.fileOperationPath(rel); err != nil {
-			return nil, err
-		}
-	}
 	directory := filepath.ToSlash(filepath.Clean(parent))
 	if directory == "." {
 		directory = ""
 	}
-	if info.IsDir() && (directory == rel || strings.HasPrefix(directory, rel+"/")) {
+	if isDirectory && (directory == rel || strings.HasPrefix(directory, rel+"/")) {
 		return nil, fmt.Errorf("不能把文件夹移入自身或子文件夹")
 	}
-	targetDir, err := s.workspace.Resolve(parent, false)
+	targetDir, err := s.workspace.ResolveDirectory(parent)
 	if err != nil {
 		return nil, err
 	}
@@ -72,7 +67,7 @@ func (s *Service) MoveEntry(path, parent string) (*MoveResult, error) {
 	next := filepath.ToSlash(filepath.Join(directory, filepath.Base(rel)))
 	currentPath := ""
 	var moved *markdown.Document
-	if s.doc != nil && (s.path == rel || info.IsDir() && strings.HasPrefix(s.path, rel+"/")) {
+	if s.doc != nil && (s.path == rel || isDirectory && strings.HasPrefix(s.path, rel+"/")) {
 		if _, _, err := s.fileOperationPath(s.path); err != nil {
 			return nil, err
 		}
@@ -86,7 +81,7 @@ func (s *Service) MoveEntry(path, parent string) (*MoveResult, error) {
 	if err != nil {
 		return nil, err
 	}
-	if !info.IsDir() {
+	if !isDirectory {
 		var source []byte
 		source, err = s.relocateMarkdown(full, target, rel, next)
 		if err == nil && moved != nil {

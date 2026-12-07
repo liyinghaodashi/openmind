@@ -3,6 +3,7 @@ package bookmark
 /*
 #cgo LDFLAGS: -framework Foundation
 #include <stdlib.h>
+char *om_directory_alias_target(const char *path);
 char *om_bookmark_create(const char *path, char **error);
 char *om_bookmark_resolve(const char *data, int *stale, char **error);
 */
@@ -12,6 +13,17 @@ import (
 	"errors"
 	"unsafe"
 )
+
+func DirectoryAliasTarget(path string) string {
+	input := C.CString(path)
+	defer C.free(unsafe.Pointer(input))
+	target := C.om_directory_alias_target(input)
+	if target == nil {
+		return ""
+	}
+	defer C.free(unsafe.Pointer(target))
+	return C.GoString(target)
+}
 
 func Create(path string) (string, error) {
 	input := C.CString(path)
