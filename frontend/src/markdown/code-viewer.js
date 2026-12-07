@@ -107,7 +107,7 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng){
     if(previews.get(active)?.source!==source)return;
     const next=insert(source,renderer.parse);
     if(next===undefined){
-      lanes.showStatus(errorText||'无法定位泳道。请在源码中用独立一行的 subgraph ID 声明泳道。');
+      if(errorText!==null)lanes.showStatus(errorText||'无法定位泳道。请在源码中用独立一行的 subgraph ID 声明泳道。');
       return;
     }
     if(next===source)return;
@@ -291,6 +291,14 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng){
     (document.activeElement===buttons[0]?buttons[1]:buttons[0]).focus();
   });
   close.addEventListener('click',()=>dismiss(true));
+  document.addEventListener('keydown',event=>{
+    if(!active||event.key!=='Tab'||event.defaultPrevented||event.isComposing||event.keyCode===229||
+      event.metaKey||event.ctrlKey||event.altKey||event.shiftKey||dialog.open)return;
+    if(event.target!==document.body&&!viewer.contains(event.target))return;
+    if(event.target.closest('input,textarea,select,[contenteditable]')||!type.element.querySelector('[role=listbox]').hidden)return;
+    event.preventDefault();
+    if(!event.repeat)lanes.addNode(true);
+  });
   viewer.addEventListener('keydown',event=>{
     if(event.key==='Delete'||event.key==='Backspace'){
       if(event.defaultPrevented||event.repeat||event.isComposing||event.keyCode===229||

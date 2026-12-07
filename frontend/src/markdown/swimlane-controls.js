@@ -127,8 +127,12 @@ export function createSwimlaneControls(panel,onInsert){
       actions.append(deleteItem);
     }
   }
-  add.addEventListener('click',()=>{if(diagram?.type==='flowchart')onInsert(flow.insert);
-    else if(selected?.kind==='lane')onInsert((source,parse)=>insertNode(source,selected.id,parse))});
+  function addNode(quiet=false){
+    if(add.disabled)return;
+    if(diagram?.type==='flowchart')onInsert(flow.insert);
+    else if(selected?.kind==='lane')onInsert((source,parse)=>insertNode(source,selected.id,parse),quiet?null:undefined);
+  }
+  add.addEventListener('click',()=>addNode());
 
   function cancelDrag(){
     if(!drag)return;
@@ -262,7 +266,7 @@ export function createSwimlaneControls(panel,onInsert){
     message.textContent=text;
     panel.append(message);
   }
-  return {overlay,actions,add,show,showStatus,clearSelection:()=>select(),deleteSelectedNode(){
+  return {overlay,actions,addNode,show,showStatus,clearSelection:()=>select(),deleteSelectedNode(){
     if(selected?.kind!=='node'||deleteItem.disabled)return false;
     deleteItem.click();
     return true;
