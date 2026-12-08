@@ -5,6 +5,22 @@ try{
   const assert=(value,message)=>{if(!value)throw new Error(message)};
   const pele=await import('./vendor/pele/pele.js');
   const {createMermaidPreview}=await import('./markdown/mermaid-preview.js');
+  for(const direction of ['LR','TD']){
+    const source='flowchart '+direction+'\nA[量热仪] -->|解析完成| D[原料采集计算机]\nB[工分仪] --> D\nC[ICP] --> D';
+    const preview=createMermaidPreview(pele,source);
+    try{
+      const svg=new DOMParser().parseFromString(await (await fetch(preview.url)).text(),'image/svg+xml');
+      const tips=[...svg.querySelectorAll('.pele-edge .pele-marker')].map(marker=>/^M([^L]+)/.exec(marker.getAttribute('d'))[1]);
+      assert(tips.length===3&&new Set(tips).size===1,direction+' 三条入线应汇到同一点');
+      const target=svg.querySelector('.pele-node[data-id="D"]');
+      const [x,y]=target.getAttribute('transform').match(/[-\d.]+/g).map(Number);
+      const rect=target.querySelector('rect');
+      const [tipX,tipY]=tips[0].split(',').map(Number);
+      const left=direction==='LR'?Number(rect.getAttribute('x')):0;
+      const top=direction==='TD'?Number(rect.getAttribute('y')):0;
+      assert(Math.abs(tipX-x-left)<0.1&&Math.abs(tipY-y-top)<0.1,'入线应落在目标边缘中点');
+    }finally{URL.revokeObjectURL(preview.url)}
+  }
   const branch=createMermaidPreview(pele,'flowchart TD\nA{节点 1} -->|你好| B[节点 2]\nA --> C[节点 3]');
   try{
     const svg=new DOMParser().parseFromString(await (await fetch(branch.url)).text(),'image/svg+xml');
