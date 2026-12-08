@@ -21,8 +21,11 @@ try{
   await open();
   const original=documentFile.source;
   const direction=viewer.querySelector('.markdown-flow-direction');
+  const arrowStyle=()=>getComputedStyle(direction.querySelector('svg')).transform;
+  assert(arrowStyle()==='none'&&!direction.closest('[title]'),'横向流程图应显示向右箭头且无悬停提示');
   const position=id=>viewer.querySelector('[data-kind="node"][data-id="'+id+'"]').getBoundingClientRect();
   direction.click();await settle();await state.queue.drain();
+  assert(new DOMMatrix(arrowStyle()).b===1&&!direction.closest('[title]'),'纵向流程图应显示向下箭头且无悬停提示');
   assert(documentFile.source===original.replace('graph LR','graph TD')&&position('B').y>position('A').y,'纵向布局未保存或渲染');
   direction.click();await settle();await state.queue.drain();
   assert(documentFile.source===original&&position('B').x>position('A').x,'横向布局未恢复');

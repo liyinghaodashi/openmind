@@ -53,8 +53,7 @@ export function createFlowchartControls(onEdit){
   function show(actions,item,add,layout){
     selected=item;
     direction.value=layout==='LR'||layout==='RL'?'TD':'LR';
-    direction.title=direction.value==='LR'?'切换为从左到右':'切换为从上到下';
-    direction.setAttribute('aria-label',direction.title);
+    direction.setAttribute('aria-label',direction.value==='LR'?'切换为从左到右':'切换为从上到下');
     actions.append(add,direction);
     if(item){
       const current=({square:'rect',diamond:'diam',lean_right:'lean-r'})[item.shape]||item.shape||'rect';
