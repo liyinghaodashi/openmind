@@ -1,3 +1,4 @@
+import {positionControl} from './flowchart-position.js';
 import {createFlowchartControls} from './flowchart-controls.js';
 import {removeSwimlaneItem} from './remove-swimlane-item.js';
 import {edgeLabelInput} from './swimlane-edge-label.js';
@@ -116,6 +117,8 @@ export function createSwimlaneControls(panel,onInsert){
         rows.push(row);
       }
       panel.replaceChildren(heading,...rows,connection);
+      const position=positionControl(diagram,inspected,onInsert,add.disabled);
+      if(position)panel.append(position);
     }else if(panelOpen){
       panel.replaceChildren(heading);
       showStatus('选择节点以查看连线');
@@ -273,6 +276,6 @@ export function createSwimlaneControls(panel,onInsert){
   },setReadOnly(value){
     flow.setReadOnly(value);
     deleteItem.disabled=newLane.disabled=add.disabled=value;
-    for(const button of panel.querySelectorAll('.markdown-remove-connection,.markdown-edge-label'))button.disabled=value;
+    for(const button of panel.querySelectorAll('.markdown-remove-connection,.markdown-edge-label,.markdown-flow-position select'))button.disabled=value;
   }};
 }

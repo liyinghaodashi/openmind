@@ -1,3 +1,4 @@
+import {removePositions} from './flowchart-position.js';
 import {recoverSwimlaneOrder} from './swimlane-order.js';
 
 // Keep surviving declarations in their original syntax, including endpoints
@@ -55,7 +56,7 @@ export function removeSwimlaneItem(source,item,parse){
     const next=pruneStatement(line,removed);
     if(next||!line)output.push(next);
   }
-  const result=output.join('\n');
+  const result=before.type==='flowchart'?removePositions(output.join('\n'),removed):output.join('\n');
   // Compound hand-written statements must never silently change another item.
   try{
     const after=parse(result);

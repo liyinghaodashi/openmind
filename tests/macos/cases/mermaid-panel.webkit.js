@@ -1,6 +1,7 @@
 try{
   const path='源/笔记.md',documentFile=window.__fileDragFixture.documents.get(path);
-  documentFile.source='正文\n\n```mermaid\ngraph LR\nA --> B\n```\n\n结尾\n';
+  const equipment='graph LR\nQ[量热仪] -->|共享文件夹| B[原料文件采集计算机]\nF[工分仪] -->|共享文件夹| B\nA[ICP] -->|共享文件夹| B\nB --> Z[collect]\nO[ONH] --> Z';
+  documentFile.source='正文\n\n```mermaid\n'+equipment+'\n```\n\n结尾\n';
   const settle=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   const assert=(value,message)=>{if(!value)throw new Error(message)};
   const pele=await import('./vendor/pele/pele.js');
@@ -54,6 +55,23 @@ try{
   assert(documentFile.source===original&&position('B').x>position('A').x,'横向布局未恢复');
   const checkPanel=()=>assert(viewer.querySelector('.markdown-mermaid-panel')?.childNodes.length===0,'工作台右栏应为空');
   checkPanel();
+  const inspectONH=()=>viewer.querySelector('[data-kind="node"][data-id="O"]').dispatchEvent(new MouseEvent('click',{bubbles:true}));
+  const changePosition=id=>{
+    const select=viewer.querySelector('.markdown-flow-position select');
+    select.value=id;
+    select.dispatchEvent(new Event('change',{bubbles:true}));
+  };
+  inspectONH();changePosition('A');await settle();await state.queue.drain();
+  const checkEquipment=()=>{
+    const icp=position('A'),onh=position('O'),pc=position('B');
+    assert(Math.abs(icp.right-onh.right)<2||Math.abs((icp.left+icp.right-onh.left-onh.right)/2)<2,'ONH 应和 ICP 同列');
+    assert(onh.top>icp.bottom&&onh.right<pc.left,'ONH 应排在 ICP 下方');
+    assert(documentFile.source.includes('O[ONH] --> Z')&&viewer.querySelector('.markdown-connected-target').textContent==='collect','ONH 应直连 collect');
+  };
+  checkEquipment();
+  await openDocument('根.md');await openDocument(path);await settle();await open();inspectONH();checkEquipment();
+  changePosition('');await settle();await state.queue.drain();
+  assert(documentFile.source===original&&position('O').left>position('A').right,'应恢复自动布局与原文');
   viewer.querySelector('[aria-label^="收起代码块"]').click();await open();checkPanel();
   await openDocument('根.md');await openDocument(path);await settle();await open();checkPanel();
   assert(markdown.currentSource()===original,'重开文档后 Mermaid 原文发生变化');
@@ -86,7 +104,7 @@ try{
   const swimlane='swimlane-beta TB\n  subgraph lane1["泳道 1"]\n  end\n  subgraph lane2["泳道 2"]\n  end';
   const laneActions=()=>[...viewer.querySelectorAll('.markdown-lane-actions button')];
   const checkLaneActions=()=>assert(laneActions().map(button=>button.textContent).join(',')==='新建泳道','未选中时应显示泳道操作');
-  const changed=original.replace('graph LR\nA --> B',swimlane);
+  const changed=original.replace(equipment,swimlane);
   assert(documentFile.source===changed&&selected()==='swimlane'&&!viewer.querySelector('.markdown-diagram-viewport').hidden,'泳道图未保存或预览失败');
   const inlineBlock=markdown.editable.querySelector('[data-mermaid-preview="ready"]');
   const inlineURL=JSON.parse(inlineBlock.style.getPropertyValue('--mermaid-image').slice(4,-1));

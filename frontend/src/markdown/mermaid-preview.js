@@ -1,3 +1,4 @@
+import {flowchartPositions} from './flowchart-position.js';
 import {recoverSwimlaneOrder} from './swimlane-order.js';
 const theme = '--pele-surface:rgba(255,255,255,.78);--pele-surface-alt:#e0ecee;--pele-border:#94aaaF;--pele-line:#516975;--pele-fg:#213540;--pele-radius:9px;';
 
@@ -24,11 +25,12 @@ export function createMermaidPreview({render, parse, detectType}, source) {
   try {
     const layoutSource=recoverSwimlaneOrder(source);
     const options={links:false, images:false, fontFamily:'system-ui, sans-serif'};
-    let model;
+    let model,positions;
     if(detectType(layoutSource)==='flowchart'){
       model=parse(source);
+      positions=flowchartPositions(source,model);
       const horizontal=model.direction==='LR'||model.direction==='RL';
-      options.config={flowchart:{curve:'linear',rankSpacing:horizontal?68:64,nodeSpacing:horizontal?30:36}};
+      options.config={flowchart:{curve:'linear',openMindAfter:[...positions.after],rankSpacing:horizontal?68:64,nodeSpacing:horizontal?30:36}};
     }
     const {svg, height} = render(layoutSource, options);
     let diagram = svg;
@@ -66,7 +68,7 @@ export function createMermaidPreview({render, parse, detectType}, source) {
           start.targets.set(swimlane?target:edge.id,{target,id:edge.id,start:edge.start,end:edge.end,label:labels.get(edge.id)||''});
         }
       }
-      geometry = {type:swimlane?'swimlane':'flowchart', direction:model.direction, viewBox:root.getAttribute('viewBox'), headers, nodes};
+      geometry = {positions,type:swimlane?'swimlane':'flowchart', direction:model.direction, viewBox:root.getAttribute('viewBox'), headers, nodes};
       if(swimlane){
         const style=root.ownerDocument.createElementNS(root.namespaceURI,'style');
         style.textContent=`

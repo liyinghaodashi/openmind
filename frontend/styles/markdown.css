@@ -264,3 +264,5 @@ textarea.markdown-node-label-input{display:block;max-height:100%;min-height:0;pa
 
 .markdown-connection-preview{pointer-events:none;stroke:#516975;stroke-width:1.5;stroke-dasharray:4 3;vector-effect:non-scaling-stroke}
 .markdown-swimlane-headers [data-kind=node].connection-target{fill:#17171712;stroke:#474747;stroke-width:2;vector-effect:non-scaling-stroke}
+.markdown-flow-position{display:grid;gap:6px;margin:16px 10px;font:600 14px system-ui;color:var(--markdown-text)}
+.markdown-flow-position select{min-width:0;width:100%;padding:6px;border:0;border-radius:7px;font:400 13px system-ui}
