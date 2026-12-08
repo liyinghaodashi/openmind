@@ -54,12 +54,12 @@ export function createFlowchartControls(onEdit){
     selected=item;
     direction.value=layout==='LR'||layout==='RL'?'TD':'LR';
     direction.setAttribute('aria-label',direction.value==='LR'?'切换为从左到右':'切换为从上到下');
-    actions.append(add,direction);
+    actions.append(add);
     if(item){
       const current=({square:'rect',diamond:'diam',lean_right:'lean-r'})[item.shape]||item.shape||'rect';
       for(const button of buttons)button.setAttribute('aria-pressed',String(button.value===current));
       actions.append(group);
     }
   }
-  return {insert,show,setReadOnly(value){for(const button of [direction,...buttons])button.disabled=value}};
+  return {direction,insert,show,setReadOnly(value){for(const button of [direction,...buttons])button.disabled=value}};
 }

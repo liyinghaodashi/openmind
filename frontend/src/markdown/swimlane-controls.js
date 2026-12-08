@@ -266,7 +266,7 @@ export function createSwimlaneControls(panel,onInsert){
     message.textContent=text;
     panel.append(message);
   }
-  return {overlay,actions,addNode,show,showStatus,clearSelection:()=>select(),deleteSelectedNode(){
+  return {overlay,actions,direction:flow.direction,addNode,show,showStatus,clearSelection:()=>select(),deleteSelectedNode(){
     if(selected?.kind!=='node'||deleteItem.disabled)return false;
     deleteItem.click();
     return true;

@@ -87,13 +87,13 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng){
     try{await exportPng(url)}finally{exportButton.disabled=false}
   });
   zoomControls.append(zoomOut,zoomIn,resetButton);
-  zoomControls.addEventListener('keydown',event=>{
+  function navigateViewControls(event){
     if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;
-    const buttons=[...zoomControls.querySelectorAll('button:enabled')];
+    const buttons=[...event.currentTarget.querySelectorAll('button:enabled')].filter(button=>button.getClientRects().length);
     const step=event.key==='ArrowRight'?1:-1;
     event.preventDefault();
     buttons[(buttons.indexOf(event.target)+step+buttons.length)%buttons.length].focus();
-  });
+  }
   const toolbar=document.createElement('div');
   toolbar.className='markdown-mermaid-toolbar';
   canvas.append(viewport,error);
@@ -118,7 +118,11 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng){
     if(!event.target.closest('[data-kind]'))lanes.clearSelection();
   });
   diagram.append(lanes.overlay);
-  toolbar.append(type.element,lanes.actions,zoomControls,exportButton,close);
+  const viewControls=document.createElement('div');
+  viewControls.className='markdown-diagram-view-controls';
+  viewControls.addEventListener('keydown',navigateViewControls);
+  viewControls.append(lanes.direction,zoomControls);
+  toolbar.append(type.element,lanes.actions,viewControls,exportButton,close);
   panes.append(toolbar,canvas,divider,panel);
   const stopResize=bindSplitDivider(divider,canvas);
 
@@ -171,13 +175,14 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng){
       image.setAttribute('width','100%');
       image.setAttribute('height','100%');
     }
+    lanes.direction.hidden=preview.geometry?.type!=='flowchart';
     lanes.show(preview.geometry);
     type.setValue(currentType(preview.source));
     type.trigger.disabled=editable.getAttribute('aria-readonly')==='true';
     lanes.setReadOnly(type.trigger.disabled);
     if(preview.url)image.setAttribute('href',preview.url);
     else image.removeAttribute('href');
-    zoomControls.hidden=exportButton.hidden=viewport.hidden=!preview.url;
+    viewControls.hidden=zoomControls.hidden=exportButton.hidden=viewport.hidden=!preview.url;
     error.hidden=!!preview.url;
     error.textContent=preview.error?'Mermaid 语法错误：'+preview.error:'';
   }

@@ -210,16 +210,18 @@
 .markdown-lane-actions:empty{display:none}
 .markdown-lane-actions button{display:flex;align-items:center;gap:6px;height:32px;padding:0 12px;font:500 13px system-ui;border:0;border-radius:8px;background:var(--mermaid-control-fill);color:white;cursor:pointer}
 
-.markdown-diagram-zoom{margin-left:auto;display:flex;gap:1px;padding:2px;border-radius:8px;background:var(--markdown-block-background)}
+.markdown-diagram-view-controls{margin-left:auto;display:flex;align-items:center;gap:8px}
+.markdown-diagram-view-controls[hidden],.markdown-flow-direction[hidden]{display:none}
+.markdown-diagram-zoom{display:flex;gap:1px;padding:2px;border-radius:8px;background:var(--markdown-block-background)}
 .markdown-diagram-zoom[hidden]{display:none}
 .markdown-diagram-zoom button{width:28px;height:28px;border-radius:6px;background:transparent;color:#596062}
 .markdown-diagram-zoom button:is(:hover,:focus-visible):enabled{background:var(--mermaid-control-fill);color:white}
 .markdown-diagram-zoom button:disabled{opacity:.35;cursor:default}
 
-.markdown-lane-actions>button:not(.markdown-delete-item,.markdown-flow-direction)::before{content:"+";font:18px/1 system-ui}
+.markdown-lane-actions>button:not(.markdown-delete-item)::before{content:"+";font:18px/1 system-ui}
 .markdown-lane-actions button:hover:enabled{background:#424f59}
-.markdown-lane-actions .markdown-flow-direction{width:32px;padding:0;justify-content:center;background:var(--markdown-block-background);color:var(--markdown-text)}
-.markdown-lane-actions .markdown-flow-direction:hover:enabled{color:white}
+.markdown-flow-direction{width:32px;height:32px;border-radius:8px;padding:0;justify-content:center;background:var(--markdown-block-background);color:var(--markdown-text)}
+.markdown-flow-direction:hover:enabled{color:white}
 .markdown-flow-direction[value="LR"] svg{transform:rotate(90deg)}
 .markdown-lane-actions .markdown-delete-item{background:#efefef;color:#b42318}
 .markdown-lane-actions .markdown-delete-item:hover:enabled{background:#dedede}

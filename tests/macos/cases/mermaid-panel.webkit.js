@@ -21,10 +21,17 @@ try{
   await open();
   const original=documentFile.source;
   const direction=viewer.querySelector('.markdown-flow-direction');
+  const zoomGroup=viewer.querySelector('.markdown-diagram-zoom');
+  const checkPosition=()=>{
+    const gap=zoomGroup.getBoundingClientRect().left-direction.getBoundingClientRect().right;
+    assert(gap>=0&&gap<=10&&direction.nextElementSibling===zoomGroup,'方向按钮应紧挨缩放控件左侧');
+  };
+  checkPosition();
   const arrowStyle=()=>getComputedStyle(direction.querySelector('svg')).transform;
   assert(arrowStyle()==='none'&&!direction.closest('[title]'),'横向流程图应显示向右箭头且无悬停提示');
   const position=id=>viewer.querySelector('[data-kind="node"][data-id="'+id+'"]').getBoundingClientRect();
   direction.click();await settle();await state.queue.drain();
+  checkPosition();
   assert(new DOMMatrix(arrowStyle()).b===1&&!direction.closest('[title]'),'纵向流程图应显示向下箭头且无悬停提示');
   assert(documentFile.source===original.replace('graph LR','graph TD')&&position('B').y>position('A').y,'纵向布局未保存或渲染');
   direction.click();await settle();await state.queue.drain();
@@ -112,7 +119,7 @@ try{
   const backgrounds=[zoom,exportButton,closeButton].map(control=>getComputedStyle(control).backgroundColor);
   assert(new Set(backgrounds).size===1,'缩放组、导出和收起的背景色应一致');
   const exportBox=exportButton.getBoundingClientRect(),closeBox=closeButton.getBoundingClientRect();
-  assert(zoom.nextElementSibling===exportButton&&exportButton.nextElementSibling===closeButton&&
+  assert(zoom.parentElement.nextElementSibling===exportButton&&exportButton.nextElementSibling===closeButton&&
     exportBox.left>zoom.getBoundingClientRect().right&&closeBox.left>exportBox.right&&
     exportBox.width===closeBox.width&&exportBox.height===closeBox.height,'导出应与收起按钮等大，独立排列在缩放组右侧');
   const action=name=>zoom.querySelector('[aria-label="'+name+'"]').click();
