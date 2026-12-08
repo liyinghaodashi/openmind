@@ -24,7 +24,7 @@ export function createMermaidPreview({render, parse, detectType}, source) {
   try {
     const layoutSource=recoverSwimlaneOrder(source);
     const options={links:false, images:false, fontFamily:'system-ui, sans-serif'};
-    if(detectType(layoutSource)==='flowchart')options.config={flowchart:{curve:'linear'}};
+    if(detectType(layoutSource)==='flowchart')options.config={flowchart:{curve:'linear',rankSpacing:60}};
     const {svg, height} = render(layoutSource, options);
     let diagram = svg;
     let geometry;
