@@ -7,6 +7,17 @@ const shapes=[
 
 export function createFlowchartControls(onEdit){
   let selected;
+  const direction=document.createElement('button');
+  direction.type='button';
+  direction.className='markdown-flow-direction markdown-code-button';
+  direction.innerHTML='<svg aria-hidden="true" viewBox="0 0 16 16"><path d="M2 8h11m-5-5 5 5-5 5"/></svg>';
+  direction.addEventListener('click',()=>{
+    onEdit(source=>{
+      const header=/^(\s*(?:---[^\S\n]*\n[\s\S]*?\n---(?:\r?\n|$)\s*)?(?:%%[^\n]*(?:\n|$)\s*)*(?:flowchart|graph)\b)(?:([ \t]+)(TD|TB|LR|RL|BT)\b)?/i;
+      return source.replace(header,(_,prefix,space)=>prefix+(space||' ')+direction.value);
+    });
+    if(direction.isConnected)direction.focus({preventScroll:true});
+  });
   const group=document.createElement('div');
   group.className='markdown-flow-shapes';
   group.setAttribute('role','group');
@@ -39,14 +50,17 @@ export function createFlowchartControls(onEdit){
     while(model.nodes.has('node'+n)||model.subgraphLookup.has('node'+n))n++;
     return append(source,'  node'+n+'["节点 '+n+'"]');
   }
-  function show(actions,item,add){
+  function show(actions,item,add,layout){
     selected=item;
-    actions.append(add);
+    direction.value=layout==='LR'||layout==='RL'?'TD':'LR';
+    direction.title=direction.value==='LR'?'切换为从左到右':'切换为从上到下';
+    direction.setAttribute('aria-label',direction.title);
+    actions.append(add,direction);
     if(item){
       const current=({square:'rect',diamond:'diam',lean_right:'lean-r'})[item.shape]||item.shape||'rect';
       for(const button of buttons)button.setAttribute('aria-pressed',String(button.value===current));
       actions.append(group);
     }
   }
-  return {insert,show,setReadOnly(value){for(const button of buttons)button.disabled=value}};
+  return {insert,show,setReadOnly(value){for(const button of [direction,...buttons])button.disabled=value}};
 }

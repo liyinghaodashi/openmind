@@ -216,8 +216,11 @@
 .markdown-diagram-zoom button:is(:hover,:focus-visible):enabled{background:var(--mermaid-control-fill);color:white}
 .markdown-diagram-zoom button:disabled{opacity:.35;cursor:default}
 
-.markdown-lane-actions>button:not(.markdown-delete-item)::before{content:"+";font:18px/1 system-ui}
+.markdown-lane-actions>button:not(.markdown-delete-item,.markdown-flow-direction)::before{content:"+";font:18px/1 system-ui}
 .markdown-lane-actions button:hover:enabled{background:#424f59}
+.markdown-lane-actions .markdown-flow-direction{width:32px;padding:0;justify-content:center;background:var(--markdown-block-background);color:var(--markdown-text)}
+.markdown-lane-actions .markdown-flow-direction:hover:enabled{color:white}
+.markdown-flow-direction[value="TD"] svg{transform:rotate(90deg)}
 .markdown-lane-actions .markdown-delete-item{background:#efefef;color:#b42318}
 .markdown-lane-actions .markdown-delete-item:hover:enabled{background:#dedede}
 .markdown-node-connection{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px;padding:10px;margin-bottom:8px;border-radius:10px;background:var(--markdown-block-background);font-size:13px}

@@ -20,6 +20,12 @@ try{
   const viewer=document.querySelector('.markdown-code-viewer');
   await open();
   const original=documentFile.source;
+  const direction=viewer.querySelector('.markdown-flow-direction');
+  const position=id=>viewer.querySelector('[data-kind="node"][data-id="'+id+'"]').getBoundingClientRect();
+  direction.click();await settle();await state.queue.drain();
+  assert(documentFile.source===original.replace('graph LR','graph TD')&&position('B').y>position('A').y,'纵向布局未保存或渲染');
+  direction.click();await settle();await state.queue.drain();
+  assert(documentFile.source===original&&position('B').x>position('A').x,'横向布局未恢复');
   const checkPanel=()=>assert(viewer.querySelector('.markdown-mermaid-panel')?.childNodes.length===0,'工作台右栏应为空');
   checkPanel();
   viewer.querySelector('[aria-label^="收起代码块"]').click();await open();checkPanel();
