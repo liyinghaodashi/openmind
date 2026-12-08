@@ -24,14 +24,19 @@ export function createMermaidPreview({render, parse, detectType}, source) {
   try {
     const layoutSource=recoverSwimlaneOrder(source);
     const options={links:false, images:false, fontFamily:'system-ui, sans-serif'};
-    if(detectType(layoutSource)==='flowchart')options.config={flowchart:{curve:'linear',rankSpacing:64,nodeSpacing:36}};
+    let model;
+    if(detectType(layoutSource)==='flowchart'){
+      model=parse(source);
+      const horizontal=model.direction==='LR'||model.direction==='RL';
+      options.config={flowchart:{curve:'linear',rankSpacing:horizontal?72:64,nodeSpacing:36}};
+    }
     const {svg, height} = render(layoutSource, options);
     let diagram = svg;
     let geometry;
     const swimlane=svg.includes('class="pele pele-swimlane"');
     if (swimlane || svg.includes('class="pele pele-flowchart"')) {
       const root = new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement;
-      const model=parse(source);
+      model??=parse(source);
       if(swimlane)ensureSwimlaneLength(root,model.direction);
       const headers = [...root.querySelectorAll('.pele-cluster.pele-lane')].map(lane => {
         const header = lane.querySelector('rect:nth-of-type(2)');
