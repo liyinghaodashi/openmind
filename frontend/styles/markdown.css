@@ -16,8 +16,8 @@
 #markdown-editor .vditor-ir__node[data-type="html-block"]>.vditor-ir__preview> :first-child{margin-top:0}
 #markdown-editor .vditor-ir__node[data-type="html-block"]>.vditor-ir__preview> :last-child{margin-bottom:0}
 #markdown-editor .vditor-ir__node[data-type="html-block"]>.vditor-ir__preview h1,#markdown-editor .vditor-ir__node[data-type="html-block"]>.vditor-ir__preview h2,#markdown-editor .vditor-ir__node[data-type="html-block"]>.vditor-ir__preview h3,#markdown-editor .vditor-ir__node[data-type="html-block"]>.vditor-ir__preview h4,#markdown-editor .vditor-ir__node[data-type="html-block"]>.vditor-ir__preview h5,#markdown-editor .vditor-ir__node[data-type="html-block"]>.vditor-ir__preview h6{position:relative;margin:24px 0 16px;padding:0;line-height:1.25;font-weight:600;white-space:normal}
-#markdown-editor .vditor-ir__node[data-type="html-block"]>.vditor-ir__preview h1{font-size:2em;border-bottom:1px solid var(--markdown-border);padding-bottom:.3em}
-#markdown-editor .vditor-ir__node[data-type="html-block"]>.vditor-ir__preview h2{font-size:1.5em;border-bottom:1px solid var(--markdown-border);padding-bottom:.3em}
+#markdown-editor .vditor-ir__node[data-type="html-block"]>.vditor-ir__preview h1{font-size:2em}
+#markdown-editor .vditor-ir__node[data-type="html-block"]>.vditor-ir__preview h2{font-size:1.5em}
 #markdown-editor .vditor-ir__node[data-type="html-block"]>.vditor-ir__preview h3{font-size:1.25em}
 #markdown-editor .vditor-ir__node[data-type="html-block"]>.vditor-ir__preview h4{font-size:1em}
 #markdown-editor .vditor-ir__node[data-type="html-block"]>.vditor-ir__preview h5,#markdown-editor .vditor-ir__node[data-type="html-block"]>.vditor-ir__preview h6{font-size:.875em}
@@ -41,11 +41,13 @@
 #markdown-editor .vditor-ir__node[data-type="html-block"]>.vditor-ir__preview summary{cursor:pointer;font-weight:600}
 #markdown-editor .vditor-ir__node[data-type="html-block"]>.vditor-ir__preview sub{color:var(--markdown-muted-text);font-size:.875em}
 #markdown-editor .vditor-reset h1,#markdown-editor .vditor-reset h2,#markdown-editor .vditor-reset h3,#markdown-editor .vditor-reset h4,#markdown-editor .vditor-reset h5,#markdown-editor .vditor-reset h6{position:relative;overflow:visible;text-overflow:clip;white-space:normal;line-height:1.25;font-weight:600;margin:24px 0 16px;padding:0;scroll-margin-top:32px}
-#markdown-editor .vditor-reset h1{font-size:2em;border-bottom:1px solid var(--markdown-border);padding-bottom:.3em}
-#markdown-editor .vditor-reset h2{font-size:1.5em;border-bottom:1px solid var(--markdown-border);padding-bottom:.3em}
+#markdown-editor .vditor-reset h1{font-size:2em}
+#markdown-editor .vditor-reset h2{font-size:1.5em}
 #markdown-editor .vditor-reset h3{font-size:1.25em}
 #markdown-editor .vditor-reset h4{font-size:1em}
 #markdown-editor .vditor-reset h5,#markdown-editor .vditor-reset h6{font-size:.875em}
+#markdown-editor .vditor-reset :is(h1,h2,h3,h4,h5),
+#markdown-editor .vditor-ir__node[data-type="html-block"]>.vditor-ir__preview :is(h1,h2,h3,h4,h5){border-bottom:1px solid var(--markdown-border);padding-bottom:.3em}
 #markdown-editor .vditor-reset>:first-child{margin-top:0}
 #markdown-editor .vditor-reset[contenteditable=false]{opacity:1;cursor:text}
 #markdown-editor .vditor-reset h1:before,#markdown-editor .vditor-reset h2:before,#markdown-editor .vditor-reset h3:before,#markdown-editor .vditor-reset h4:before,#markdown-editor .vditor-reset h5:before,#markdown-editor .vditor-reset h6:before{display:none}
