@@ -129,10 +129,16 @@ export function mountGlobalCaret({offset = 2} = {}) {
     caret.hidden = true;
     lastPosition = '';
   }
+  function composingInMarkdownParagraph(target) {
+    const node = window.getSelection()?.anchorNode;
+    const element = node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement;
+    return target?.matches('#markdown-editor .vditor-ir > .vditor-reset') &&
+      target.contains(element) && !!element?.closest('p');
+  }
   function update() {
     frame = 0;
     const target = editableTarget(document.activeElement);
-    if (!target || composing || !focused || document.hidden || !target.getClientRects().length) { restore(); return; }
+    if (!target || (composing && !composingInMarkdownParagraph(target)) || !focused || document.hidden || !target.getClientRects().length) { restore(); return; }
     if (active !== target) { restore(); active = target; }
     const parent = target.closest('dialog[open]') || document.body;
     if (caret.parentElement !== parent) parent.append(caret);
@@ -165,7 +171,11 @@ export function mountGlobalCaret({offset = 2} = {}) {
   }
   for (const event of ['focusin', 'focusout', 'selectionchange', 'select', 'input', 'keyup', 'pointerup', 'scroll']) listen(document, event, schedule);
   listen(document, 'keydown', () => { caret.getAnimations().forEach(animation => { animation.currentTime = 0; }); schedule(); });
-  listen(document, 'compositionstart', () => { composing = true; restore(); });
+  listen(document, 'compositionstart', () => {
+    composing = true;
+    if (composingInMarkdownParagraph(document.activeElement)) schedule();
+    else restore();
+  });
   listen(document, 'compositionend', () => { composing = false; schedule(); });
   listen(window, 'blur', () => { focused = false; composing = false; restore(); });
   listen(window, 'focus', () => { focused = true; schedule(); });
