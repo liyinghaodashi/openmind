@@ -28,7 +28,7 @@ export function createMermaidPreview({render, parse, detectType}, source) {
     if(detectType(layoutSource)==='flowchart'){
       model=parse(source);
       const horizontal=model.direction==='LR'||model.direction==='RL';
-      options.config={flowchart:{curve:'linear',rankSpacing:horizontal?72:64,nodeSpacing:36}};
+      options.config={flowchart:{curve:'linear',rankSpacing:horizontal?72:64,nodeSpacing:horizontal?30:36}};
     }
     const {svg, height} = render(layoutSource, options);
     let diagram = svg;
