@@ -61,7 +61,11 @@ export function createMermaidPreview({render, parse, detectType}, source) {
         nodes.push({kind:'node', tag:shape.localName, id, shape:model.nodes.get(id)?.type, label:label || id, attributes, targets:new Map()});
       }
       const byId = new Map(nodes.map(node => [node.id, node]));
-      const labels=new Map([...root.querySelectorAll('.pele-edge-label[data-id]')].map(el=>[el.getAttribute('data-id'),el.textContent.trim()]));
+      const labels=new Map([...root.querySelectorAll('.pele-edge-label[data-id]')].map(el=>{
+        const lines=[...el.querySelectorAll('text > tspan[y]')];
+        const label=lines.length?lines.map(line=>line.textContent===' '?'':line.textContent).join('\n'):el.textContent.trim();
+        return [el.getAttribute('data-id'),label];
+      }));
       for (const edge of model.edges) {
         const start = byId.get(edge.start), target = byId.get(edge.end);
         if (start && target && edge.stroke !== 'invisible' && (!swimlane || !start.targets.has(target))){
