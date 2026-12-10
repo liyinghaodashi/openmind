@@ -1,5 +1,5 @@
 import {layoutTree} from './layout.js';
-import {styleDepth, colorTint, edgePath} from './styles/processon/renderer.js';
+import {styleDepth, colorTint, labelColor, edgePath} from './styles/processon/renderer.js';
 import {openMindViewer} from './html-viewer.js';
 
 export function createMindHtml(map, title) {
@@ -17,6 +17,7 @@ export function createMindHtml(map, title) {
       id: node.id, label: size.displayLabel ?? node.label, width: size.width, height: size.height,
       appearance: level === 0 ? 'root' : level === 1 ? 'branch' : 'leaf',
       rootGap: mainMark && depth === 0 ? 64 : 30,
+      labelColor: labelColor(node.label),
       color, tint: level <= 1 ? colorTint(color) : '',
       children: node.children.map(child => snapshot(child, depth + 1, color))
     };

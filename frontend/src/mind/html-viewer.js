@@ -26,6 +26,7 @@ export function openMindViewer({root, collapsed, scale}, layoutTree, edgePath) {
       card.setAttribute('role', 'button');
       card.setAttribute('aria-haspopup', 'menu');
       card.textContent = node.label || '空节点';
+      card.style.color = node.labelColor;
       if (node.tint) {
         card.classList.add('colored');
         card.style.setProperty('--node-color-background', node.tint);

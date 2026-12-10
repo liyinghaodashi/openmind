@@ -2,6 +2,10 @@ export function styleDepth(node, depth) {
   return node?.kind === 'heading' ? node.level - 1 : node?.kind === 'list' ? Math.max(2, depth) : depth;
 }
 
+export function labelColor(label) {
+  return label?.startsWith('！') ? '#dc5248' : '';
+}
+
 function intersects(p, view) {
   return p.x + p.width >= view.x && p.x <= view.x + view.width && p.y + p.height >= view.y && p.y <= view.y + view.height;
 }
@@ -130,6 +134,7 @@ export class ProcessonRenderer {
       else element.style.removeProperty('--node-color-background');
       const text = element.firstChild;
       const label = editing === p.id && editor ? editor.value : (p.displayLabel ?? p.node.label);
+      element.style.color = editing === p.id ? '' : labelColor(p.node.label);
       if (text.textContent !== (label || '空节点')) text.textContent = label || '空节点';
       Object.assign(element.style, {left: p.x + 'px', top: p.y + 'px', width: p.width + 'px', minHeight: p.height + 'px'});
       element.setAttribute('aria-label', p.node.label + (p.node.editable ? '，单击选中，再次单击或双击编辑' : '，只读节点'));
@@ -162,7 +167,7 @@ export class ProcessonRenderer {
       if (p) {
         const depth = styleDepth(p.node, p.depth);
         editor.className = 'node-editor ' + (depth === 0 ? 'root' : depth === 1 ? 'branch' : 'leaf');
-        editor.style.color = depth <= 1 && colorTint(p.effectiveColor) ? '#303030' : '';
+        editor.style.color = labelColor(editor.value) || (depth <= 1 && colorTint(p.effectiveColor) ? '#303030' : '');
         Object.assign(editor.style, {left: p.x + 'px', top: p.y + 'px', width: p.width + 'px', height: p.height + 'px'});
       }
     }
@@ -234,7 +239,7 @@ export class ProcessonRenderer {
         const lastLine = lines.length === 1 ? firstLine : metrics.measureText(lines.at(-1) || '国');
         const baseline = position.y + (position.height - (lines.length - 1) * lineHeight
           + firstLine.actualBoundingBoxAscent - lastLine.actualBoundingBoxDescent) / 2;
-        text.setAttribute('fill', depth === 0 && mainMarked && !tint ? '#fff' : depth === 2 ? '#404040' : '#303030');
+        text.setAttribute('fill', labelColor(position.node.label) || (depth === 0 && mainMarked && !tint ? '#fff' : depth === 2 ? '#404040' : '#303030'));
         text.setAttribute('font-family', 'LocalUI, -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif');
         text.setAttribute('font-size', String(fontSize));
         text.setAttribute('font-weight', String(fontWeight));
