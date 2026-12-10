@@ -111,8 +111,7 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng){
       return;
     }
     if(next===source)return;
-    replaceSource(body,next);
-    updatePreview(active);
+    applyEdit(body,next);
   },previewNodeLabel);
   viewport.addEventListener('click',event=>{
     if(!event.target.closest('[data-kind]'))lanes.clearSelection();
@@ -128,6 +127,32 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng){
 
   function expandButton(block){
     return block?.querySelector('[data-type="code-block-close-marker"]')?.shadowRoot?.firstElementChild;
+  }
+  const undoHistory=new WeakMap();
+  function applyEdit(body,next){
+    const block=active;
+    const before=body.textContent;
+    if(before===next)return;
+    replaceSource(body,next);
+    if(body.textContent!==next)return;
+    const history=undoHistory.get(block)??[];
+    if(history.at(-1)?.after!==before)history.length=0;
+    history.push({before,after:next});
+    if(history.length>100)history.shift();
+    undoHistory.set(block,history);
+    updatePreview(block);
+  }
+  function undoEdit(){
+    const block=active;
+    const body=block.querySelector('pre code');
+    const history=undoHistory.get(block);
+    const last=history?.at(-1);
+    if(!last||!body||editable.getAttribute('aria-readonly')==='true')return;
+    if(body.textContent!==last.after){undoHistory.delete(block);return}
+    replaceSource(body,last.before);
+    if(body.textContent!==last.before)return;
+    history.pop();
+    updatePreview(block);
   }
   const previews=new Map();
   let active,frame,renderer,loading;
@@ -334,8 +359,7 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng){
     if(active!==block||!editable.contains(body)||body.textContent!==source)return;
     const template=sameType?original+'\n'+defaultLanes:diagramTemplates[target];
     resetView();
-    replaceSource(body,template+'\n');
-    updatePreview(block);
+    applyEdit(body,template+'\n');
   }
   dialog.addEventListener('keydown',event=>{
     if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;
@@ -345,10 +369,16 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng){
   });
   close.addEventListener('click',()=>dismiss(true));
   document.addEventListener('keydown',event=>{
-    if(!active||event.key!=='Tab'||event.defaultPrevented||event.isComposing||event.keyCode===229||
-      event.metaKey||event.ctrlKey||event.altKey||event.shiftKey||dialog.open)return;
+    if(!active||event.defaultPrevented||event.isComposing||event.keyCode===229||
+      event.ctrlKey||event.altKey||event.shiftKey||dialog.open)return;
     if(event.target!==document.body&&!viewer.contains(event.target))return;
-    if(event.target.closest('input,textarea,select,[contenteditable]')||!type.element.querySelector('[role=listbox]').hidden)return;
+    if(event.target.closest('input,textarea,[contenteditable]'))return;
+    if(event.metaKey&&event.key.toLowerCase()==='z'){
+      event.preventDefault();
+      if(!event.repeat)undoEdit();
+      return;
+    }
+    if(event.metaKey||event.key!=='Tab'||event.target.closest('select')||!type.element.querySelector('[role=listbox]').hidden)return;
     event.preventDefault();
     if(!event.repeat)lanes.addNode(true);
   });
