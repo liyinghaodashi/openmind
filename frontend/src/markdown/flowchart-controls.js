@@ -44,11 +44,13 @@ export function createFlowchartControls(onEdit){
     buttons[(buttons.indexOf(event.target)+step+buttons.length)%buttons.length].focus();
   });
   const append=(source,statement)=>source+(source.endsWith('\n')?'':'\n')+statement+'\n';
-  function insert(source,parse){
+  function insert(source,parse,parentId){
     const model=parse(source);
     let n=1;
     while(model.nodes.has('node'+n)||model.subgraphLookup.has('node'+n))n++;
-    return append(source,'  node'+n+'["节点 '+n+'"]');
+    const node='node'+n;
+    const next=append(source,'  '+node+'["节点 '+n+'"]');
+    return parentId?append(next,'  '+parentId+' --> '+node):next;
   }
   function show(actions,item,add,layout){
     selected=item;

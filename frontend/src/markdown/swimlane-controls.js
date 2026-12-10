@@ -6,7 +6,7 @@ import {editSwimlaneLabel,renameSwimlane,renameSwimlaneNode} from './swimlane-la
 import {removeSwimlaneConnection} from './remove-swimlane-connection.js';
 const svgNamespace='http://www.w3.org/2000/svg';
 
-function insertNode(source,laneId,parse){
+function insertNode(source,laneId,diagram,parentId){
   const lines=source.split('\n');
   const declarations=lines.map(line=>/^([ \t]*)subgraph[ \t]+([^\s[;]+)(?:[ \t]*\[.*\])?[ \t]*(?:%%.*)?$/.exec(line));
   const index=declarations.findIndex(match=>match?.[2]===laneId);
@@ -17,7 +17,6 @@ function insertNode(source,laneId,parse){
     if(/^\s*end\s*;?\s*(?:%%.*)?$/.test(lines[end])&&--depth===0)break;
   }
   if(end===lines.length)return;
-  const diagram=parse(source);
   const members=diagram.subgraphLookup.get(laneId)?.nodes;
   if(!members)return;
   const laneNodes=new Set(members);
@@ -29,6 +28,10 @@ function insertNode(source,laneId,parse){
   const additions=[indent+id+'["节点 '+number+'"]'];
   if(previous)additions.push(indent+previous+' ~~~ '+id);
   lines.splice(end,0,...additions);
+  if(parentId){
+    if(lines.at(-1)==='')lines.pop();
+    lines.push(parentId+' --> '+id,'');
+  }
   return lines.join('\n');
 }
 
@@ -130,10 +133,19 @@ export function createSwimlaneControls(panel,onInsert,previewNodeLabel){
       actions.append(deleteItem);
     }
   }
-  function addNode(quiet=false){
+  function addNode(fromTab=false){
     if(add.disabled)return;
-    if(diagram?.type==='flowchart')onInsert(flow.insert);
-    else if(selected?.kind==='lane')onInsert((source,parse)=>insertNode(source,selected.id,parse),quiet?null:undefined);
+    const parentId=fromTab&&selected?.kind==='node'?selected.id:undefined;
+    if(diagram?.type==='flowchart'){
+      onInsert((source,parse)=>flow.insert(source,parse,parentId));
+    }else if(selected?.kind==='lane'||parentId){
+      onInsert((source,parse)=>{
+        const model=parse(source);
+        const laneId=parentId?model.subgraphs.find(lane=>lane.nodes.includes(parentId))?.id:selected.id;
+        if(!laneId)return flow.insert(source,parse,parentId);
+        return insertNode(source,laneId,model,parentId);
+      },fromTab?null:undefined);
+    }
   }
   add.addEventListener('click',()=>addNode());
 
