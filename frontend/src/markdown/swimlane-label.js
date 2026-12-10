@@ -39,11 +39,14 @@ export function renameSwimlaneNode(source,id,value,parse){
   return source+(source.endsWith('\n')?'':'\n')+annotation+'\n';
 }
 
-export function editSwimlaneLabel(hit,item,save){
-  const box=hit.getBBox();
+export function editSwimlaneLabel(hit,item,save,preview){
   const field=document.createElementNS(hit.namespaceURI,'foreignObject');
-  field.setAttribute('transform',hit.getAttribute('transform')||'');
-  for(const key of ['x','y','width','height'])field.setAttribute(key,box[key]);
+  function positionField(){
+    const box=hit.getBBox();
+    field.setAttribute('transform',hit.getAttribute('transform')||'');
+    for(const key of ['x','y','width','height'])field.setAttribute(key,box[key]);
+  }
+  positionField();
   const multiline=item.kind==='node';
   const input=document.createElement(multiline?'textarea':'input');
   input.className='markdown-node-label-input';
@@ -60,12 +63,14 @@ export function editSwimlaneLabel(hit,item,save){
     field.append(wrap);
   }else field.append(input);
   hit.after(field);
-  let finished=false;
+  let finished=false,frame=0,previewed=false;
   function finish(commit){
     if(finished)return;
     finished=true;
     const value=multiline?input.value:input.value.trim();
+    cancelAnimationFrame(frame);
     field.remove();
+    if(previewed)preview();
     if(commit&&value.trim()&&value!==item.label)save(value);
   }
   for(const type of ['pointerdown','click'])field.addEventListener(type,event=>event.stopPropagation());
@@ -84,7 +89,16 @@ export function editSwimlaneLabel(hit,item,save){
       input.style.height='0px';
       input.style.height=input.scrollHeight+'px';
     }
-    input.addEventListener('input',fitText);
+    input.addEventListener('input',()=>{
+      if(frame)return;
+      frame=requestAnimationFrame(()=>{
+        frame=0;
+        preview(input.value);
+        previewed=true;
+        positionField();
+        fitText();
+      });
+    });
     fitText();
   }
   input.focus();

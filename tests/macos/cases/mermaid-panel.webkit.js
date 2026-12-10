@@ -61,7 +61,19 @@ try{
     select.value=id;
     select.dispatchEvent(new Event('change',{bubbles:true}));
   };
-  inspectONH();changePosition('A');await settle();await state.queue.drain();
+  inspectONH();inspectONH();
+  const liveEditor=viewer.querySelector('.markdown-node-label-input');
+  const initialWidth=position('O').width;
+  const initialImage=viewer.querySelector('.markdown-mermaid-expanded image').getAttribute('href');
+  liveEditor.value='正在输入较长的中文节点名称';
+  liveEditor.setSelectionRange(3,3);
+  liveEditor.dispatchEvent(new InputEvent('input',{bubbles:true,isComposing:true}));
+  await settle();
+  assert(position('O').width>initialWidth&&document.activeElement===liveEditor&&liveEditor.selectionStart===3,'组词时应同步扩大节点并保留光标');
+  assert(viewer.querySelector('.markdown-mermaid-expanded image').getAttribute('href')!==initialImage,'输入时应更新流程图预览');
+  liveEditor.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+  assert(position('O').width===initialWidth&&markdown.currentSource()===original,'取消后应恢复节点和原文');
+  changePosition('A');await settle();await state.queue.drain();
   const checkEquipment=()=>{
     const icp=position('A'),onh=position('O'),pc=position('B');
     assert(Math.abs(icp.right-onh.right)<2||Math.abs((icp.left+icp.right-onh.left-onh.right)/2)<2,'ONH 应和 ICP 同列');
@@ -409,7 +421,7 @@ try{
       getComputedStyle(hit).fill==='rgb(255, 255, 255)','输入时应保留节点轮廓并遮住旧文字');
     const first=input.getBoundingClientRect(),bounds=hit.getBoundingClientRect();
     assert(Math.abs(first.top+first.height/2-bounds.top-bounds.height/2)<2,'单行输入文字应在节点内垂直居中');
-    input.value='第一行\n第二行';input.dispatchEvent(new Event('input'));
+    input.value='第一行\n第二行';input.dispatchEvent(new Event('input'));await settle();
     assert(input.getBoundingClientRect().height>first.height,'节点输入框应随多行文字增高');
     input.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
   }

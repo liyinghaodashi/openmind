@@ -1,3 +1,4 @@
+import {renameSwimlaneNode} from './swimlane-label.js';
 import {bindDiagramPan} from './diagram-pan.js';
 import {createSwimlaneControls} from './swimlane-controls.js';
 import {createMermaidTypePicker} from './mermaid-type-picker.js';
@@ -113,7 +114,7 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng){
     if(next===source)return;
     replaceSource(body,next);
     updatePreview(active);
-  });
+  },previewNodeLabel);
   viewport.addEventListener('click',event=>{
     if(!event.target.closest('[data-kind]'))lanes.clearSelection();
   });
@@ -154,7 +155,24 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng){
     block.dataset.mermaidPreview=preview.url?'ready':'error';
     if(block===active)showDiagram(preview);
   }
-  function showDiagram(preview){
+  let draftUrl;
+  function previewNodeLabel(id,value){
+    const original=previews.get(active);
+    let preview=original;
+    if(value!==undefined&&original){
+      const source=renameSwimlaneNode(original.source,id,value.trim()?value:' ',renderer.parse);
+      preview=createMermaidPreview(renderer,source);
+      if(!preview.geometry){if(preview.url)URL.revokeObjectURL(preview.url);return}
+    }
+    if(preview?.geometry){
+      sizeDiagram(preview);
+      image.setAttribute('href',preview.url);
+      lanes.positionHits(preview.geometry);
+    }
+    if(draftUrl)URL.revokeObjectURL(draftUrl);
+    draftUrl=preview!==original?preview.url:undefined;
+  }
+  function sizeDiagram(preview){
     if(preview.geometry?.type==='flowchart'){
       const [, , width,height]=preview.geometry.viewBox.split(/\s+/).map(Number);
       layer.style.setProperty('--flow-width',width+'px');
@@ -175,8 +193,11 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng){
       image.setAttribute('width','100%');
       image.setAttribute('height','100%');
     }
-    lanes.direction.hidden=preview.geometry?.type!=='flowchart';
+  }
+  function showDiagram(preview){
     lanes.show(preview.geometry);
+    sizeDiagram(preview);
+    lanes.direction.hidden=preview.geometry?.type!=='flowchart';
     type.setValue(currentType(preview.source));
     type.trigger.disabled=editable.getAttribute('aria-readonly')==='true';
     lanes.setReadOnly(type.trigger.disabled);
@@ -193,8 +214,8 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng){
     type.close();
     stopResize();
     resetView();
-    image.removeAttribute('href');
     lanes.show();
+    image.removeAttribute('href');
     active=null;
     viewer.hidden=true;
     editable.inert=false;

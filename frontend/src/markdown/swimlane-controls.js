@@ -32,7 +32,7 @@ function insertNode(source,laneId,parse){
   return lines.join('\n');
 }
 
-export function createSwimlaneControls(panel,onInsert){
+export function createSwimlaneControls(panel,onInsert,previewNodeLabel){
   const flow=createFlowchartControls(onInsert);
   let diagram;
   const overlay=document.createElementNS(svgNamespace,'g');
@@ -214,6 +214,17 @@ export function createSwimlaneControls(panel,onInsert){
     }
   }
   window.addEventListener('blur',cancelDrag);
+  function positionHit(hit,item){
+    const {x,y,width,height}=item;
+    for(const [key,value] of Object.entries(item.attributes||{x,y,width,height}))hit.setAttribute(key,value);
+  }
+  function positionHits(geometry){
+    const items=new Map([...geometry.headers,...geometry.nodes].map(item=>[item.kind+':'+item.id,item]));
+    for(const hit of overlay.querySelectorAll('[data-kind]')){
+      const item=items.get(hit.dataset.kind+':'+hit.dataset.id);
+      if(item)positionHit(hit,item);
+    }
+  }
   function show(geometry){
     cancelEdit?.();
     cancelEdit=undefined;
@@ -227,11 +238,7 @@ export function createSwimlaneControls(panel,onInsert){
     const items=geometry?[...geometry.headers,...geometry.nodes]:[];
     for(const item of items){
       const hit=document.createElementNS(svgNamespace,item.tag);
-      if(item.attributes){
-        for(const [key,value] of Object.entries(item.attributes))hit.setAttribute(key,value);
-      }else{
-        for(const key of ['x','y','width','height'])hit.setAttribute(key,item[key]);
-      }
+      positionHit(hit,item);
       hit.dataset.id=item.id;
       hit.dataset.kind=item.kind;
       hit.setAttribute('role','button');
@@ -241,7 +248,8 @@ export function createSwimlaneControls(panel,onInsert){
         if(item===selected&&!add.disabled){
           const rename=item.kind==='lane'?renameSwimlane:renameSwimlaneNode;
           cancelEdit?.();
-          cancelEdit=editSwimlaneLabel(hit,item,value=>onInsert((source,parse)=>rename(source,item.id,value,parse)));
+          cancelEdit=editSwimlaneLabel(hit,item,value=>onInsert((source,parse)=>rename(source,item.id,value,parse)),
+            value=>previewNodeLabel(item.id,value));
         }else{
           select(item,pointer);
           if(item.kind==='node')hit.focus({preventScroll:true});
@@ -269,7 +277,7 @@ export function createSwimlaneControls(panel,onInsert){
     message.textContent=text;
     panel.append(message);
   }
-  return {overlay,actions,direction:flow.direction,addNode,show,showStatus,clearSelection:()=>select(),deleteSelectedNode(){
+  return {overlay,actions,direction:flow.direction,addNode,show,positionHits,showStatus,clearSelection:()=>select(),deleteSelectedNode(){
     if(selected?.kind!=='node'||deleteItem.disabled)return false;
     deleteItem.click();
     return true;
