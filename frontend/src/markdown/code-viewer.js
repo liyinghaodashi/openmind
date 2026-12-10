@@ -28,8 +28,6 @@ function currentType(source){
 }
 
 export function bindCodeViewer(container,editable,replaceSource,exportPng){
-  const controls=document.createElement('div');
-  controls.className='markdown-code-controls';
   const viewer=document.createElement('section');
   viewer.className='markdown-code-viewer';
   viewer.setAttribute('aria-label','放大的代码块');
@@ -38,7 +36,7 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng){
   const close=iconButton('收起代码块（Esc）','M1 5h4V1m10 10h-4v4');
   const content=document.createElement('div');
   viewer.append(content);
-  container.append(controls,viewer);
+  container.append(viewer);
 
   const panes=document.createElement('div');
   panes.className='markdown-mermaid-panes';
@@ -127,7 +125,9 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng){
   panes.append(toolbar,canvas,divider,panel);
   const stopResize=bindSplitDivider(divider,canvas);
 
-  const buttons=new Map();
+  function expandButton(block){
+    return block?.querySelector('[data-type="code-block-close-marker"]')?.shadowRoot?.firstElementChild;
+  }
   const previews=new Map();
   let active,frame,renderer,loading;
   function clearPreview(block){
@@ -209,7 +209,7 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng){
   }
   function dismiss(restoreFocus=false){
     if(!active)return;
-    const button=buttons.get(active);
+    const button=expandButton(active);
     if(dialog.open)dialog.close('cancel');
     type.close();
     stopResize();
@@ -219,7 +219,6 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng){
     active=null;
     viewer.hidden=true;
     editable.inert=false;
-    controls.hidden=false;
     content.replaceChildren();
     if(restoreFocus)button?.focus({preventScroll:true});
   }
@@ -230,7 +229,6 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng){
     content.replaceChildren(panes);
     showDiagram(previews.get(block));
     viewer.hidden=false;
-    controls.hidden=true;
     editable.inert=true;
     close.focus({preventScroll:true});
   }
@@ -261,31 +259,29 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng){
       type.trigger.disabled=editable.getAttribute('aria-readonly')==='true';
       lanes.setReadOnly(type.trigger.disabled);
     }
-    const bounds=container.getBoundingClientRect();
-    for(const [block,button] of buttons){
-      if(!editable.contains(block)){clearPreview(block);button.remove();buttons.delete(block)}
+    for(const block of previews.keys()){
+      if(!editable.contains(block))clearPreview(block);
     }
     for(const block of editable.querySelectorAll(blockSelector)){
       const field=block.querySelector('[data-type="code-block-info"]');
       const language=field?.textContent.replaceAll('\u200b','').trim().toLowerCase();
       if(language!=='mermaid'&&language!=='map'){
         if(previews.has(block)||block.hasAttribute('data-mermaid-preview'))clearPreview(block);
-        buttons.get(block)?.remove();
-        buttons.delete(block);
         continue;
       }
       updatePreview(block);
-      if(!renderer)continue;
-      const rect=field.getBoundingClientRect();
-      let button=buttons.get(block);
-      if(!button){
-        button=iconButton('放大代码块','M6 2H2v4m0-4 4 4m4 8h4v-4m0 4-4-4');
-        button.addEventListener('click',()=>open(block));
-        controls.append(button);buttons.set(block,button);
-      }
-      button.hidden=!rect.height||rect.bottom<=bounds.top||rect.top>=bounds.bottom;
-      button.style.left=(rect.left-30-bounds.left)+'px';
-      button.style.top=(rect.top-bounds.top)+'px';
+      if(!renderer||expandButton(block))continue;
+      const marker=block.querySelector('[data-type="code-block-close-marker"]');
+      if(!marker)continue;
+      const button=iconButton('放大代码块','M6 2H2v4m0-4 4 4m4 8h4v-4m0 4-4-4');
+      button.part.add('expand-button');
+      button.firstElementChild.part.add('expand-icon');
+      button.addEventListener('mousedown',event=>event.preventDefault());
+      button.addEventListener('keydown',event=>event.stopPropagation());
+      button.addEventListener('keyup',event=>event.stopPropagation());
+      button.addEventListener('click',event=>{event.stopPropagation();open(block)});
+      marker.contentEditable='false';
+      marker.attachShadow({mode:'open'}).append(button);
     }
   }
   function schedule(){if(!frame)frame=requestAnimationFrame(layout)}
@@ -334,8 +330,6 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng){
     }
     if(event.key==='Escape'&&!event.isComposing&&event.keyCode!==229){event.preventDefault();event.stopPropagation();dismiss(true)}
   });
-  editable.addEventListener('scroll',schedule,true);
-  editable.addEventListener('load',schedule,true);
   new MutationObserver(schedule).observe(editable,{subtree:true,childList:true,characterData:true,attributes:true});
   new ResizeObserver(schedule).observe(container);
   schedule();
