@@ -46,7 +46,7 @@ export function openMindViewer({root, collapsed, scale}, layoutTree, edgePath) {
       const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
       path.setAttribute('d', edgePath(from.x + from.width, from.y + from.height / 2, to.x, to.y + to.height / 2));
       path.setAttribute('fill', 'none');
-      path.setAttribute('stroke', color || '#7c808d');
+      path.setAttribute('stroke', color || 'var(--color-edge)');
       path.setAttribute('stroke-width', '1.85');
       paths.append(path);
     }

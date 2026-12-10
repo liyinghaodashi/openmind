@@ -1,6 +1,7 @@
+import {stylesheetText} from '../ui/colors.js';
 import {flowchartPositions} from './flowchart-position.js';
 import {recoverSwimlaneOrder} from './swimlane-order.js';
-const theme = '--pele-surface:rgba(255,255,255,.78);--pele-surface-alt:#e0ecee;--pele-border:#94aaaF;--pele-line:#516975;--pele-fg:#213540;--pele-radius:9px;';
+const theme = '--pele-surface:var(--color-diagram-surface);--pele-surface-alt:var(--color-diagram-alt);--pele-border:var(--color-diagram-border);--pele-line:var(--color-diagram-line);--pele-fg:var(--color-diagram-text);--pele-radius:9px;';
 
 function ensureSwimlaneLength(root, direction) {
   const lanes = [...root.querySelectorAll('.pele-cluster')];
@@ -76,8 +77,8 @@ export function createMermaidPreview({render, parse, detectType}, source) {
       if(swimlane){
         const style=root.ownerDocument.createElementNS(root.namespaceURI,'style');
         style.textContent=`
-          .pele-swimlane>g{--_a:#ededeb;--_b:#c6c7c3;--_s:#fafaf9;--_fg:#242521;--_m:#454641;--_l:#60625d}
-          .pele-swimlane .pele-lane>rect:first-child[fill="none"]{fill:white}
+          .pele-swimlane>g{--_a:var(--color-lane-accent);--_b:var(--color-lane-border);--_s:var(--color-lane-surface);--_fg:var(--color-lane-text);--_m:var(--color-lane-muted);--_l:var(--color-lane-line)}
+          .pele-swimlane .pele-lane>rect:first-child[fill="none"]{fill:var(--color-surface)}
           .pele-swimlane .pele-label{fill:var(--_fg)}
           .pele-swimlane .pele-cluster-label{font-weight:600}
         `;
@@ -85,7 +86,9 @@ export function createMermaidPreview({render, parse, detectType}, source) {
         diagram = new XMLSerializer().serializeToString(root);
       }
     }
-    const themed = diagram.replace('style="', 'style="' + theme);
+    const palette = stylesheetText('/styles/colors.css');
+    const themed = diagram.replace('style="', 'style="' + theme)
+      .replace(/<svg\b[^>]*>/, tag => tag + '<style>' + palette + '</style>');
     const url = URL.createObjectURL(new Blob([themed], {type:'image/svg+xml'}));
     return {source, url, height:geometry?Number(geometry.viewBox.split(/\s+/)[3]):height, geometry};
   } catch (error) {

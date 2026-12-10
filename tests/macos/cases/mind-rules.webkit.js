@@ -46,7 +46,7 @@ try{
   await setNodeColor(find('主节点').id,'#858C98');await settle();
   assert(appearance('二级').backgroundColor==='rgb(231, 232, 234)'&&stroke('二级')==='#858C98'&&appearance('三级').backgroundColor==='rgba(0, 0, 0, 0)','Changing the main color must update inherited second backgrounds without adding backgrounds to deeper nodes');
   await setNodeColor(find('主节点').id,'');await settle();
-  assert(appearance('主节点').backgroundColor==='rgb(32, 32, 32)'&&appearance('二级').backgroundColor==='rgb(228, 228, 231)'&&appearance('二级').borderTopColor==='rgba(0, 0, 0, 0)'&&appearance('二级').boxShadow==='none'&&stroke('二级')==='#7c808d','Removing the main color must restore uncolored second nodes to the original background');
+  assert(appearance('主节点').backgroundColor==='rgb(32, 32, 32)'&&appearance('二级').backgroundColor==='rgb(228, 228, 231)'&&appearance('二级').borderTopColor==='rgba(0, 0, 0, 0)'&&appearance('二级').boxShadow==='none'&&getComputedStyle(map.edgeElements.get(find('二级').id)).stroke==='rgb(124, 128, 141)','Removing the main color must restore uncolored second nodes to the original background');
   await setNodeColor(find('主节点').id,'#DC6A5E');await setNodeColor(find('二级').id,'#3B82F6');await settle();
   setOutlineMode(true);await settle();
   assert(!$('document-outline').textContent.includes('[color:'),'Mind outline must hide color metadata');setOutlineMode(false);
@@ -547,7 +547,7 @@ try{
   await selectNode(state.snapshot.root.children[0].id);key('Tab');await settle();
   assert(state.editor&&map.layout.positions.find(p=>p.id===map.editing).depth===1,'Tab from a main node must create a second-level node');
   state.editor.value='默认灰色新节点';state.editor.dispatchEvent(new InputEvent('input',{bubbles:true}));await state.queue.drain();await finishNodeSelection();await settle();
-  assert(appearance('默认灰色新节点').backgroundColor==='rgb(228, 228, 231)'&&appearance('默认灰色新节点').borderTopColor==='rgba(0, 0, 0, 0)'&&appearance('默认灰色新节点').boxShadow==='none'&&stroke('默认灰色新节点')==='#7c808d','Tab-created second nodes must use the default gray fill, invisible border and gray connector');
+  assert(appearance('默认灰色新节点').backgroundColor==='rgb(228, 228, 231)'&&appearance('默认灰色新节点').borderTopColor==='rgba(0, 0, 0, 0)'&&appearance('默认灰色新节点').boxShadow==='none'&&getComputedStyle(map.edgeElements.get(find('默认灰色新节点').id)).stroke==='rgb(124, 128, 141)','Tab-created second nodes must use the default gray fill, invisible border and gray connector');
   assert(!find('默认灰色新节点').color,'Default styling must not add explicit color metadata');
   assert($('error-banner').hidden,'Regression checks must not produce save errors');
   window.webkit.messageHandlers.result.postMessage({passed:true,message:'PASS: '+checks+' native WebKit checks with the real document service (forest, fenced syntax, startup steps, editing, insertion, move, copy, deletion, collapse, search, reopen and Markdown mode)'});

@@ -68,7 +68,7 @@ test('processon 渲染器保留选择、折叠数量、继承颜色和缓存清�
   state.collapsed.clear();
   state.layout = layoutTree(root, state.collapsed, (...args) => renderer.measure(...args));
   renderer.render(state);
-  assert.equal(renderer.edgeElements.get('branch').getAttribute('stroke'), '#7c808d');
+  assert.equal(renderer.edgeElements.get('branch').getAttribute('stroke'), 'var(--color-edge)');
   assert.equal(branch.querySelector('.node-fold-count'), undefined);
   assert.equal(renderer.elements.get('root').style['--node-color-background'], undefined);
   state.x = -5000; state.selected = 'leaf';

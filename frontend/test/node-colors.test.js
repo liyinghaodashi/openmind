@@ -1,8 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {layoutTree} from '../src/mind/layout.js';
-import {nodeColors} from '../src/mind/node-colors.js';
+import {readFileSync} from 'node:fs';
+import {nodeColors as readNodeColors} from '../src/mind/node-colors.js';
 import {MindMap} from '../src/mind/mindmap.js';
+
+const palette = readFileSync(new URL('../styles/colors.css', import.meta.url), 'utf8');
+const nodeColors = readNodeColors({getPropertyValue: name => palette.match(new RegExp(name + ': ([^;]+);'))[1]});
 
 for(const [name,parentColor,ownColor,expected] of [
   ['继承父节点','#DC6A5E','','#DC6A5E'],

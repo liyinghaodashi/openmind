@@ -32,7 +32,7 @@ export class MindMap {
     this.colorRow=document.createElement('div');this.colorRow.className='node-color-row';
     const colorLabel=document.createElement('span');colorLabel.textContent='颜色';this.colorRow.append(colorLabel);
     this.colorOptions=document.createElement('div');this.colorOptions.className='node-color-options';this.colorOptions.setAttribute('role','group');this.colorOptions.setAttribute('aria-label','节点颜色');this.colorRow.append(this.colorOptions);
-    for(const color of nodeColors){
+    for(const color of nodeColors()){
       const button=document.createElement('button');button.type='button';button.dataset.color=color.hex;button.setAttribute('role','menuitemradio');button.setAttribute('aria-checked','false');button.setAttribute('aria-label',color.name+'色');button.title=color.name+'色 · 再次选择恢复默认';
       const dot=document.createElement('span');dot.style.backgroundColor=color.hex;dot.setAttribute('aria-hidden','true');button.append(dot);this.colorOptions.append(button);
       button.addEventListener('click',()=>{const id=this.menuNodeId,node=this.layout?.positions.find(p=>p.id===id)?.node,value=node?.color?.toUpperCase()===color.hex?'':color.hex;this.closeNodeMenu();void this.onColor?.(id,value)});

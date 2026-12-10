@@ -3,7 +3,7 @@ export function styleDepth(node, depth) {
 }
 
 export function labelColor(label) {
-  return label?.startsWith('！') ? '#dc5248' : '';
+  return label?.startsWith('！') ? 'var(--color-priority)' : '';
 }
 
 function intersects(p, view) {
@@ -45,8 +45,8 @@ function wrapText(label, font, maxWidth, measureText) {
 }
 
 export class ProcessonRenderer {
-  constructor({canvas, scene, nodes, edges, onActivate, onEdit, measureText, getNodeMaxWidth = () => 340}) {
-    Object.assign(this, {canvas, scene, nodes, edges, onActivate, onEdit, measureText, getNodeMaxWidth});
+  constructor({canvas, scene, nodes, edges, onActivate, onEdit, measureText, getPaletteCss, getNodeMaxWidth = () => 340}) {
+    Object.assign(this, {canvas, scene, nodes, edges, onActivate, onEdit, measureText, getPaletteCss, getNodeMaxWidth});
     this.document = canvas.ownerDocument;
     this.elements = new Map();
     this.edgeElements = new Map();
@@ -159,7 +159,7 @@ export class ProcessonRenderer {
       path.setAttribute('d', edgePath(startX, startY, b.x, endY));
       path.setAttribute('stroke-width', '1.85');
       path.setAttribute('stroke-linecap', 'butt');
-      path.setAttribute('stroke', edge.color || '#7c808d');
+      path.setAttribute('stroke', edge.color || 'var(--color-edge)');
     }
     for (const [id, path] of this.edgeElements) if (!keepEdges.has(id)) {path.remove(); this.edgeElements.delete(id);}
     if (editor) {
@@ -167,7 +167,7 @@ export class ProcessonRenderer {
       if (p) {
         const depth = styleDepth(p.node, p.depth);
         editor.className = 'node-editor ' + (depth === 0 ? 'root' : depth === 1 ? 'branch' : 'leaf');
-        editor.style.color = labelColor(editor.value) || (depth <= 1 && colorTint(p.effectiveColor) ? '#303030' : '');
+        editor.style.color = labelColor(editor.value) || (depth <= 1 && colorTint(p.effectiveColor) ? 'var(--color-node-text)' : '');
         Object.assign(editor.style, {left: p.x + 'px', top: p.y + 'px', width: p.width + 'px', height: p.height + 'px'});
       }
     }
@@ -182,6 +182,9 @@ export class ProcessonRenderer {
     this.render({layout, x: 0, y: 0, scale: 1, selected: null, editing: null, editor: null, collapsed, drag: null, renderAll: true});
     try {
       const svg = this.document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      const style = this.document.createElementNS(svg.namespaceURI, 'style');
+      style.textContent = this.getPaletteCss();
+      svg.append(style);
       svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
       svg.setAttribute('xmlns:xlink', 'http://www.w3.org/1999/xlink');
       svg.setAttribute('width', String(width));
@@ -190,7 +193,7 @@ export class ProcessonRenderer {
       const background = this.document.createElementNS('http://www.w3.org/2000/svg', 'rect');
       background.setAttribute('width', String(width));
       background.setAttribute('height', String(height));
-      background.setAttribute('fill', '#fff');
+      background.setAttribute('fill', 'var(--color-surface)');
       svg.append(background);
       const edgeGroup = this.document.createElementNS('http://www.w3.org/2000/svg', 'g');
       edgeGroup.setAttribute('transform', `translate(${padding} ${padding})`);
@@ -202,7 +205,7 @@ export class ProcessonRenderer {
         path.setAttribute('d', edgePath(startX, startY, b.x, endY));
         path.setAttribute('stroke-width', '1.85');
         path.setAttribute('stroke-linecap', 'butt');
-        path.setAttribute('stroke', edge.color || '#7c808d');
+        path.setAttribute('stroke', edge.color || 'var(--color-edge)');
         edgeGroup.append(path);
       }
       const nodeGroup = this.document.createElementNS('http://www.w3.org/2000/svg', 'g');
@@ -228,8 +231,8 @@ export class ProcessonRenderer {
         rectangle.setAttribute('width', String(position.width));
         rectangle.setAttribute('height', String(position.height));
         rectangle.setAttribute('rx', depth === 2 ? '0' : '9');
-        rectangle.setAttribute('fill', tint || (depth === 0 ? (mainMarked ? '#202020' : 'none') : depth === 1 ? (secondMarked ? '#e4e4e7' : 'none') : 'none'));
-        rectangle.setAttribute('stroke', tint || (depth === 0 && mainMarked ? '#202020' : 'none'));
+        rectangle.setAttribute('fill', tint || (depth === 0 ? (mainMarked ? 'var(--color-ink)' : 'none') : depth === 1 ? (secondMarked ? 'var(--color-branch-fill)' : 'none') : 'none'));
+        rectangle.setAttribute('stroke', tint || (depth === 0 && mainMarked ? 'var(--color-ink)' : 'none'));
         if (depth === 2) rectangle.setAttribute('stroke-width', '0');
         nodeGroup.append(rectangle);
         const text = this.document.createElementNS('http://www.w3.org/2000/svg', 'text');
@@ -239,7 +242,7 @@ export class ProcessonRenderer {
         const lastLine = lines.length === 1 ? firstLine : metrics.measureText(lines.at(-1) || '国');
         const baseline = position.y + (position.height - (lines.length - 1) * lineHeight
           + firstLine.actualBoundingBoxAscent - lastLine.actualBoundingBoxDescent) / 2;
-        text.setAttribute('fill', labelColor(position.node.label) || (depth === 0 && mainMarked && !tint ? '#fff' : depth === 2 ? '#404040' : '#303030'));
+        text.setAttribute('fill', labelColor(position.node.label) || (depth === 0 && mainMarked && !tint ? 'var(--color-surface)' : depth === 2 ? 'var(--color-leaf-text)' : 'var(--color-node-text)'));
         text.setAttribute('font-family', 'LocalUI, -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif');
         text.setAttribute('font-size', String(fontSize));
         text.setAttribute('font-weight', String(fontWeight));
@@ -260,13 +263,13 @@ export class ProcessonRenderer {
           badge.setAttribute('width', String(badgeWidth));
           badge.setAttribute('height', '22');
           badge.setAttribute('rx', '11');
-          badge.setAttribute('fill', '#fff');
-          badge.setAttribute('stroke', '#b8b8b8');
+          badge.setAttribute('fill', 'var(--color-surface)');
+          badge.setAttribute('stroke', 'var(--color-gray-184)');
           nodeGroup.append(badge);
           const badgeText = this.document.createElementNS('http://www.w3.org/2000/svg', 'text');
           badgeText.setAttribute('x', String(position.x + position.width + 10 + badgeWidth / 2));
           badgeText.setAttribute('y', String(position.y + position.height / 2));
-          badgeText.setAttribute('fill', '#777');
+          badgeText.setAttribute('fill', 'var(--color-gray-119)');
           badgeText.setAttribute('font-family', 'LocalUI, -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif');
           badgeText.setAttribute('font-size', '11');
           badgeText.setAttribute('text-anchor', 'middle');
@@ -284,7 +287,7 @@ export class ProcessonRenderer {
             canvas.width = Math.max(1, Math.round(width * pixelRatio));
             canvas.height = Math.max(1, Math.round(height * pixelRatio));
             const context = canvas.getContext('2d');
-            context.fillStyle = '#fff';
+            context.fillStyle = getComputedStyle(this.canvas).backgroundColor;
             context.fillRect(0, 0, canvas.width, canvas.height);
             context.drawImage(image, 0, 0, canvas.width, canvas.height);
             resolve(canvas.toDataURL('image/png'));

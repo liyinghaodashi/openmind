@@ -1,3 +1,4 @@
+import {colorValue} from './ui/colors.js';
 import {createMindHtml} from './mind/export-html.js';
 import {createSplitView,workspacePath} from './workspace/split-view.js';
 import {createFileTree} from './workspace/file-tree.js';
@@ -305,7 +306,7 @@ async function exportMermaidPng(url){
     canvas.width=Math.max(1,Math.floor(width*scale));
     canvas.height=Math.max(1,Math.floor(height*scale));
     const context=canvas.getContext('2d');
-    context.fillStyle='#fff';
+    context.fillStyle=colorValue('--color-surface');
     context.fillRect(0,0,canvas.width,canvas.height);
     context.drawImage(image,0,0,canvas.width,canvas.height);
     await call('SavePNG',filename,canvas.toDataURL('image/png'));
