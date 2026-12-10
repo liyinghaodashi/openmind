@@ -22,6 +22,7 @@ function ensureSwimlaneLength(root, direction) {
 }
 
 export function createMermaidPreview({render, parse, detectType}, source) {
+  if (!source.trim()) return {source};
   try {
     const layoutSource=recoverSwimlaneOrder(source);
     const options={links:false, images:false, fontFamily:'system-ui, sans-serif'};
