@@ -152,7 +152,7 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng){
       block.style.setProperty('--mermaid-image','url("'+preview.url+'")');
       block.style.setProperty('--mermaid-height',Math.min(360,preview.height+24)+'px');
     }
-    block.dataset.mermaidPreview=preview.url?'ready':preview.error?'error':'empty';
+    block.dataset.mermaidPreview=preview.url?'ready':'error';
     if(block===active)showDiagram(preview);
   }
   let draftUrl;
@@ -205,7 +205,7 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng){
     else image.removeAttribute('href');
     viewControls.hidden=zoomControls.hidden=exportButton.hidden=viewport.hidden=!preview.url;
     error.hidden=!!preview.url;
-    error.textContent=preview.error?'Mermaid 语法错误：'+preview.error:'请选择图表类型，开始绘图。';
+    error.textContent=preview.error?'Mermaid 语法错误：'+preview.error:'';
   }
   function dismiss(restoreFocus=false){
     if(!active)return;
@@ -261,6 +261,7 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng){
       type.trigger.disabled=editable.getAttribute('aria-readonly')==='true';
       lanes.setReadOnly(type.trigger.disabled);
     }
+    const bounds=container.getBoundingClientRect();
     for(const [block,button] of buttons){
       if(!editable.contains(block)){clearPreview(block);button.remove();buttons.delete(block)}
     }
@@ -275,20 +276,15 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng){
       }
       updatePreview(block);
       if(!renderer)continue;
+      const rect=field.getBoundingClientRect();
       let button=buttons.get(block);
       if(!button){
-        button=iconButton('展开工作台','M6 2H2v4m0-4 4 4m4 8h4v-4m0 4-4-4');
-        button.append('展开工作台');
-        button.addEventListener('mousedown',event=>event.preventDefault());
+        button=iconButton('放大代码块','M6 2H2v4m0-4 4 4m4 8h4v-4m0 4-4-4');
         button.addEventListener('click',()=>open(block));
         controls.append(button);buttons.set(block,button);
       }
-    }
-    const bounds=container.getBoundingClientRect();
-    for(const [block,button] of buttons){
-      const rect=block.querySelector('[data-type="code-block-info"]').getBoundingClientRect();
       button.hidden=!rect.height||rect.bottom<=bounds.top||rect.top>=bounds.bottom;
-      button.style.left=(rect.left-bounds.left)+'px';
+      button.style.left=(rect.left-30-bounds.left)+'px';
       button.style.top=(rect.top-bounds.top)+'px';
     }
   }
