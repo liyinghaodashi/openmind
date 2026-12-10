@@ -45,7 +45,8 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng){
   diagram.classList.add('markdown-mermaid-expanded');
   diagram.id='markdown-mermaid-diagram';
   diagram.setAttribute('aria-label','Mermaid 图表');
-  const image=document.createElementNS(svgNamespace,'image');
+  let image=document.createElementNS(svgNamespace,'image');
+  let pendingImage;
   diagram.append(image);
   const divider=document.createElement('div');
   divider.className='markdown-mermaid-divider';
@@ -153,7 +154,36 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng){
       block.style.setProperty('--mermaid-height',Math.min(360,preview.height+24)+'px');
     }
     block.dataset.mermaidPreview=preview.url?'ready':'error';
-    if(block===active)showDiagram(preview);
+    if(block===active)refreshDiagram(block,preview);
+  }
+  function cancelPendingImage(){
+    pendingImage?.remove();
+    pendingImage=null;
+  }
+  function refreshDiagram(block,preview){
+    cancelPendingImage();
+    if(!preview.url||!image.hasAttribute('href')){
+      showDiagram(preview);
+      return;
+    }
+    const next=document.createElementNS(svgNamespace,'image');
+    pendingImage=next;
+    next.setAttribute('visibility','hidden');
+    function finish(loaded){
+      if(next!==pendingImage)return;
+      if(active!==block||previews.get(block)!==preview){cancelPendingImage();return}
+      if(loaded){
+        image.remove();
+        image=next;
+        image.removeAttribute('visibility');
+      }else next.remove();
+      pendingImage=null;
+      showDiagram(preview);
+    }
+    next.addEventListener('load',()=>finish(true),{once:true});
+    next.addEventListener('error',()=>finish(false),{once:true});
+    image.after(next);
+    next.setAttribute('href',preview.url);
   }
   let draftUrl;
   function previewNodeLabel(id,value){
@@ -201,8 +231,8 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng){
     type.setValue(currentType(preview.source));
     type.trigger.disabled=editable.getAttribute('aria-readonly')==='true';
     lanes.setReadOnly(type.trigger.disabled);
-    if(preview.url)image.setAttribute('href',preview.url);
-    else image.removeAttribute('href');
+    if(!preview.url)image.removeAttribute('href');
+    else if(image.getAttribute('href')!==preview.url)image.setAttribute('href',preview.url);
     viewControls.hidden=zoomControls.hidden=exportButton.hidden=viewport.hidden=!preview.url;
     error.hidden=!!preview.url;
     error.textContent=preview.error?'Mermaid 语法错误：'+preview.error:'';
@@ -213,6 +243,7 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng){
     if(dialog.open)dialog.close('cancel');
     type.close();
     stopResize();
+    cancelPendingImage();
     resetView();
     lanes.show();
     image.removeAttribute('href');
