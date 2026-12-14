@@ -39,11 +39,17 @@ export function renameSwimlaneNode(source,id,value,parse){
   return source+(source.endsWith('\n')?'':'\n')+annotation+'\n';
 }
 
-export function editSwimlaneLabel(hit,item,save){
+export function editSwimlaneLabel(hit,item,save,direction){
   const field=document.createElementNS(hit.namespaceURI,'foreignObject');
   const box=hit.getBBox();
-  field.setAttribute('transform',hit.getAttribute('transform')||'');
-  for(const key of ['x','y','width','height'])field.setAttribute(key,box[key]);
+  // A horizontal lane keeps its title in a left strip, so the field turns with it.
+  const rotated=item.kind==='lane'&&(direction==='LR'||direction==='RL');
+  const frame=rotated
+    ?{x:box.x+(box.width-box.height)/2,y:box.y+(box.height-box.width)/2,width:box.height,height:box.width}
+    :{x:box.x,y:box.y,width:box.width,height:box.height};
+  for(const key of ['x','y','width','height'])field.setAttribute(key,frame[key]);
+  field.setAttribute('transform',[hit.getAttribute('transform'),
+    rotated?'rotate(-90 '+[box.x+box.width/2,box.y+box.height/2].join(' ')+')':''].filter(Boolean).join(' '));
   let resize;
   const multiline=item.kind==='node';
   const input=document.createElement(multiline?'textarea':'input');

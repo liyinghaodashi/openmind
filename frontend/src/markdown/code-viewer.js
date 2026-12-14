@@ -234,7 +234,7 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng){
   function showDiagram(preview){
     lanes.show(preview.geometry);
     sizeDiagram(preview);
-    lanes.direction.hidden=preview.geometry?.type!=='flowchart';
+    lanes.direction.hidden=!preview.geometry?.type;
     type.setValue(currentType(preview.source));
     type.trigger.disabled=editable.getAttribute('aria-readonly')==='true';
     lanes.setReadOnly(type.trigger.disabled);

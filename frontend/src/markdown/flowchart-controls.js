@@ -13,11 +13,15 @@ export function createFlowchartControls(onEdit){
   direction.innerHTML='<svg aria-hidden="true" viewBox="0 0 16 16"><path d="M2 8h11m-5-5 5 5-5 5"/></svg>';
   direction.addEventListener('click',()=>{
     onEdit(source=>{
-      const header=/^(\s*(?:---[^\S\n]*\n[\s\S]*?\n---(?:\r?\n|$)\s*)?(?:%%[^\n]*(?:\n|$)\s*)*(?:flowchart|graph)\b)(?:([ \t]+)(TD|TB|LR|RL|BT)\b)?/i;
+      const header=/^(\s*(?:---[^\S\n]*\n[\s\S]*?\n---(?:\r?\n|$)\s*)?(?:%%[^\n]*(?:\n|$)\s*)*(?:flowchart|graph|swimlane-beta)\b)(?:([ \t]+)(TD|TB|LR|RL|BT)\b)?/i;
       return source.replace(header,(_,prefix,space)=>prefix+(space||' ')+direction.value);
     });
     if(direction.isConnected)direction.focus({preventScroll:true});
   });
+  function setDirection(layout,vertical='TD'){
+    direction.value=layout==='LR'||layout==='RL'?vertical:'LR';
+    direction.setAttribute('aria-label',direction.value==='LR'?'切换为从左到右':'切换为从上到下');
+  }
   const group=document.createElement('div');
   group.className='markdown-flow-shapes';
   group.setAttribute('role','group');
@@ -54,8 +58,7 @@ export function createFlowchartControls(onEdit){
   }
   function show(actions,item,add,layout){
     selected=item;
-    direction.value=layout==='LR'||layout==='RL'?'TD':'LR';
-    direction.setAttribute('aria-label',direction.value==='LR'?'切换为从左到右':'切换为从上到下');
+    setDirection(layout);
     actions.append(add);
     if(item){
       const current=({square:'rect',diamond:'diam',lean_right:'lean-r'})[item.shape]||item.shape||'rect';
@@ -63,5 +66,5 @@ export function createFlowchartControls(onEdit){
       actions.append(group);
     }
   }
-  return {direction,insert,show,setReadOnly(value){for(const button of [direction,...buttons])button.disabled=value}};
+  return {direction,insert,show,setDirection,setReadOnly(value){for(const button of [direction,...buttons])button.disabled=value}};
 }

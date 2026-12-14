@@ -238,6 +238,7 @@ export function createSwimlaneControls(panel,onInsert){
     if(diagram?.type!==geometry?.type){panelOpen=false;inspected=selected=undefined}
     diagram=geometry;
     hasDiagram=!!geometry;
+    if(geometry?.type==='swimlane')flow.setDirection(geometry.direction,'TB');
     if(!geometry)panelOpen=false;
     inspected=geometry?.nodes.find(node=>node.id===inspected?.id);
     overlay.replaceChildren();
@@ -254,7 +255,7 @@ export function createSwimlaneControls(panel,onInsert){
         if(item===selected&&!add.disabled){
           const rename=item.kind==='lane'?renameSwimlane:renameSwimlaneNode;
           cancelEdit?.();
-          cancelEdit=editSwimlaneLabel(hit,item,value=>onInsert((source,parse)=>rename(source,item.id,value,parse)));
+          cancelEdit=editSwimlaneLabel(hit,item,value=>onInsert((source,parse)=>rename(source,item.id,value,parse)),diagram?.direction);
         }else{
           select(item,pointer);
           if(item.kind==='node')hit.focus({preventScroll:true});
