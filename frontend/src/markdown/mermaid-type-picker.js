@@ -26,6 +26,7 @@ export function createDiagramPicker(name,menuId,items,onChoose){
   const menu=document.createElement('div');
   menu.id=menuId;
   menu.setAttribute('role','listbox');
+  menu.tabIndex=-1;
   menu.setAttribute('aria-label',name);
   menu.hidden=true;
   trigger.setAttribute('aria-controls',menu.id);
