@@ -23,6 +23,7 @@ try{
   };
   assert(toggle&&toggle.getAttribute('aria-label')==='显示原文'&&toggle.getAttribute('aria-pressed')==='false','工作台应提供显示原文按钮');
   assert(toggle.nextElementSibling===viewer.querySelector('.markdown-flow-direction'),'原文按钮应位于方向按钮左侧');
+  assert(toggle.textContent==='‹/›'&&!toggle.querySelector('svg')&&toggle.textContent===document.querySelector('#toggle-source span').textContent,'原文按钮应使用窗口原文按钮的 ‹/› 图标');
   const directionBox=viewer.querySelector('.markdown-flow-direction').getBoundingClientRect(),toggleBox=toggle.getBoundingClientRect();
   assert(toggleBox.width===directionBox.width&&toggleBox.height===directionBox.height,'原文按钮应与方向按钮等大');
   toggle.click();await settle();

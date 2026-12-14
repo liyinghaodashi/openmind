@@ -86,8 +86,11 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng){
   const zoomIn=iconButton('放大','M3 8h10M8 3v10');
   const resetButton=iconButton('复位','M3 2v4h4M3 6a5.5 5.5 0 1 1-.2 4');
   const exportButton=iconButton('导出为 PNG','M8 10V2m-3 3 3-3 3 3M2 9v4h12V9');
-  const sourceButton=iconButton('显示原文','M5.6 4.4 2 8l3.6 3.6M10.4 4.4 14 8l-3.6 3.6M9.6 3.2 6.4 12.8');
-  sourceButton.classList.add('markdown-source-button');
+  const sourceButton=document.createElement('button');
+  sourceButton.type='button';
+  sourceButton.className='markdown-code-button markdown-source-button';
+  sourceButton.innerHTML='<span aria-hidden="true">‹/›</span>';
+  sourceButton.setAttribute('aria-label','显示原文');
   sourceButton.setAttribute('aria-pressed','false');
   exportButton.title='导出为 PNG';
   exportButton.addEventListener('click',async()=>{
