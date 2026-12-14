@@ -1,4 +1,4 @@
-import {positionControl,positionDropSlots,setPosition} from './flowchart-position.js';
+import {positionControl} from './flowchart-position.js';
 import {createFlowchartControls} from './flowchart-controls.js';
 import {removeSwimlaneItem} from './remove-swimlane-item.js';
 import {edgeLabelInput} from './swimlane-edge-label.js';
@@ -151,10 +151,9 @@ export function createSwimlaneControls(panel,onInsert){
 
   function cancelDrag(){
     if(!drag)return;
-    const {hit,pointer,ghost,target,slots}=drag;
+    const {hit,pointer,ghost,target}=drag;
     drag=null;
     if(hit.hasPointerCapture(pointer))hit.releasePointerCapture(pointer);
-    slots?.remove();
     ghost?.remove();
     target?.classList.remove('connection-target');
     drop.classList.remove('over');
@@ -187,7 +186,6 @@ export function createSwimlaneControls(panel,onInsert){
           line.classList.add('markdown-connection-preview');
           overlay.prepend(line);
           drag.ghost=line;
-          if(diagram.positions?.roots.has(item.id))drag.slots=positionDropSlots(overlay,diagram,item.id);
         }else{
           drag.ghost=document.createElement('span');
           drag.ghost.className='markdown-node-drag';
@@ -201,8 +199,7 @@ export function createSwimlaneControls(panel,onInsert){
         drag.ghost.setAttribute('x2',point.x);
         drag.ghost.setAttribute('y2',point.y);
         drag.target?.classList.remove('connection-target');
-        const hovered=document.elementFromPoint(event.clientX,event.clientY);
-        drag.target=drag.slots?.contains(hovered)?hovered:targetAt(event);
+        drag.target=targetAt(event);
         drag.target?.classList.add('connection-target');
       }else{
         drag.ghost.style.transform='translate('+event.clientX+'px,'+event.clientY+'px)';
@@ -213,15 +210,9 @@ export function createSwimlaneControls(panel,onInsert){
       if(drag?.hit!==hit||event.pointerId!==drag.pointer)return;
       const start=drag.start;
       const end=drag.direct?targetAt(event)?.dataset.id:(overDrop(event)?item.id:null);
-      const hovered=document.elementFromPoint(event.clientX,event.clientY);
-      const anchor=drag.slots?.contains(hovered)&&hovered.dataset.anchor;
       const connect=drag.ghost&&end;
       cancelDrag();
-      if(anchor){
-        const side=hovered.dataset.side;
-        const current=diagram.positions.placements.get(item.id);
-        if(current?.anchor!==anchor||current.side!==side)onInsert(source=>setPosition(source,item.id,anchor,side));
-      }else if(connect){
+      if(connect){
         onInsert((source,parse)=>{
           const diagram=parse(source);
           if(diagram.edges.some(edge=>edge.start===start&&edge.end===end&&edge.stroke!=='invisible'))return source;

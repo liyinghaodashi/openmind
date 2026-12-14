@@ -90,33 +90,3 @@ export function positionControl(diagram, item, onEdit, readOnly) {
   group.append(title, picker.element);
   return group;
 }
-
-export function positionDropSlots(overlay, diagram, id) {
-  const group = document.createElementNS(overlay.namespaceURI, 'g');
-  group.classList.add('markdown-position-slots');
-  const horizontal = ['LR', 'RL'].includes(diagram.direction);
-  const inverse = overlay.getScreenCTM().inverse();
-  for (const hit of overlay.querySelectorAll('[data-kind="node"]')) {
-    const box = hit.getBoundingClientRect();
-    for (const side of ['before', 'after']) {
-      if (!diagram.positions.canPlace(id, hit.dataset.id, side)) continue;
-      const edgeX = side === 'before' ? box.left - 7 : box.right + 7;
-      const edgeY = side === 'before' ? box.top - 7 : box.bottom + 7;
-      const start = new DOMPoint(horizontal ? box.left : edgeX,
-        horizontal ? edgeY : box.top).matrixTransform(inverse);
-      const end = new DOMPoint(horizontal ? box.right : edgeX,
-        horizontal ? edgeY : box.bottom).matrixTransform(inverse);
-      const line = document.createElementNS(overlay.namespaceURI, 'line');
-      for (const [key, value] of Object.entries({x1:start.x,y1:start.y,x2:end.x,y2:end.y})) {
-        line.setAttribute(key, value);
-      }
-      group.append(line);
-      const target = line.cloneNode();
-      target.dataset.anchor = hit.dataset.id;
-      target.dataset.side = side;
-      group.append(target);
-    }
-  }
-  overlay.prepend(group);
-  return group;
-}

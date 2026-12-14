@@ -29,20 +29,16 @@ try {
     const endY = horizontal ? anchor.bottom + 7 : anchor.top + anchor.height / 2;
     pointer('pointerdown', x, y);
     pointer('pointermove', endX, endY);
-    check(document.elementFromPoint(endX,endY)?.dataset.anchor === 'A', '插入线应能接收拖放');
-    const beforeX = horizontal ? endX : anchor.left - 7;
-    const beforeY = horizontal ? anchor.top - 7 : endY;
-    pointer('pointermove', beforeX, beforeY);
-    check(document.elementFromPoint(beforeX,beforeY)?.dataset.side === 'before', '节点前方的插入线应能接收拖放');
-    check(!viewer.querySelector('[data-anchor="C"]'), '已连线节点不能作为排序落点');
-    pointer('pointercancel', endX, endY);
-    check(!viewer.querySelector('[data-anchor]') && markdown.currentSource() === original, '取消拖放应清理插入线并保留原文');
-    pointer('pointerdown', x, y);
-    pointer('pointermove', endX, endY);
+    check(!viewer.querySelector('.markdown-position-slots'), '拖动时应仅显示连线预览');
     pointer('pointerup', endX, endY);
     await settle();
     await state.queue.drain();
-    check(file.source.includes('%% openmind-after B A') && !file.source.includes('B --> A'), '拖到插入线只应更新位置');
+    check(markdown.currentSource() === original, '拖到节点外侧应保留原文');
+    viewer.querySelector('.markdown-flow-position [aria-haspopup]').click();
+    viewer.querySelector('.markdown-flow-position [value="after:A"]').click();
+    await settle();
+    await state.queue.drain();
+    check(file.source.includes('%% openmind-after B A'), '下拉菜单应保存节点排序');
     const trigger = viewer.querySelector('.markdown-flow-position [aria-haspopup=listbox]');
     const menu = viewer.querySelector('.markdown-flow-position [role=listbox]');
     check(menu.hidden && trigger.textContent.includes('A'), '收起时应显示当前排序');
@@ -79,7 +75,7 @@ try {
   await settle();
   await state.queue.drain();
   check(file.source.includes('B --> A') && !file.source.includes('openmind-after'), '放到节点本体应建立连线');
-  window.webkit.messageHandlers.result.postMessage({passed:true,message:'PASS: 横向和纵向流程图拖动排序、侧栏和自动布局'});
+  window.webkit.messageHandlers.result.postMessage({passed:true,message:'PASS: 流程图下拉排序、自动布局和拖动连线'});
 } catch (error) {
   window.webkit.messageHandlers.result.postMessage({passed:false,message:error.message});
 }
