@@ -1,4 +1,3 @@
-import {renameSwimlaneNode} from './swimlane-label.js';
 import {bindDiagramPan} from './diagram-pan.js';
 import {createSwimlaneControls} from './swimlane-controls.js';
 import {createMermaidTypePicker} from './mermaid-type-picker.js';
@@ -112,7 +111,7 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng){
     }
     if(next===source)return;
     applyEdit(body,next);
-  },previewNodeLabel);
+  });
   viewport.addEventListener('click',event=>{
     if(!event.target.closest('[data-kind]'))lanes.clearSelection();
   });
@@ -209,23 +208,6 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng){
     next.addEventListener('error',()=>finish(false),{once:true});
     image.after(next);
     next.setAttribute('href',preview.url);
-  }
-  let draftUrl;
-  function previewNodeLabel(id,value){
-    const original=previews.get(active);
-    let preview=original;
-    if(value!==undefined&&original){
-      const source=renameSwimlaneNode(original.source,id,value.trim()?value:' ',renderer.parse);
-      preview=createMermaidPreview(renderer,source);
-      if(!preview.geometry){if(preview.url)URL.revokeObjectURL(preview.url);return}
-    }
-    if(preview?.geometry){
-      sizeDiagram(preview);
-      image.setAttribute('href',preview.url);
-      lanes.positionHits(preview.geometry);
-    }
-    if(draftUrl)URL.revokeObjectURL(draftUrl);
-    draftUrl=preview!==original?preview.url:undefined;
   }
   function sizeDiagram(preview){
     if(preview.geometry?.type==='flowchart'){

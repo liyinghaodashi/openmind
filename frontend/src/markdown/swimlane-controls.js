@@ -35,7 +35,7 @@ function insertNode(source,laneId,diagram,parentId){
   return lines.join('\n');
 }
 
-export function createSwimlaneControls(panel,onInsert,previewNodeLabel){
+export function createSwimlaneControls(panel,onInsert){
   const flow=createFlowchartControls(onInsert);
   let diagram;
   const overlay=document.createElementNS(svgNamespace,'g');
@@ -230,13 +230,6 @@ export function createSwimlaneControls(panel,onInsert,previewNodeLabel){
     const {x,y,width,height}=item;
     for(const [key,value] of Object.entries(item.attributes||{x,y,width,height}))hit.setAttribute(key,value);
   }
-  function positionHits(geometry){
-    const items=new Map([...geometry.headers,...geometry.nodes].map(item=>[item.kind+':'+item.id,item]));
-    for(const hit of overlay.querySelectorAll('[data-kind]')){
-      const item=items.get(hit.dataset.kind+':'+hit.dataset.id);
-      if(item)positionHit(hit,item);
-    }
-  }
   function show(geometry){
     cancelEdit?.();
     cancelEdit=undefined;
@@ -260,8 +253,7 @@ export function createSwimlaneControls(panel,onInsert,previewNodeLabel){
         if(item===selected&&!add.disabled){
           const rename=item.kind==='lane'?renameSwimlane:renameSwimlaneNode;
           cancelEdit?.();
-          cancelEdit=editSwimlaneLabel(hit,item,value=>onInsert((source,parse)=>rename(source,item.id,value,parse)),
-            value=>previewNodeLabel(item.id,value));
+          cancelEdit=editSwimlaneLabel(hit,item,value=>onInsert((source,parse)=>rename(source,item.id,value,parse)));
         }else{
           select(item,pointer);
           if(item.kind==='node')hit.focus({preventScroll:true});
@@ -289,7 +281,7 @@ export function createSwimlaneControls(panel,onInsert,previewNodeLabel){
     message.textContent=text;
     panel.append(message);
   }
-  return {overlay,actions,direction:flow.direction,addNode,show,positionHits,showStatus,clearSelection:()=>select(),deleteSelectedNode(){
+  return {overlay,actions,direction:flow.direction,addNode,show,showStatus,clearSelection:()=>select(),deleteSelectedNode(){
     if(selected?.kind!=='node'||deleteItem.disabled)return false;
     deleteItem.click();
     return true;

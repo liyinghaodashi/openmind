@@ -23,7 +23,7 @@ async function setup(){
   container.querySelector=selector=>selector.includes('contenteditable')?editable:scroll;
   const adapter=new MarkdownEditor({container,onInput:value=>writes.push(value),onComposition:value=>composition.push(value),onBeforeInput:()=>true});
   await adapter.ready;
-  return {adapter,container,writes,composition,scroll:editable};
+  return {adapter,container,editable,writes,composition,scroll:editable};
 }
 
 test('loading and switching documents never autosaves a normalized projection',async()=>{
@@ -37,13 +37,13 @@ test('loading and switching documents never autosaves a normalized projection',a
 });
 
 test('IME commits once, each following input is preserved, and flush catches pending callbacks',async()=>{
-  const {adapter,container,writes,composition}=await setup();
+  const {adapter,editable,writes,composition}=await setup();
   adapter.load('\uFEFF# A\n',{session:'s',path:'a.md'});adapter.setReadOnly(false);
-  container.emit('compositionstart');adapter.editor.value='# A中\n';container.emit('input',{isComposing:true});adapter.editor.options.input();
+  editable.emit('compositionstart');adapter.editor.value='# A中\n';editable.emit('input',{isComposing:true});adapter.editor.options.input();
   assert.deepEqual(writes,[]);
-  adapter.editor.value='# A中文\n';container.emit('compositionend');adapter.editor.options.input();
+  adapter.editor.value='# A中文\n';editable.emit('compositionend');adapter.editor.options.input();
   assert.deepEqual(composition,[true,false]);assert.deepEqual(writes,['\uFEFF# A中文\n']);
-  for(const value of ['# A中文a\n','# A中文ab\n']){adapter.editor.value=value;container.emit('input',{});adapter.editor.options.input()}
+  for(const value of ['# A中文a\n','# A中文ab\n']){adapter.editor.value=value;editable.emit('input',{});adapter.editor.options.input()}
   assert.equal(writes.length,3);
   adapter.editor.value='# A中文abc\n';adapter.flush();assert.equal(writes.length,4);
   adapter.setReadOnly(true);adapter.editor.value='# 草稿\n';adapter.flush();
@@ -51,9 +51,21 @@ test('IME commits once, each following input is preserved, and flush catches pen
 });
 
 test('readonly prevents both text and task-list changes',async()=>{
-  const {container}=await setup();
+  const {container,editable}=await setup();
   let prevented=0,stopped=0;
-  container.emit('beforeinput',{preventDefault:()=>prevented++});
+  editable.emit('beforeinput',{preventDefault:()=>prevented++});
   container.emit('click',{target:{matches:()=>true},preventDefault:()=>prevented++,stopImmediatePropagation:()=>stopped++});
   assert.equal(prevented,2);assert.equal(stopped,1);
+});
+
+test('workbench draft events do not serialize Markdown or change editor composition state',async()=>{
+  const {adapter,container,composition}=await setup();
+  adapter.load('# A',{session:'s',path:'a.md'});adapter.setReadOnly(false);
+  let reads=0;
+  adapter.editor.getValue=()=>{reads++;return '# A'};
+  container.emit('compositionstart');
+  container.emit('input');
+  container.emit('compositionend');
+  assert.equal(reads,0);
+  assert.deepEqual(composition,[]);
 });

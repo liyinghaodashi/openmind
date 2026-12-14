@@ -39,14 +39,12 @@ export function renameSwimlaneNode(source,id,value,parse){
   return source+(source.endsWith('\n')?'':'\n')+annotation+'\n';
 }
 
-export function editSwimlaneLabel(hit,item,save,preview){
+export function editSwimlaneLabel(hit,item,save){
   const field=document.createElementNS(hit.namespaceURI,'foreignObject');
-  function positionField(){
-    const box=hit.getBBox();
-    field.setAttribute('transform',hit.getAttribute('transform')||'');
-    for(const key of ['x','y','width','height'])field.setAttribute(key,box[key]);
-  }
-  positionField();
+  const box=hit.getBBox();
+  field.setAttribute('transform',hit.getAttribute('transform')||'');
+  for(const key of ['x','y','width','height'])field.setAttribute(key,box[key]);
+  let resize;
   const multiline=item.kind==='node';
   const input=document.createElement(multiline?'textarea':'input');
   input.className='markdown-node-label-input';
@@ -56,21 +54,33 @@ export function editSwimlaneLabel(hit,item,save,preview){
   if(multiline){
     const wrap=document.createElement('div');
     wrap.className='markdown-node-label-wrap';
+    wrap.style.minHeight=box.height+'px';
+    input.rows=1;
+    const measure=document.createElement('span');
+    measure.setAttribute('aria-hidden','true');
+    function mirrorText(){measure.textContent=input.value+'\u200b'}
+    mirrorText();
+    input.addEventListener('input',mirrorText);
+    resize=new ResizeObserver(([entry])=>{
+      const height=entry.borderBoxSize[0].blockSize;
+      field.setAttribute('height',height);
+      field.setAttribute('y',box.y+(box.height-height)/2);
+    });
+    resize.observe(wrap);
     wrap.addEventListener('pointerdown',event=>{
       if(event.target===wrap){event.preventDefault();input.focus()}
     });
-    wrap.append(input);
+    wrap.append(measure,input);
     field.append(wrap);
   }else field.append(input);
   hit.after(field);
-  let finished=false,previewTimer,previewed=false;
+  let finished=false;
   function finish(commit){
     if(finished)return;
     finished=true;
     const value=multiline?input.value:input.value.trim();
-    clearTimeout(previewTimer);
+    resize?.disconnect();
     field.remove();
-    if(previewed)preview();
     if(commit&&value.trim()&&value!==item.label)save(value);
   }
   for(const type of ['pointerdown','click'])field.addEventListener(type,event=>event.stopPropagation());
@@ -84,35 +94,6 @@ export function editSwimlaneLabel(hit,item,save,preview){
     }
   });
   input.addEventListener('blur',()=>finish(true));
-  if(multiline){
-    function fitText(){
-      input.style.height='0px';
-      input.style.height=input.scrollHeight+'px';
-    }
-    let composing=false;
-    function schedulePreview(){
-      clearTimeout(previewTimer);
-      previewTimer=setTimeout(()=>{
-        preview(input.value);
-        previewed=true;
-        positionField();
-        fitText();
-      },300);
-    }
-    input.addEventListener('compositionstart',()=>{
-      composing=true;
-      clearTimeout(previewTimer);
-    });
-    input.addEventListener('compositionend',()=>{
-      composing=false;
-      if(!finished)schedulePreview();
-    });
-    input.addEventListener('input',event=>{
-      fitText();
-      if(!finished&&!composing&&!event.isComposing)schedulePreview();
-    });
-    fitText();
-  }
   input.focus();
   input.select();
   return ()=>finish(false);

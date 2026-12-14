@@ -9,16 +9,6 @@ export class MarkdownEditor {
     this.loaded=false;this.composing=false;this.readOnly=true;this.source='';this.normalized='';
     this.imageGeneration=0;this.pastePlainText=true;
     if(images)bindImageImport(this,images);
-    container.addEventListener('compositionstart',()=>{this.headingContinuation=null;this.ensureEmptyHeadingLines();this.composing=true;this.onComposition(true)},true);
-    container.addEventListener('compositionend',()=>{this.composing=false;this.onComposition(false);this.flush()});
-    container.addEventListener('beforeinput',event=>{
-      if(this.readOnly||!this.onBeforeInput(this.source,event)){event.preventDefault();return}
-      if(!this.editable?.contains(event.target))return;
-      this.prepareBlankLineInput();
-      this.handleListCodeContinuation(event);
-      this.handleHeadingContinuation(event);
-    },true);
-    container.addEventListener('input',event=>{if(event.inputType==='insertParagraph'&&this.headingContinuation)this.headingContinuation.source=this.editor.getValue();if(!event.isComposing)this.flush()});
     container.addEventListener('click',event=>{
       if(event.target.tagName!=='IMG'||!this.editable?.contains(event.target))return;
       const node=event.target.closest('.vditor-ir__node[data-type="img"]');
@@ -67,9 +57,20 @@ export class MarkdownEditor {
         preview:{maxWidth:800,hljs:{enable:false,langs:[]},markdown:{codeBlockPreview:false,mathBlockPreview:false,autoSpace:false,fixTermTypo:false,listStyle:true,sanitize:true},render:{media:{enable:false}}},
         link:{isOpen:false},image:{isPreview:false},
         input:()=>this.flush(),
-        after:()=>{this.editor.vditor.lute.SetInlineMath(false);this.editable=container.querySelector('.vditor-ir [contenteditable]');this.editable.setAttribute('aria-label','Markdown 正文编辑器');this.editable.setAttribute('role','textbox');this.editable.setAttribute('aria-multiline','true');this.editable.setAttribute('aria-readonly','true');this.setHighlightsVisible=bindCodeHighlights(this.editable);this.preserveInitialSelection();this.editor.disabled();resolve()}
+        after:()=>{this.editor.vditor.lute.SetInlineMath(false);this.editable=container.querySelector('.vditor-ir [contenteditable]');this.editable.setAttribute('aria-label','Markdown 正文编辑器');this.editable.setAttribute('role','textbox');this.editable.setAttribute('aria-multiline','true');this.editable.setAttribute('aria-readonly','true');this.setHighlightsVisible=bindCodeHighlights(this.editable);this.bindTextInput();this.preserveInitialSelection();this.editor.disabled();resolve()}
       });
     });
+  }
+  bindTextInput() {
+    this.editable.addEventListener('compositionstart',()=>{this.headingContinuation=null;this.ensureEmptyHeadingLines();this.composing=true;this.onComposition(true)},true);
+    this.editable.addEventListener('compositionend',()=>{this.composing=false;this.onComposition(false);this.flush()});
+    this.editable.addEventListener('beforeinput',event=>{
+      if(this.readOnly||!this.onBeforeInput(this.source,event)){event.preventDefault();return}
+      this.prepareBlankLineInput();
+      this.handleListCodeContinuation(event);
+      this.handleHeadingContinuation(event);
+    },true);
+    this.editable.addEventListener('input',event=>{if(event.inputType==='insertParagraph'&&this.headingContinuation)this.headingContinuation.source=this.editor.getValue();if(!event.isComposing)this.flush()});
   }
   preserveInitialSelection() {
     const undo=this.editor.vditor.undo,record=undo.recordFirstPosition;
