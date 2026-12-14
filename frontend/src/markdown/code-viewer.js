@@ -360,7 +360,7 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng){
       if(!event.repeat)undoEdit();
       return;
     }
-    if(event.metaKey||event.key!=='Tab'||event.target.closest('select')||!type.element.querySelector('[role=listbox]').hidden)return;
+    if(event.metaKey||event.key!=='Tab'||event.target.closest('select,.markdown-flow-position')||!type.element.querySelector('[role=listbox]').hidden)return;
     event.preventDefault();
     if(!event.repeat)lanes.addNode(true);
   });

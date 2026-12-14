@@ -57,9 +57,7 @@ try{
   checkPanel();
   const inspectONH=()=>viewer.querySelector('[data-kind="node"][data-id="O"]').dispatchEvent(new MouseEvent('click',{bubbles:true}));
   const changePosition=id=>{
-    const select=viewer.querySelector('.markdown-flow-position select');
-    select.value=id;
-    select.dispatchEvent(new Event('change',{bubbles:true}));
+    viewer.querySelector('.markdown-flow-position button[value="'+id+'"]').click();
   };
   inspectONH();inspectONH();
   const liveEditor=viewer.querySelector('.markdown-node-label-input');

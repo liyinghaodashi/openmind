@@ -52,20 +52,66 @@ export function flowchartPositions(source, model) {
 export function positionControl(diagram, item, onEdit, readOnly) {
   const {positions} = diagram;
   if (!positions?.roots.has(item.id)) return;
-  const label = document.createElement('label');
-  label.className = 'markdown-flow-position';
-  label.append('节点位置');
-  const select = document.createElement('select');
-  select.append(new Option('自动布局', ''));
+  const group = document.createElement('section');
+  group.className = 'markdown-flow-position';
+  const title = document.createElement('h2');
+  title.textContent = '节点位置';
+  const choices = document.createElement('div');
+  choices.setAttribute('role', 'group');
+  choices.setAttribute('aria-label', '节点位置');
+  group.append(title, choices);
   const horizontal = ['LR', 'RL'].includes(diagram.direction);
+  const current = positions.after.get(item.id) || '';
+  function addChoice(id, label) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.value = id;
+    button.textContent = label;
+    button.disabled = readOnly;
+    button.setAttribute('aria-pressed', String(current === id));
+    button.addEventListener('click', () => {
+      if (current !== id) onEdit(source => setPosition(source, item.id, id));
+    });
+    choices.append(button);
+  }
+  addChoice('', '自动布局');
   for (const anchor of diagram.nodes) {
     if (positions.canPlace(item.id, anchor.id)) {
-      select.append(new Option('排在 ' + anchor.label + (horizontal ? ' 下方' : ' 右侧'), anchor.id));
+      addChoice(anchor.id, '排在 ' + anchor.label + (horizontal ? ' 下方' : ' 右侧'));
     }
   }
-  select.value = positions.after.get(item.id) || '';
-  select.disabled = readOnly;
-  select.addEventListener('change', () => onEdit(source => setPosition(source, item.id, select.value)));
-  label.append(select);
-  return label;
+  choices.addEventListener('keydown', event => {
+    const step = {ArrowLeft:-1, ArrowRight:1, ArrowUp:-1, ArrowDown:1}[event.key];
+    if (!step) return;
+    event.preventDefault();
+    const buttons = [...choices.children];
+    buttons[(buttons.indexOf(event.target) + step + buttons.length) % buttons.length].focus();
+  });
+  return group;
+}
+
+export function positionDropSlots(overlay, diagram, id) {
+  const group = document.createElementNS(overlay.namespaceURI, 'g');
+  group.classList.add('markdown-position-slots');
+  const horizontal = ['LR', 'RL'].includes(diagram.direction);
+  const inverse = overlay.getScreenCTM().inverse();
+  for (const hit of overlay.querySelectorAll('[data-kind="node"]')) {
+    if (!diagram.positions.canPlace(id, hit.dataset.id)) continue;
+    const box = hit.getBoundingClientRect();
+    const offset = 7;
+    const start = new DOMPoint(horizontal ? box.left : box.right + offset,
+      horizontal ? box.bottom + offset : box.top).matrixTransform(inverse);
+    const end = new DOMPoint(horizontal ? box.right : box.right + offset,
+      horizontal ? box.bottom + offset : box.bottom).matrixTransform(inverse);
+    const line = document.createElementNS(overlay.namespaceURI, 'line');
+    for (const [key, value] of Object.entries({x1:start.x,y1:start.y,x2:end.x,y2:end.y})) {
+      line.setAttribute(key, value);
+    }
+    group.append(line);
+    const target = line.cloneNode();
+    target.dataset.anchor = hit.dataset.id;
+    group.append(target);
+  }
+  overlay.prepend(group);
+  return group;
 }

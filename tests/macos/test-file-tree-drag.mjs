@@ -7,7 +7,7 @@ import {fileURLToPath} from 'node:url';
 
 const root=fileURLToPath(new URL('../../frontend/',import.meta.url));
 const probeDirectory=await mkdtemp(path.join(tmpdir(),'openmind-file-drag-'));
-const tests=await readFile(new URL('./cases/file-tree-drag.webkit.js',import.meta.url),'utf8');
+const tests=await readFile(new URL('./cases/'+(process.argv[2]||'file-tree-drag')+'.webkit.js',import.meta.url),'utf8');
 const fixture=await readFile(new URL('./cases/file-tree-drag.fixture.js',import.meta.url),'utf8');
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8'};
 const server=http.createServer(async(req,res)=>{
