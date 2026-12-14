@@ -218,7 +218,9 @@ export function createSwimlaneControls(panel,onInsert){
       const connect=drag.ghost&&end;
       cancelDrag();
       if(anchor){
-        if(diagram.positions.after.get(item.id)!==anchor)onInsert(source=>setPosition(source,item.id,anchor));
+        const side=hovered.dataset.side;
+        const current=diagram.positions.placements.get(item.id);
+        if(current?.anchor!==anchor||current.side!==side)onInsert(source=>setPosition(source,item.id,anchor,side));
       }else if(connect){
         onInsert((source,parse)=>{
           const diagram=parse(source);

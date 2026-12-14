@@ -58,7 +58,7 @@ try{
   const inspectONH=()=>viewer.querySelector('[data-kind="node"][data-id="O"]').dispatchEvent(new MouseEvent('click',{bubbles:true}));
   const changePosition=id=>{
     viewer.querySelector('.markdown-flow-position [aria-haspopup]').click();
-    viewer.querySelector('.markdown-flow-position [role=option][value="'+id+'"]').click();
+    viewer.querySelector('.markdown-flow-position [role=option][value="'+(id?'after:'+id:'')+'"]').click();
   };
   inspectONH();inspectONH();
   const liveEditor=viewer.querySelector('.markdown-node-label-input');
