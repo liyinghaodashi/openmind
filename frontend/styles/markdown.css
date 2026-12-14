@@ -221,8 +221,8 @@
 
 .markdown-lane-actions>button:not(.markdown-delete-item)::before{content:"+";font:18px/1 system-ui}
 .markdown-lane-actions button:hover:enabled{background:var(--color-diagram-action-hover)}
-.markdown-flow-direction{width:32px;height:32px;border-radius:8px;padding:0;justify-content:center;background:var(--markdown-block-background);color:var(--markdown-text)}
-.markdown-flow-direction:hover:enabled{color:var(--color-surface)}
+.markdown-flow-direction,.markdown-source-button{width:32px;height:32px;border-radius:8px;padding:0;justify-content:center;background:var(--markdown-block-background);color:var(--markdown-text)}
+.markdown-flow-direction:hover:enabled,.markdown-source-button:hover:enabled{color:var(--color-surface)}
 .markdown-flow-direction[value="LR"] svg{transform:rotate(90deg)}
 .markdown-lane-actions .markdown-delete-item{background:var(--color-gray-239);color:var(--color-danger)}
 .markdown-lane-actions .markdown-delete-item:hover:enabled{background:var(--color-gray-222)}

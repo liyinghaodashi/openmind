@@ -23,6 +23,8 @@ try{
   };
   assert(toggle&&toggle.getAttribute('aria-label')==='显示原文'&&toggle.getAttribute('aria-pressed')==='false','工作台应提供显示原文按钮');
   assert(toggle.nextElementSibling===viewer.querySelector('.markdown-flow-direction'),'原文按钮应位于方向按钮左侧');
+  const directionBox=viewer.querySelector('.markdown-flow-direction').getBoundingClientRect(),toggleBox=toggle.getBoundingClientRect();
+  assert(toggleBox.width===directionBox.width&&toggleBox.height===directionBox.height,'原文按钮应与方向按钮等大');
   toggle.click();await settle();
   assert(!sourceView.hidden&&document.activeElement===field()&&field().value==='flowchart TD\nA[起点] --> B[终点]\n','原文模式应显示当前 Mermaid 代码');
   assert(viewport.hidden&&panel.hidden&&viewer.querySelector('.markdown-mermaid-divider').hidden,'原文模式应占满整个画布');
