@@ -3,7 +3,7 @@ try {
   const file = window.__fileDragFixture.documents.get(path);
   const settle = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   const check = (ok, message) => { if (!ok) throw new Error(message); };
-  file.source = '~~~mermaid\ngraph LR\nA --> C\nB --> C\n~~~\n';
+  file.source = '~~~mermaid\ngraph LR\nA["刷新采集队列"]\nB["增量采集队列"] --> C["节点 3"]\nD["节点 6<br/>多行"]\n~~~\n';
   await openDocument(path);
   const block = () => markdown.editable.querySelector('[data-type="code-block-close-marker"]')?.shadowRoot?.querySelector('button');
   for (let i = 0; i < 60 && !block(); i++) await settle();
@@ -16,6 +16,20 @@ try {
       viewer.querySelector('.markdown-flow-direction').click();
       await settle();
     }
+    function checkSpacing() {
+      const boxes = ['A','B','D'].map(id => {
+        const hit = node(id);
+        const box = hit.getBBox(), transform = hit.transform.baseVal.consolidate().matrix;
+        return new DOMRect(box.x + transform.e, box.y + transform.f, box.width, box.height);
+      });
+      const start = horizontal ? 'top' : 'left', end = horizontal ? 'bottom' : 'right';
+      boxes.sort((a,b) => a[start] - b[start]);
+      for (let i = 1; i < boxes.length; i++) {
+        const gap = boxes[i][start] - boxes[i-1][end];
+        check(Math.abs(gap - (horizontal ? 30 : 36)) < 0.1, '同层节点边缘间距异常：' + gap);
+      }
+    }
+    checkSpacing();
     const original = markdown.currentSource();
     const hit = node('B');
     hit.setPointerCapture = () => {};
@@ -39,9 +53,10 @@ try {
     await settle();
     await state.queue.drain();
     check(file.source.includes('%% openmind-after B A'), '下拉菜单应保存节点排序');
+    checkSpacing();
     const trigger = viewer.querySelector('.markdown-flow-position [aria-haspopup=listbox]');
     const menu = viewer.querySelector('.markdown-flow-position [role=listbox]');
-    check(menu.hidden && trigger.textContent.includes('A'), '收起时应显示当前排序');
+    check(menu.hidden && trigger.textContent.includes('刷新采集队列'), '收起时应显示当前排序');
     trigger.click();
     check(!menu.hidden && document.activeElement.value === 'after:A', '展开应聚焦当前选项');
     document.activeElement.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape', bubbles:true}));
@@ -53,6 +68,7 @@ try {
     await settle();
     await state.queue.drain();
     check(file.source.includes('%% openmind-before B A') && !file.source.includes('openmind-after'), '切换应替换旧排序');
+    checkSpacing();
     const moved = node('B').getBoundingClientRect(), reference = node('A').getBoundingClientRect();
     check(horizontal ? moved.bottom < reference.top : moved.right < reference.left, '实际布局应位于参照节点上方或左侧');
     viewer.querySelector('.markdown-flow-position [aria-haspopup]').click();
