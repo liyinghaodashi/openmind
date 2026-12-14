@@ -63,12 +63,12 @@ export function editSwimlaneLabel(hit,item,save,preview){
     field.append(wrap);
   }else field.append(input);
   hit.after(field);
-  let finished=false,frame=0,previewed=false;
+  let finished=false,previewTimer,previewed=false;
   function finish(commit){
     if(finished)return;
     finished=true;
     const value=multiline?input.value:input.value.trim();
-    cancelAnimationFrame(frame);
+    clearTimeout(previewTimer);
     field.remove();
     if(previewed)preview();
     if(commit&&value.trim()&&value!==item.label)save(value);
@@ -89,15 +89,27 @@ export function editSwimlaneLabel(hit,item,save,preview){
       input.style.height='0px';
       input.style.height=input.scrollHeight+'px';
     }
-    input.addEventListener('input',()=>{
-      if(frame)return;
-      frame=requestAnimationFrame(()=>{
-        frame=0;
+    let composing=false;
+    function schedulePreview(){
+      clearTimeout(previewTimer);
+      previewTimer=setTimeout(()=>{
         preview(input.value);
         previewed=true;
         positionField();
         fitText();
-      });
+      },300);
+    }
+    input.addEventListener('compositionstart',()=>{
+      composing=true;
+      clearTimeout(previewTimer);
+    });
+    input.addEventListener('compositionend',()=>{
+      composing=false;
+      if(!finished)schedulePreview();
+    });
+    input.addEventListener('input',event=>{
+      fitText();
+      if(!finished&&!composing&&!event.isComposing)schedulePreview();
     });
     fitText();
   }
