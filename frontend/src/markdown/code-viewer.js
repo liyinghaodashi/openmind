@@ -62,6 +62,14 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng){
   const error=document.createElement('p');
   error.className='markdown-mermaid-error';
   error.setAttribute('role','status');
+  const sourcePane=document.createElement('div');
+  sourcePane.className='markdown-mermaid-source';
+  sourcePane.hidden=true;
+  const sourceInput=document.createElement('textarea');
+  sourceInput.className='markdown-mermaid-source-input';
+  sourceInput.setAttribute('aria-label','Mermaid 原文');
+  sourceInput.spellcheck=false;
+  sourcePane.append(sourceInput);
   const type=createMermaidTypePicker(changeType);
   const dialog=document.getElementById('mermaid-type-dialog');
   const viewport=document.createElement('div');
@@ -78,6 +86,9 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng){
   const zoomIn=iconButton('放大','M3 8h10M8 3v10');
   const resetButton=iconButton('复位','M3 2v4h4M3 6a5.5 5.5 0 1 1-.2 4');
   const exportButton=iconButton('导出为 PNG','M8 10V2m-3 3 3-3 3 3M2 9v4h12V9');
+  const sourceButton=iconButton('显示原文','M5.6 4.4 2 8l3.6 3.6M10.4 4.4 14 8l-3.6 3.6M9.6 3.2 6.4 12.8');
+  sourceButton.classList.add('markdown-source-button');
+  sourceButton.setAttribute('aria-pressed','false');
   exportButton.title='导出为 PNG';
   exportButton.addEventListener('click',async()=>{
     const url=previews.get(active)?.url;
@@ -95,7 +106,7 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng){
   }
   const toolbar=document.createElement('div');
   toolbar.className='markdown-mermaid-toolbar';
-  canvas.append(viewport,error);
+  canvas.append(viewport,error,sourcePane);
   const resetView=bindDiagramPan(viewer,viewport,layer,zoomOut,zoomIn,resetButton);
   const panel=document.createElement('div');
   panel.className='markdown-mermaid-panel';
@@ -119,7 +130,7 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng){
   const viewControls=document.createElement('div');
   viewControls.className='markdown-diagram-view-controls';
   viewControls.addEventListener('keydown',navigateViewControls);
-  viewControls.append(lanes.direction,zoomControls);
+  viewControls.append(sourceButton,lanes.direction,zoomControls);
   toolbar.append(type.element,lanes.actions,viewControls,exportButton,close);
   panes.append(toolbar,canvas,divider,panel);
   const stopResize=bindSplitDivider(divider,canvas);
@@ -150,11 +161,12 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng){
     if(body.textContent!==last.after){undoHistory.delete(block);return}
     replaceSource(body,last.before);
     if(body.textContent!==last.before)return;
+    if(sourceOpen)sourceInput.value=last.before.replaceAll('\u200b','');
     history.pop();
     updatePreview(block);
   }
   const previews=new Map();
-  let active,frame,renderer,loading;
+  let active,frame,renderer,loading,sourceOpen=false,sourceTimer=0;
   function clearPreview(block){
     const preview=previews.get(block);
     if(preview?.url)URL.revokeObjectURL(preview.url);
@@ -231,21 +243,67 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng){
       image.setAttribute('height','100%');
     }
   }
+  function blockSource(block=active){
+    return block?.querySelector('pre code')?.textContent.replaceAll('\u200b','')||'';
+  }
+  function syncView(preview){
+    const ready=!!preview?.url;
+    panes.toggleAttribute('data-source',sourceOpen);
+    sourcePane.hidden=!sourceOpen;
+    viewport.hidden=sourceOpen||!ready;
+    error.hidden=sourceOpen||ready;
+    viewControls.hidden=false;
+    zoomControls.hidden=exportButton.hidden=sourceOpen||!ready;
+    type.element.hidden=lanes.actions.hidden=sourceOpen;
+    lanes.direction.hidden=sourceOpen||!preview?.geometry?.type;
+    panel.hidden=divider.hidden=sourceOpen;
+    sourceButton.setAttribute('aria-pressed',String(sourceOpen));
+    sourceButton.setAttribute('aria-label',sourceOpen?'显示图表':'显示原文');
+  }
   function showDiagram(preview){
     lanes.show(preview.geometry);
     sizeDiagram(preview);
-    lanes.direction.hidden=!preview.geometry?.type;
     type.setValue(currentType(preview.source));
     type.trigger.disabled=editable.getAttribute('aria-readonly')==='true';
     lanes.setReadOnly(type.trigger.disabled);
+    sourceInput.readOnly=type.trigger.disabled;
     if(!preview.url)image.removeAttribute('href');
     else if(image.getAttribute('href')!==preview.url)image.setAttribute('href',preview.url);
-    viewControls.hidden=zoomControls.hidden=exportButton.hidden=viewport.hidden=!preview.url;
-    error.hidden=!!preview.url;
     error.textContent=preview.error?'Mermaid 语法错误：'+preview.error:'';
+    if(sourceOpen&&!sourceTimer&&sourceInput.value!==blockSource())sourceInput.value=blockSource();
+    syncView(preview);
   }
+  function flushSourceEdit(){
+    if(!sourceTimer)return;
+    clearTimeout(sourceTimer);sourceTimer=0;
+    const body=active?.querySelector('pre code');
+    if(!sourceOpen||!body||sourceInput.value===blockSource(active))return;
+    applyEdit(body,sourceInput.value);
+  }
+  function showSource(next){
+    if(!active||sourceOpen===next)return;
+    if(next){
+      sourceOpen=true;
+      sourceInput.value=blockSource(active);
+      syncView(previews.get(active));
+      sourceInput.focus({preventScroll:true});
+      sourceInput.setSelectionRange(0,0);
+    }else{
+      flushSourceEdit();
+      sourceOpen=false;
+      syncView(previews.get(active));
+      sourceButton.focus({preventScroll:true});
+    }
+  }
+  sourceButton.addEventListener('click',()=>showSource(!sourceOpen));
+  sourceInput.addEventListener('input',()=>{
+    clearTimeout(sourceTimer);
+    sourceTimer=setTimeout(flushSourceEdit,300);
+  });
   function dismiss(restoreFocus=false){
     if(!active)return;
+    flushSourceEdit();
+    clearTimeout(sourceTimer);sourceTimer=0;
     const button=expandButton(active);
     if(dialog.open)dialog.close('cancel');
     type.close();
@@ -254,6 +312,9 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng){
     resetView();
     lanes.show();
     image.removeAttribute('href');
+    sourceOpen=false;
+    sourcePane.hidden=true;
+    panes.removeAttribute('data-source');
     active=null;
     viewer.hidden=true;
     editable.inert=false;
@@ -360,13 +421,13 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng){
       if(!event.repeat)undoEdit();
       return;
     }
-    if(event.metaKey||event.key!=='Tab'||event.target.closest('select,.markdown-flow-position')||!type.element.querySelector('[role=listbox]').hidden)return;
+    if(event.metaKey||sourceOpen||event.key!=='Tab'||event.target.closest('select,.markdown-flow-position')||!type.element.querySelector('[role=listbox]').hidden)return;
     event.preventDefault();
     if(!event.repeat)lanes.addNode(true);
   });
   viewer.addEventListener('keydown',event=>{
     if(event.key==='Delete'||event.key==='Backspace'){
-      if(event.defaultPrevented||event.repeat||event.isComposing||event.keyCode===229||
+      if(sourceOpen||event.defaultPrevented||event.repeat||event.isComposing||event.keyCode===229||
         event.metaKey||event.ctrlKey||event.altKey||event.shiftKey||!type.element.querySelector('[role=listbox]').hidden||
         event.target.closest('input,textarea,select,[contenteditable]'))return;
       if(lanes.deleteSelectedNode()){event.preventDefault();event.stopPropagation()}

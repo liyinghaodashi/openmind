@@ -152,7 +152,7 @@
 .markdown-code-viewer{container-type:inline-size;overflow:hidden}
 .markdown-mermaid-toolbar{grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:36px;color:var(--color-node-text)}
 .markdown-mermaid-toolbar>.markdown-code-button{width:32px;height:32px;border-radius:8px;margin-left:auto}
-.markdown-mermaid-toolbar:has(.markdown-diagram-zoom:not([hidden]))>.markdown-code-button{margin-left:0}
+.markdown-mermaid-toolbar:has(.markdown-diagram-view-controls:not([hidden]))>.markdown-code-button{margin-left:0}
 .markdown-mermaid-panes:has(>.markdown-mermaid-panel:empty){grid-template-columns:minmax(0,1fr)}
 .markdown-mermaid-panel:empty,.markdown-mermaid-panes:has(>.markdown-mermaid-panel:empty)>.markdown-mermaid-divider{display:none}
 .markdown-mermaid-type{position:relative;z-index:1;max-width:calc(100% - 56px);color:var(--color-diagram-picker)}
@@ -274,3 +274,8 @@ textarea.markdown-node-label-input{display:block;min-width:0;min-height:0;paddin
 .markdown-flow-position [role=listbox]{position:relative;top:0;width:100%;box-sizing:border-box;margin-top:5px;max-height:180px;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;scrollbar-width:thin;padding-inline-end:18px;scrollbar-color:var(--color-gray-119) transparent}
 .markdown-flow-position [role=option][aria-selected=true]::after{flex:none}
 .markdown-flow-position [role=option] span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+
+.markdown-mermaid-source{position:absolute;inset:0}
+.markdown-mermaid-source-input{display:block;box-sizing:border-box;width:100%;height:100%;padding:16px;border:0;border-radius:12px;resize:none;background:var(--markdown-block-background);color:var(--markdown-text);font:13px/1.65 ui-monospace,SFMono-Regular,"SF Mono",Menlo,"PingFang SC",monospace;tab-size:2;white-space:pre;overflow:auto;outline:none;-webkit-user-select:text;user-select:text;box-shadow:inset 0 1px 1px var(--color-glass-highlight),inset 0 0 0 1px var(--color-diagram-inset)}
+.markdown-source-button[aria-pressed=true]{background:var(--color-gray-37);color:var(--color-surface)}
+.markdown-code-viewer .markdown-mermaid-panes[data-source]{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
