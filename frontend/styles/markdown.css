@@ -269,9 +269,10 @@ textarea.markdown-node-label-input{display:block;min-width:0;min-height:0;paddin
 .markdown-swimlane-headers [data-kind=node].connection-target{fill:var(--color-diagram-target);stroke:var(--color-gray-71);stroke-width:2;vector-effect:non-scaling-stroke}
 .markdown-flow-position{display:grid;gap:6px;margin:16px 10px;font:600 14px system-ui;color:var(--markdown-text)}
 .markdown-flow-position h2{margin:0}
-.markdown-flow-position [role=group]{display:flex;flex-wrap:wrap;gap:5px;max-height:160px;overflow:auto;padding:3px}
-.markdown-flow-position button{max-width:100%;border:0;border-radius:7px;background:var(--color-gray-239);color:inherit;padding:6px 10px;font:400 13px system-ui;overflow-wrap:anywhere}
-.markdown-flow-position button[aria-pressed=true]{background:var(--color-ink);color:var(--color-surface)}
+.markdown-flow-position .markdown-mermaid-type{min-width:0;max-width:100%}
+.markdown-flow-position .markdown-mermaid-type>button{width:100%;justify-content:space-between}
+.markdown-flow-position [role=listbox]{position:relative;top:0;width:100%;box-sizing:border-box;margin-top:5px;max-height:180px;overflow:auto}
+.markdown-flow-position [role=option] span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .markdown-position-slots line{vector-effect:non-scaling-stroke;stroke:var(--color-gray-128);stroke-width:2;stroke-linecap:round;pointer-events:none}
 .markdown-position-slots line[data-anchor]{stroke:transparent;stroke-width:12;pointer-events:stroke}
 .markdown-position-slots line:has(+ .connection-target){stroke:var(--color-ink);stroke-width:3}

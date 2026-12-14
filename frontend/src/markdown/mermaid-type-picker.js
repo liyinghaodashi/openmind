@@ -7,7 +7,16 @@ function icon(path){
   return '<svg aria-hidden="true" viewBox="0 0 20 20"><path d="'+path+'"/></svg>';
 }
 
+let openPicker;
+document.addEventListener('pointerdown',event=>{
+  if(openPicker&&!openPicker.element.contains(event.target))openPicker.close();
+});
+
 export function createMermaidTypePicker(onChoose){
+  return createDiagramPicker('图类型','mermaid-type-options',kinds,onChoose);
+}
+
+export function createDiagramPicker(name,menuId,items,onChoose){
   const element=document.createElement('div');
   element.className='markdown-mermaid-type';
   const trigger=document.createElement('button');
@@ -15,19 +24,22 @@ export function createMermaidTypePicker(onChoose){
   trigger.setAttribute('aria-haspopup','listbox');
   trigger.setAttribute('aria-expanded','false');
   const menu=document.createElement('div');
-  menu.id='mermaid-type-options';
+  menu.id=menuId;
   menu.setAttribute('role','listbox');
-  menu.setAttribute('aria-label','图类型');
+  menu.setAttribute('aria-label',name);
   menu.hidden=true;
   trigger.setAttribute('aria-controls',menu.id);
   element.append(trigger,menu);
-  const options=kinds.map(kind=>{
+  const options=items.map(kind=>{
     const option=document.createElement('button');
     option.type='button';
     option.tabIndex=-1;
     option.value=kind.value;
     option.setAttribute('role','option');
-    option.innerHTML=icon(kind.path)+'<span>'+kind.label+'</span>';
+    if(kind.path)option.innerHTML=icon(kind.path);
+    const caption=document.createElement('span');
+    caption.textContent=kind.label;
+    option.append(caption);
     option.addEventListener('click',()=>{
       close(true);
       if(!trigger.disabled)onChoose(kind.value);
@@ -36,18 +48,22 @@ export function createMermaidTypePicker(onChoose){
     return option;
   });
   function setValue(value){
-    const kind=kinds.find(kind=>kind.value===value);
-    const label=kind?.label||'图类型';
-    trigger.innerHTML=(kind?icon(kind.path):'')+'<span>'+label+'</span>'+icon('m6 8 4 4 4-4');
-    trigger.setAttribute('aria-label',kind?'图类型：'+label:label);
+    const kind=items.find(kind=>kind.value===value);
+    const label=kind?.label||name;
+    trigger.innerHTML=(kind?.path?icon(kind.path):'')+'<span></span>'+icon('m6 8 4 4 4-4');
+    trigger.querySelector('span').textContent=label;
+    trigger.setAttribute('aria-label',kind?name+'：'+label:label);
     for(const option of options)option.setAttribute('aria-selected',String(option.value===value));
   }
   function open(){
+    openPicker?.close();
+    openPicker={element,close};
     menu.hidden=false;
     trigger.setAttribute('aria-expanded','true');
     (options.find(option=>option.getAttribute('aria-selected')==='true')||options[0]).focus();
   }
   function close(restoreFocus=false){
+    if(openPicker?.element===element)openPicker=undefined;
     menu.hidden=true;
     trigger.setAttribute('aria-expanded','false');
     if(restoreFocus)trigger.focus();
@@ -67,6 +83,5 @@ export function createMermaidTypePicker(onChoose){
     options[(index+step+options.length)%options.length].focus();
   });
   element.addEventListener('focusout',event=>{if(!element.contains(event.relatedTarget))close()});
-  document.addEventListener('pointerdown',event=>{if(!menu.hidden&&!element.contains(event.target))close()});
   return {element,trigger,setValue,close};
 }

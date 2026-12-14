@@ -1,3 +1,5 @@
+import {createDiagramPicker} from './mermaid-type-picker.js';
+
 const marker = /^\s*%% openmind-after (\S+) (\S+)\s*$/;
 
 function readPair(line) {
@@ -56,37 +58,20 @@ export function positionControl(diagram, item, onEdit, readOnly) {
   group.className = 'markdown-flow-position';
   const title = document.createElement('h2');
   title.textContent = '节点位置';
-  const choices = document.createElement('div');
-  choices.setAttribute('role', 'group');
-  choices.setAttribute('aria-label', '节点位置');
-  group.append(title, choices);
   const horizontal = ['LR', 'RL'].includes(diagram.direction);
   const current = positions.after.get(item.id) || '';
-  function addChoice(id, label) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.value = id;
-    button.textContent = label;
-    button.disabled = readOnly;
-    button.setAttribute('aria-pressed', String(current === id));
-    button.addEventListener('click', () => {
-      if (current !== id) onEdit(source => setPosition(source, item.id, id));
-    });
-    choices.append(button);
-  }
-  addChoice('', '自动布局');
+  const choices = [{value:'', label:'自动布局'}];
   for (const anchor of diagram.nodes) {
     if (positions.canPlace(item.id, anchor.id)) {
-      addChoice(anchor.id, '排在 ' + anchor.label + (horizontal ? ' 下方' : ' 右侧'));
+      choices.push({value:anchor.id, label:'排在 ' + anchor.label + (horizontal ? ' 下方' : ' 右侧')});
     }
   }
-  choices.addEventListener('keydown', event => {
-    const step = {ArrowLeft:-1, ArrowRight:1, ArrowUp:-1, ArrowDown:1}[event.key];
-    if (!step) return;
-    event.preventDefault();
-    const buttons = [...choices.children];
-    buttons[(buttons.indexOf(event.target) + step + buttons.length) % buttons.length].focus();
+  const picker = createDiagramPicker('节点位置', 'mermaid-position-options', choices, id => {
+    if (current !== id) onEdit(source => setPosition(source, item.id, id));
   });
+  picker.setValue(current);
+  picker.trigger.disabled = readOnly;
+  group.append(title, picker.element);
   return group;
 }
 

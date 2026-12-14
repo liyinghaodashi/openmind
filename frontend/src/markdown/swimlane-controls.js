@@ -279,7 +279,7 @@ export function createSwimlaneControls(panel,onInsert){
       overlay.append(hit);
     }
     select(items.find(item=>item.id===selected?.id&&item.kind===selected.kind));
-    if(restorePositionFocus)panel.querySelector('.markdown-flow-position [aria-pressed=true]')?.focus({preventScroll:true});
+    if(restorePositionFocus)panel.querySelector('.markdown-flow-position [aria-haspopup=listbox]')?.focus({preventScroll:true});
   }
   function showStatus(text){
     panelOpen=true;
