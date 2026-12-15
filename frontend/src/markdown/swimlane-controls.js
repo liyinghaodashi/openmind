@@ -139,7 +139,7 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover){
       showStatus('选择节点以查看连线');
     }else panel.replaceChildren();
     if(diagram?.type==='flowchart')flow.show(actions,item,add,diagram.direction);
-    else if(diagram?.type==='block')block.show(actions,item,add,diagram.columns);
+    else if(diagram?.type==='block')block.show(actions,item,add);
     else if(hasDiagram&&item?.kind!=='node')actions.append(item?add:newLane);
     if(item){
       deleteItem.textContent=item.kind==='lane'?'删除泳道':'删除节点';

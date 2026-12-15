@@ -11,7 +11,7 @@ export function createBlockControls(onEdit){
   function edge(action){
     onEdit((source,parse)=>editBlockEdge(source,parse,action),'此连接需要在原文中编辑。');
   }
-  function show(actions,item,add,columns){
+  function show(actions,item,add){
     function picker(name,values,current,change){
       const select=document.createElement('select');
       select.setAttribute('aria-label',name);
@@ -27,9 +27,8 @@ export function createBlockControls(onEdit){
       actions.append(select);
     }
     actions.append(add);
-    const choices=Object.fromEntries(sizes.map(n=>[n,n]));
-    picker('列数',{...choices,auto:'自动'},columns>0?columns:'auto',value=>edit({type:'columns',value:value==='auto'?value:Number(value)}));
     if(!item)return;
+    const choices=Object.fromEntries(sizes.map(n=>[n,n]));
     const id=item.id;
     picker('跨列',choices,item.span||1,value=>edit({type:'span',id,value:Number(value)}));
     picker('形状',{...shapes},item.shape==='na'?'square':item.shape,shape=>edit({type:'shape',id,shape}));

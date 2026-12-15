@@ -77,7 +77,7 @@ export function createMermaidPreview({render, parse, detectType}, source) {
         if(row)row.edgeIds.push(edge.id);
         else start.targets.set(key,{target,id:edge.id,edgeIds:[edge.id],start:edge.start,end:edge.end,label:labels.get(edge.id)||(block?edge.label:'')||''});
       }
-      geometry = {positions,type:block?'block':swimlane?'swimlane':'flowchart', columns:block?model.root.columns:undefined, direction:model.direction, viewBox:root.getAttribute('viewBox'), headers, nodes};
+      geometry = {positions,type:block?'block':swimlane?'swimlane':'flowchart', direction:model.direction, viewBox:root.getAttribute('viewBox'), headers, nodes};
       if(swimlane){
         const style=root.ownerDocument.createElementNS(root.namespaceURI,'style');
         style.textContent=`
