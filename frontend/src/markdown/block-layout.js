@@ -95,7 +95,15 @@ export function layoutBlock(lines,header,newline,model,parse,action){
   const indent=lines[scope.slots[0]].match(/^\s*/)[0];
   const slots=new Set(scope.slots);
   let removed;
-  if(action.type==='ungroup'){
+  if(action.type==='swap'){
+    const from=scope.items.findIndex(item=>item.node.id===action.id);
+    const to=scope.items.findIndex(item=>item.node.id===action.anchor);
+    if(from<0||to<0||from===to)return null;
+    const items=scope.items.slice();
+    [items[from],items[to]]=[items[to],items[from]];
+    lines[scope.slots[0]]=items.map(item=>indent+(item.node.type==='space'?'space':item.raw)).join(newline);
+    slots.delete(scope.slots[0]);
+  }else if(action.type==='ungroup'){
     if(scope.model===model.root)return null;
     const rest=scope.items.filter(({node})=>node.id!==action.id&&node.type!=='space');
     const moved=scope.items.find(({node})=>node.id===action.id);

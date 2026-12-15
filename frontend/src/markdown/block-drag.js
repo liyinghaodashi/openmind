@@ -15,10 +15,11 @@ export function createBlockDrag(overlay,prepare,suppressClick){
   let drag;
   function cancel(){
     if(!drag)return;
-    const {hit,pointer,box,hint,hover}=drag;
+    const {hit,pointer,box,hint,hover,groups}=drag;
     drag=null;
     box.remove();
     hint.remove();
+    for(const group of groups)group.remove();
     hover?.classList.remove('block-drop-target');
     hit.classList.remove('block-drag-source');
     if(hit.hasPointerCapture(pointer))hit.releasePointerCapture(pointer);
@@ -33,18 +34,31 @@ export function createBlockDrag(overlay,prepare,suppressClick){
     event.stopPropagation();
     cancel();
   }
-  function start(event,hit,item,nodes){
+  function start(event,hit,item,diagram){
     if(drag||event.button!==0||!event.isPrimary)return;
     event.stopPropagation();
     hit.setPointerCapture(event.pointerId);
-    const siblings=new Set(nodes.filter(node=>node!==item&&node.parent===item.parent).map(node=>node.id));
+    const siblings=new Set(diagram.nodes.filter(node=>node!==item&&node.parent===item.parent).map(node=>node.id));
     const targets=[...overlay.children].filter(el=>siblings.has(el.dataset.id));
+    const groups=[];
+    for(const group of diagram.groups){
+      if(group.parent!==item.parent)continue;
+      const outline=document.createElementNS(overlay.namespaceURI,'rect');
+      for(const [key,value] of Object.entries(group.attributes))outline.setAttribute(key,value);
+      outline.dataset.id=group.id;
+      outline.setAttribute('aria-label','分组');
+      outline.setAttribute('pointer-events','none');
+      outline.setAttribute('fill','none');
+      overlay.append(outline);
+      groups.push(outline);
+      targets.push(outline);
+    }
     const box=document.createElement('div'),hint=document.createElement('div');
     box.className='markdown-block-drop';
     box.textContent=item.label;
     hint.className='markdown-block-drag-hint';
     const viewport=overlay.closest('.markdown-diagram-viewport');
-    drag={hit,item,pointer:event.pointerId,x:event.clientX,y:event.clientY,targets,viewport,box,hint};
+    drag={hit,item,pointer:event.pointerId,x:event.clientX,y:event.clientY,targets,viewport,box,hint,groups};
     window.addEventListener('keydown',escape,true);
     window.addEventListener('blur',cancel);
     window.addEventListener('resize',cancel);
@@ -55,14 +69,19 @@ export function createBlockDrag(overlay,prepare,suppressClick){
     if(!bounds||!contains(bounds,x,y))return {};
     const inPreview=commit&&side!=='swap'&&contains(box.getBoundingClientRect(),x,y);
     if(releasing&&inPreview)return {target:hover,side};
-    let near;
+    let near,distance=Infinity;
     for(const [target,rect] of targets){
-      if(!contains(rect,x,y,6))continue;
-      const zone=dropSide((x-rect.left)/rect.width,(y-rect.top)/rect.height);
-      if(contains(rect,x,y))return {target,side:zone};
+      if(contains(rect,x,y))return {target,side:dropSide((x-rect.left)/rect.width,(y-rect.top)/rect.height)};
+      const dx=Math.max(rect.left-x,x-rect.right,0);
+      const dy=Math.max(rect.top-y,y-rect.bottom,0);
+      if(dx>drag.source.width+drag.gap||dy>drag.source.height+drag.gap||Math.min(dx,dy)>6)continue;
+      if(dx+dy>=distance)continue;
+      distance=dx+dy;
+      const zone=dx>dy?(x<rect.left?'left':'right'):(y<rect.top?'above':'below');
       near={target,side:zone};
     }
-    if(inPreview||(commit&&side!=='swap'&&contains(box.getBoundingClientRect(),x,y,drag.gap)))return {target:hover,side};
+    if(inPreview)return {target:hover,side};
+    if(contains(drag.source,x,y))return {};
     return near||{};
   }
   function move(event){

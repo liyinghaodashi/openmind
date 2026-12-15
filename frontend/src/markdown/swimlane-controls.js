@@ -295,7 +295,7 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover,prepareMove){
       if(item.kind==='node'&&diagram.type!=='block')bindTarget(hit,item);
       else hit.addEventListener('pointerdown',event=>{
         suppressClick=false;
-        if(diagram.type==='block'&&selected===item&&!add.disabled&&!overlay.querySelector('foreignObject'))blockDrag.start(event,hit,item,diagram.nodes);
+        if(diagram.type==='block'&&selected===item&&!add.disabled&&!overlay.querySelector('foreignObject'))blockDrag.start(event,hit,item,diagram);
       });
       overlay.append(hit);
     }

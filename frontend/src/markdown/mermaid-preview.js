@@ -81,10 +81,17 @@ export function createMermaidPreview({render, parse, detectType}, source) {
         return {kind:'lane', tag:'rect', id, label:lane.textContent.trim() || id, x:header.getAttribute('x'), y:header.getAttribute('y'),
           width:header.getAttribute('width'), height:header.getAttribute('height')};
       });
-      const parents=new Map();
+      const parents=new Map(),groups=[];
       if(block){
         for(const group of [model.root,...model.byId.values()]){
           if(group.type==='composite')for(const child of group.children)parents.set(child.id,group);
+        }
+        for(const cluster of root.querySelectorAll('.pele-cluster[data-id]')){
+          const id=cluster.getAttribute('data-id'),rect=cluster.querySelector('rect');
+          if(!rect||!parents.has(id))continue;
+          const attributes={rx:9};
+          for(const key of ['x','y','width','height'])attributes[key]=rect.getAttribute(key);
+          groups.push({id,parent:parents.get(id),attributes});
         }
       }
       const nodes = [];
@@ -118,7 +125,7 @@ export function createMermaidPreview({render, parse, detectType}, source) {
           else start.targets.set(key,{target,id:edge.id,edgeIds:[edge.id],start:edge.start,end:edge.end,label:labels.get(edge.id)||''});
         }
       }
-      geometry = {positions,type:block?'block':swimlane?'swimlane':'flowchart', direction:model.direction, viewBox:root.getAttribute('viewBox'), headers, nodes};
+      geometry = {positions,type:block?'block':swimlane?'swimlane':'flowchart', direction:model.direction, viewBox:root.getAttribute('viewBox'), headers, nodes, groups};
       if(swimlane){
         const style=root.ownerDocument.createElementNS(root.namespaceURI,'style');
         style.textContent=`
