@@ -293,3 +293,14 @@ textarea.markdown-node-label-input{display:block;min-width:0;min-height:0;paddin
 .markdown-mermaid-source{position:absolute;inset:0}
 .markdown-mermaid-source-input{display:block;box-sizing:border-box;width:100%;height:100%;padding:16px;border:0;border-radius:12px;resize:none;background:var(--markdown-block-background);color:var(--markdown-text);font:13px/1.65 ui-monospace,SFMono-Regular,"SF Mono",Menlo,"PingFang SC",monospace;tab-size:2;white-space:pre;overflow:auto;outline:none;-webkit-user-select:text;user-select:text;box-shadow:inset 0 1px 1px var(--color-glass-highlight),inset 0 0 0 1px var(--color-diagram-inset)}
 .markdown-code-viewer .markdown-mermaid-panes[data-source]{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+
+.markdown-event-dialog{padding:22px;border:0;max-width:calc(100vw - 32px)}
+.markdown-event-dialog h2{margin:0;font-size:16px}
+.markdown-event-dialog label{margin:16px 0 0;font:500 12px system-ui}
+.markdown-event-dialog :is(input,select,textarea){display:block;width:100%;margin-top:6px;padding:9px;border:0;border-radius:7px;color:var(--color-ink);background:var(--color-gray-240);font:13px system-ui}
+.markdown-event-dialog textarea{font:12px/1.6 Menlo,monospace;resize:vertical}
+.markdown-event-dialog :is(input,textarea):focus{outline:2px solid var(--color-gray-102)}
+.markdown-event-dialog [role=alert]{color:var(--color-danger);white-space:pre-wrap}
+.markdown-event-dialog button{padding:9px 16px;border:0;border-radius:8px;color:var(--color-gray-102);background:var(--color-gray-240)}
+.markdown-event-dialog [name=removeCard]{margin-right:auto;color:var(--color-danger)}
+.markdown-event-dialog button[type=submit],.markdown-event-dialog button:focus-visible{color:var(--color-surface);background:var(--color-ink)}

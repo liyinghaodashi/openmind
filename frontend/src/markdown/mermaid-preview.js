@@ -35,7 +35,21 @@ export function createMermaidPreview({render, parse, detectType}, source) {
     }
     const {svg, height} = render(layoutSource, options);
     let diagram = svg;
-    let geometry;
+    let geometry,cards,cardViewBox;
+    if(svg.includes('class="pele pele-eventmodeling"')){
+      const root=new DOMParser().parseFromString(svg,'image/svg+xml').documentElement;
+      cardViewBox=root.getAttribute('viewBox');
+      const boxes=new Map(parse(source).boxes.map(box=>[box.id,box]));
+      cards=[];
+      for(const node of root.querySelectorAll('.pele-node[data-id]')){
+        const box=boxes.get(node.getAttribute('data-id'));
+        const rect=node.querySelector('rect');
+        if(!box||!rect)continue;
+        const attributes={rx:9};
+        for(const key of ['x','y','width','height'])attributes[key]=rect.getAttribute(key);
+        cards.push({box,attributes});
+      }
+    }
     const swimlane=svg.includes('class="pele pele-swimlane"');
     const block=svg.includes('class="pele pele-block"');
     if (block || swimlane || svg.includes('class="pele pele-flowchart"')) {
@@ -111,7 +125,7 @@ export function createMermaidPreview({render, parse, detectType}, source) {
       const style='<style><![CDATA['+css+']]></style></svg>';
       return URL.createObjectURL(new Blob([blob.slice(0,-'</svg>'.length),style],{type:blob.type}));
     }
-    return {source, url, deletionPreview, height:geometry?Number(geometry.viewBox.split(/\s+/)[3]):height, geometry};
+    return {source, url, cards, cardViewBox, deletionPreview, height:geometry?Number(geometry.viewBox.split(/\s+/)[3]):height, geometry};
   } catch (error) {
     return {source, error:error.message || '请检查 Mermaid 语法'};
   }

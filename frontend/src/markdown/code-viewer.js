@@ -1,3 +1,5 @@
+import {createEventControls} from './event-controls.js';
+import {editEventModel} from './event-model.js';
 import {bindDiagramPan} from './diagram-pan.js';
 import {createSwimlaneControls} from './swimlane-controls.js';
 import {createMermaidTypePicker} from './mermaid-type-picker.js';
@@ -164,12 +166,20 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
   viewport.addEventListener('click',event=>{
     if(!event.target.closest('[data-kind]'))lanes.clearSelection();
   });
-  diagram.append(lanes.overlay);
+  const events=createEventControls(viewer,(preview,change)=>{
+    const body=active?.querySelector('pre code');
+    if(!body||editable.getAttribute('aria-readonly')==='true'||previews.get(active)!==preview||preview.source!==blockSource()){
+      throw Error('图表已变化，请重新打开卡片。');
+    }
+    const next=editEventModel(preview.source,renderer.parse,change);
+    if(next!==preview.source)applyEdit(body,next);
+  });
+  diagram.append(lanes.overlay,events.overlay);
   const viewControls=document.createElement('div');
   viewControls.className='markdown-diagram-view-controls';
   viewControls.addEventListener('keydown',navigateViewControls);
   viewControls.append(lanes.direction,zoomControls);
-  toolbar.append(type.element,lanes.actions,viewControls,exportButton,close);
+  toolbar.append(type.element,lanes.actions,events.actions,viewControls,exportButton,close);
   panes.append(toolbar,canvas,divider,panel);
   const stopResize=bindSplitDivider(divider,canvas);
 
@@ -268,8 +278,8 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
       layer.style.removeProperty('--flow-width');
       layer.style.removeProperty('--flow-height');
     }
-    if(preview.geometry){
-      const {viewBox}=preview.geometry;
+    const viewBox=preview.geometry?.viewBox??preview.cardViewBox;
+    if(viewBox){
       diagram.setAttribute('viewBox',viewBox);
       const [x,y,width,height]=viewBox.split(/\s+/);
       for(const [key,value] of Object.entries({x,y,width,height}))image.setAttribute(key,value);
@@ -292,16 +302,20 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
     error.hidden=sourceOpen||ready;
     viewControls.hidden=sourceOpen||!ready;
     zoomControls.hidden=exportButton.hidden=sourceOpen||!ready;
-    type.element.hidden=lanes.actions.hidden=sourceOpen;
+    type.element.hidden=sourceOpen;
+    lanes.actions.hidden=sourceOpen||!!preview?.cards;
+    events.actions.hidden=sourceOpen||!preview?.cards;
     lanes.direction.hidden=sourceOpen||!preview?.geometry?.type||preview.geometry.type==='block';
     panel.hidden=divider.hidden=sourceOpen;
   }
   function showDiagram(preview){
     lanes.show(preview.geometry);
+    events.show(preview);
     sizeDiagram(preview);
     type.setValue(currentType(preview.source));
     type.trigger.disabled=editable.getAttribute('aria-readonly')==='true';
     lanes.setReadOnly(type.trigger.disabled);
+    events.setReadOnly(type.trigger.disabled);
     sourceInput.readOnly=type.trigger.disabled;
     if(!preview.url)image.removeAttribute('href');
     else if(image.getAttribute('href')!==preview.url)image.setAttribute('href',preview.url);
@@ -347,6 +361,7 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
     cancelPendingImage();
     resetView();
     lanes.show();
+    events.show();
     image.removeAttribute('href');
     sourceOpen=false;
     sourcePane.hidden=true;
@@ -395,6 +410,7 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
     if(active){
       type.trigger.disabled=editable.getAttribute('aria-readonly')==='true';
       lanes.setReadOnly(type.trigger.disabled);
+      events.setReadOnly(type.trigger.disabled);
     }
     for(const block of previews.keys()){
       if(!editable.contains(block))clearPreview(block);
