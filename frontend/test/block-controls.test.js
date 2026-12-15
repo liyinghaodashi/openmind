@@ -4,7 +4,7 @@ import {parse,render} from '../src/vendor/pele/pele.js';
 import {createBlockControls} from '../src/markdown/block-controls.js';
 
 for(const header of ['block','block-beta']){
-  test(header+' 从空图新增、Tab 连线、改文字和删除节点均可重新渲染',()=>{
+  test(header+' 连续新增节点不自动连线，删除后可重新渲染',()=>{
     let source=header+'\n  columns 3\n';
     let writes=0;
     const controls=createBlockControls(change=>{
@@ -14,16 +14,13 @@ for(const header of ['block','block-beta']){
       source=next;
       writes++;
     });
-    controls.addNode();
+    controls.edit({type:'add'});
     const first=parse(source).root.children[0].id;
-    controls.addNode(first);
+    controls.edit({type:'add'});
     assert.equal(writes,2);
     const model=parse(source);
     const second=model.root.children[1].id;
-    assert.deepEqual(model.edges.map(e=>[e.start,e.end]),[[first,second]]);
-    controls.edge({type:'label',id:model.edges[0].id,label:'通过'});
-    assert.equal(parse(source).root.children.length,2);
-    assert.equal(parse(source).edges[0].label,'通过');
+    assert.equal(model.edges.length,0);
     controls.edit({type:'remove',id:first});
     assert.deepEqual(parse(source).root.children.map(n=>n.id),[second]);
     assert.equal(parse(source).edges.length,0);

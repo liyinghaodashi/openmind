@@ -100,7 +100,11 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover){
       hit.setAttribute('aria-pressed',String(hit.dataset.id===item?.id&&hit.dataset.kind===item?.kind));
     }
     actions.replaceChildren();
-    if(inspected){
+    if(diagram?.type==='block'){
+      panel.replaceChildren();
+      if(inspected)panel.append(block.columnControl(diagram.nodes,inspected,add.disabled));
+      else panelOpen=false;
+    }else if(inspected){
       const startId=inspected.id;
       from.textContent=inspected.label;
       const rows=[];
@@ -119,20 +123,18 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover){
           if(!remove.disabled&&event.pointerType!=='touch')onEdgeHover(edge.edgeIds);
         });
         remove.addEventListener('pointerleave',()=>onEdgeHover());
-        const isBlock=diagram.type==='block';
         remove.addEventListener('click',()=>{
-          if(isBlock)return block.edge({type:'remove',id:edge.id});
           onInsert((source,parse)=>removeSwimlaneConnection(source,startId,target.id,parse,diagram.type==='flowchart'?edge.id:undefined),'此连接使用了复合语法，请在 Mermaid 源码中删除。');
         });
         const card=connection.cloneNode(false);
-        card.append(from.cloneNode(true),arrow.cloneNode(true),label,edgeLabelInput(edge,add.disabled,onInsert,isBlock?block.updateLabel:undefined));
+        card.append(from.cloneNode(true),arrow.cloneNode(true),label,edgeLabelInput(edge,add.disabled,onInsert));
         const row=document.createElement('div');
         row.className='markdown-connection-row';
         row.append(card,remove);
         rows.push(row);
       }
       panel.replaceChildren(heading,...rows,connection);
-      const position=diagram.type==='block'?block.columnControl(diagram.nodes,inspected,add.disabled):positionControl(diagram,inspected,onInsert,add.disabled);
+      const position=positionControl(diagram,inspected,onInsert,add.disabled);
       if(position)panel.append(position);
     }else if(panelOpen){
       panel.replaceChildren(heading);
@@ -148,8 +150,8 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover){
   }
   function addNode(fromTab=false){
     if(add.disabled)return;
+    if(diagram?.type==='block')return block.edit({type:'add'});
     const parentId=fromTab&&selected?.kind==='node'?selected.id:undefined;
-    if(diagram?.type==='block')return block.addNode(parentId);
     if(diagram?.type==='flowchart'){
       onInsert((source,parse)=>flow.insert(source,parse,parentId));
     }else if(selected?.kind==='lane'||parentId){
@@ -227,7 +229,6 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover){
       const connect=drag.ghost&&end;
       cancelDrag();
       if(connect){
-        if(diagram.type==='block')return block.edge({type:'add',start,end});
         onInsert((source,parse)=>{
           const diagram=parse(source);
           if(diagram.edges.some(edge=>edge.start===start&&edge.end===end&&edge.stroke!=='invisible'))return source;
@@ -286,7 +287,7 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover){
       hit.addEventListener('keydown',event=>{
         if(event.key==='Enter'||event.key===' '){event.preventDefault();activate()}
       });
-      if(item.kind==='node')bindTarget(hit,item);
+      if(item.kind==='node'&&diagram.type!=='block')bindTarget(hit,item);
       else hit.addEventListener('pointerdown',()=>{suppressClick=false});
       overlay.append(hit);
     }
@@ -295,7 +296,7 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover){
   }
   function showStatus(text){
     panelOpen=true;
-    if(!panel.contains(heading))panel.prepend(heading);
+    if(diagram?.type!=='block'&&!panel.contains(heading))panel.prepend(heading);
     panel.querySelector('[role=status]')?.remove();
     const message=document.createElement('p');
     message.setAttribute('role','status');

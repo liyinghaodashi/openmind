@@ -63,19 +63,21 @@ export function createMermaidPreview({render, parse, detectType}, source) {
         const definition=(block?model.byId:model.nodes).get(id);
         nodes.push({kind:'node', tag:shape.localName, id, shape:definition?.type, span:definition?.widthInColumns, label:label || id, attributes, targets:new Map()});
       }
-      const byId = new Map(nodes.map(node => [node.id, node]));
-      const labels=new Map([...root.querySelectorAll('.pele-edge-label[data-id]')].map(el=>{
-        const lines=[...el.querySelectorAll('text > tspan[y]')];
-        const label=lines.length?lines.map(line=>line.textContent===' '?'':line.textContent).join('\n'):el.textContent.trim();
-        return [el.getAttribute('data-id'),label];
-      }));
-      for (const edge of model.edges) {
-        const start = byId.get(edge.start), target = byId.get(edge.end);
-        if (!start || !target || edge.stroke==='invisible') continue;
-        const key=swimlane?target:edge.id;
-        const row=start.targets.get(key);
-        if(row)row.edgeIds.push(edge.id);
-        else start.targets.set(key,{target,id:edge.id,edgeIds:[edge.id],start:edge.start,end:edge.end,label:labels.get(edge.id)||(block?edge.label:'')||''});
+      if(!block){
+        const byId = new Map(nodes.map(node => [node.id, node]));
+        const labels=new Map([...root.querySelectorAll('.pele-edge-label[data-id]')].map(el=>{
+          const lines=[...el.querySelectorAll('text > tspan[y]')];
+          const label=lines.length?lines.map(line=>line.textContent===' '?'':line.textContent).join('\n'):el.textContent.trim();
+          return [el.getAttribute('data-id'),label];
+        }));
+        for (const edge of model.edges) {
+          const start = byId.get(edge.start), target = byId.get(edge.end);
+          if (!start || !target || edge.stroke==='invisible') continue;
+          const key=swimlane?target:edge.id;
+          const row=start.targets.get(key);
+          if(row)row.edgeIds.push(edge.id);
+          else start.targets.set(key,{target,id:edge.id,edgeIds:[edge.id],start:edge.start,end:edge.end,label:labels.get(edge.id)||''});
+        }
       }
       geometry = {positions,type:block?'block':swimlane?'swimlane':'flowchart', direction:model.direction, viewBox:root.getAttribute('viewBox'), headers, nodes};
       if(swimlane){

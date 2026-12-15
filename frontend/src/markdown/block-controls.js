@@ -1,5 +1,4 @@
 import {editBlock} from './block-source.js';
-import {editBlockEdge} from './block-edge.js';
 
 const sizes=Array.from({length:12},(_,i)=>i+1);
 const shapes={square:'矩形',diamond:'菱形',circle:'圆形'};
@@ -7,9 +6,6 @@ const shapes={square:'矩形',diamond:'菱形',circle:'圆形'};
 export function createBlockControls(onEdit){
   function edit(action){
     onEdit((source,parse)=>editBlock(source,parse,action),'无法安全修改此块，请检查列数或在原文中编辑。');
-  }
-  function edge(action){
-    onEdit((source,parse)=>editBlockEdge(source,parse,action),'此连接需要在原文中编辑。');
   }
   function show(actions,item,add){
     function picker(name,values,current,change){
@@ -55,13 +51,5 @@ export function createBlockControls(onEdit){
     group.append(select);
     return group;
   }
-  function addNode(parentId){
-    onEdit((source,parse)=>{
-      const next=editBlock(source,parse,{type:'add',shape:'square'});
-      if(!parentId||!next)return next;
-      const end=parse(next).root.children.at(-1)?.id;
-      return editBlockEdge(next,parse,{type:'add',start:parentId,end});
-    },'无法新建块，请在原文中检查块图结构。');
-  }
-  return {show,edit,edge,addNode,columnControl,updateLabel:(source,edge,label,parse)=>editBlockEdge(source,parse,{type:'label',id:edge.id,label})};
+  return {show,edit,columnControl};
 }
