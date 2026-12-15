@@ -1,3 +1,4 @@
+import {editBlock} from './block-source.js';
 import {createEventControls} from './event-controls.js';
 import {editEventModel,emptyEventModel} from './event-model.js';
 import {bindDiagramPan} from './diagram-pan.js';
@@ -126,7 +127,16 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
     }
     if(next===source)return;
     applyEdit(body,next);
-  },previewEdgeDeletion);
+  },previewEdgeDeletion,action=>{
+    const preview=previews.get(active);
+    if(!preview||pendingImage||sourceOpen||preview.source!==blockSource())return;
+    const next=editBlock(preview.source,renderer.parse,action);
+    if(!next||next===preview.source)return;
+    return ()=>{
+      const body=active?.querySelector('pre code');
+      if(body&&!sourceOpen&&previews.get(active)===preview&&blockSource()===preview.source&&editable.getAttribute('aria-readonly')!=='true')applyEdit(body,next);
+    };
+  });
   function previewEdgeDeletion(edgeIds){
     const preview=previews.get(active);
     if(hoverUrl){
@@ -308,6 +318,7 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
   function showSource(next){
     if(!active||sourceOpen===next)return;
     if(next){
+      lanes.cancelBlockDrag();
       previewEdgeDeletion();
       sourceOpen=true;
       sourceInput.value=blockSource(active);

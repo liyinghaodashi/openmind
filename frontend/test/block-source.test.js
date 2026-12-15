@@ -119,3 +119,18 @@ test('跨组排序和无效方向不写回，移出成员保留其他组员',()=
   assert.deepEqual(parse(next).byId.get('g').children.map(n=>n.id),['A','C']);
   assert.deepEqual(parse(next).root.children.map(n=>n.id),['g','B','D']);
 });
+
+test('同层交换保留多行标签、形状、跨列、空位、样式及连线',()=>{
+  const src='block-beta\r\ncolumns 4\r\nA["甲\r\n乙"]:2 space B{"判断"}\r\nA --> B\r\nstyle A fill:#fff\r\n';
+  const swap=source=>edit(source,{type:'swap',id:'A',anchor:'B'});
+  const next=swap(src);
+  assert.equal(next,src.replace('A["甲\r\n乙"]:2 space B{"判断"}','B{"判断"} space A["甲\r\n乙"]:2'));
+  assert.equal(swap(next),src);
+});
+
+test('组内交换不改变层级，拒绝跨组、自身与不存在的目标',()=>{
+  const src='block\ncolumns 2\nblock:g\n  columns 1\n  A\n  B\nend\nC';
+  const swap=anchor=>edit(src,{type:'swap',id:'B',anchor});
+  assert.equal(swap('A'),src.replace('  A\n  B','  B\n  A'));
+  for(const id of ['B','C','missing'])assert.equal(swap(id),null);
+});

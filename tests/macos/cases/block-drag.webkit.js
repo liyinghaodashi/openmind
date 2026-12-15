@@ -1,0 +1,55 @@
+try{
+  const path='源/笔记.md',file=window.__fileDragFixture.documents.get(path);
+  const original=file.source='~~~mermaid\nblock\ncolumns 3\nA B C\n~~~\n';
+  const settle=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  const assert=(value,message)=>{if(!value)throw new Error(message)};
+  await openDocument(path);
+  const expand=()=>markdown.editable.querySelector('[data-type="code-block-close-marker"]')?.shadowRoot?.querySelector('button');
+  for(let i=0;i<60&&!expand();i++)await settle();
+  expand().click();await settle();
+  const viewer=document.querySelector('.markdown-code-viewer');
+  const hit=id=>viewer.querySelector('[data-kind=node][data-id="'+id+'"]');
+  const preview=()=>viewer.querySelector('.markdown-block-drop');
+  const point=(el,x=.5,y=.5)=>{
+    const r=el.getBoundingClientRect();
+    return {clientX:r.left+r.width*x,clientY:r.top+r.height*y};
+  };
+  hit('B').dispatchEvent(new MouseEvent('click',{bubbles:true}));
+  await settle();
+  function send(type,coords){
+    const node=hit('B');
+    node.setPointerCapture=()=>{};
+    node.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerId:3,isPrimary:true,...coords}));
+  }
+  const begin=()=>send('pointerdown',point(hit('B')));
+  const key=(key,metaKey=false)=>hit('B').dispatchEvent(new KeyboardEvent('keydown',{key,metaKey,bubbles:true,cancelable:true}));
+  begin();
+  for(const [side,x,y] of [['above',.5,.05],['left',.05,.5],['right',.95,.5],['below',.5,.95],['swap',.5,.5]]){
+    send('pointermove',point(hit('C'),x,y));
+    assert(preview()?.dataset.side===side,'预览方向错误 '+side);
+    assert(markdown.currentSource()===original,'预览不能写回');
+  }
+  assert(!viewer.querySelector('.panning'),'拖动节点不能平移画布');
+  key('Escape');
+  assert(!preview()&&hit('B')&&markdown.currentSource()===original,'Esc 只取消拖动');
+  begin();
+  send('pointermove',point(hit('A')));
+  send('pointerup',{clientX:0,clientY:0});
+  assert(!preview()&&markdown.currentSource()===original,'无效区域松手不能写回');
+  begin();
+  send('pointermove',point(hit('A')));
+  send('pointerup',point(hit('A')));
+  await settle();await state.queue.drain();
+  assert(file.source.includes('B A C')&&!preview(),'中心交换位置');
+  key('z',true);await settle();await state.queue.drain();
+  assert(file.source===original,'一次撤销恢复原图');
+  begin();
+  send('pointermove',point(hit('A'),.5,.95));
+  const drop=point(preview());
+  send('pointermove',drop);
+  send('pointerup',drop);
+  await settle();await state.queue.drain();
+  assert(point(hit('B')).clientY>point(hit('A')).clientY&&point(hit('B')).clientX===point(hit('A')).clientX,'在虚线框松手后 B 应在 A 下方');
+  assert(file.source.includes('space')&&!file.source.includes('block:'),'保留空位，不分组');
+  window.webkit.messageHandlers.result.postMessage({passed:true,message:'PASS: 块图拖拽预览、取消、交换、撤销与插入'});
+}catch(error){window.webkit.messageHandlers.result.postMessage({passed:false,message:error.message+' '+error.stack})}

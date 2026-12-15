@@ -1,3 +1,4 @@
+import {createBlockDrag} from './block-drag.js';
 import {positionControl} from './flowchart-position.js';
 import {createFlowchartControls} from './flowchart-controls.js';
 import {createBlockControls} from './block-controls.js';
@@ -36,7 +37,7 @@ function insertNode(source,laneId,diagram,parentId){
   return lines.join('\n');
 }
 
-export function createSwimlaneControls(panel,onInsert,onEdgeHover){
+export function createSwimlaneControls(panel,onInsert,onEdgeHover,prepareMove){
   const flow=createFlowchartControls(onInsert);
   const block=createBlockControls(onInsert);
   let diagram;
@@ -82,6 +83,7 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover){
   drop.className='markdown-node-drop';
   connection.append(from,arrow,drop);
   let selected,drag,hasDiagram=false,suppressClick=false;
+  const blockDrag=createBlockDrag(overlay,prepareMove,()=>{suppressClick=true});
   let cancelEdit,inspected;
   let panelOpen=false;
   const heading=document.createElement('h2');
@@ -252,6 +254,7 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover){
     cancelEdit?.();
     cancelEdit=undefined;
     cancelDrag();
+    blockDrag.cancel();
     if(diagram?.type!==geometry?.type){panelOpen=false;inspected=selected=undefined}
     diagram=geometry;
     hasDiagram=!!geometry;
@@ -265,6 +268,7 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover){
       positionHit(hit,item);
       hit.dataset.id=item.id;
       hit.dataset.kind=item.kind;
+      if(diagram.type==='block')hit.classList.add('block-node');
       hit.setAttribute('role','button');
       hit.setAttribute('tabindex','0');
       hit.setAttribute('aria-label',item.label);
@@ -289,7 +293,10 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover){
         if(event.key==='Enter'||event.key===' '){event.preventDefault();activate()}
       });
       if(item.kind==='node'&&diagram.type!=='block')bindTarget(hit,item);
-      else hit.addEventListener('pointerdown',()=>{suppressClick=false});
+      else hit.addEventListener('pointerdown',event=>{
+        suppressClick=false;
+        if(diagram.type==='block'&&selected===item&&!add.disabled&&!overlay.querySelector('foreignObject'))blockDrag.start(event,hit,item,diagram.nodes);
+      });
       overlay.append(hit);
     }
     select(items.find(item=>item.id===selected?.id&&item.kind===selected.kind));
@@ -309,12 +316,12 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover){
     message.textContent=text;
     panel.append(message);
   }
-  return {overlay,actions,direction:flow.direction,addNode,show,showStatus,clearSelection:()=>select(),deleteSelectedNode(){
+  return {overlay,actions,cancelBlockDrag:blockDrag.cancel,direction:flow.direction,addNode,show,showStatus,clearSelection:()=>select(),deleteSelectedNode(){
     if(selected?.kind!=='node'||deleteItem.disabled)return false;
     deleteItem.click();
     return true;
   },setReadOnly(value){
-    if(value)onEdgeHover();
+    if(value){blockDrag.cancel();onEdgeHover()}
     flow.setReadOnly(value);
     for(const button of actions.querySelectorAll('.markdown-mermaid-type button'))button.disabled=value;
     deleteItem.disabled=newLane.disabled=add.disabled=value;

@@ -1,0 +1,123 @@
+const hints={swap:'交换位置',above:'插入上方',below:'插入下方',left:'插入左侧',right:'插入右侧'};
+
+function dropSide(x,y){
+  const dx=x-.5,dy=y-.5;
+  if(Math.max(Math.abs(dx),Math.abs(dy))<=.25)return 'swap';
+  if(Math.abs(dx)>Math.abs(dy))return dx<0?'left':'right';
+  return dy<0?'above':'below';
+}
+
+function contains(rect,x,y,pad=0){
+  return x>=rect.left-pad&&x<=rect.right+pad&&y>=rect.top-pad&&y<=rect.bottom+pad;
+}
+
+export function createBlockDrag(overlay,prepare,suppressClick){
+  let drag;
+  function cancel(){
+    if(!drag)return;
+    const {hit,pointer,box,hint,hover}=drag;
+    drag=null;
+    box.remove();
+    hint.remove();
+    hover?.classList.remove('block-drop-target');
+    hit.classList.remove('block-drag-source');
+    if(hit.hasPointerCapture(pointer))hit.releasePointerCapture(pointer);
+    window.removeEventListener('keydown',escape,true);
+    window.removeEventListener('blur',cancel);
+    window.removeEventListener('resize',cancel);
+    window.removeEventListener('wheel',cancel,true);
+  }
+  function escape(event){
+    if(event.key!=='Escape')return;
+    event.preventDefault();
+    event.stopPropagation();
+    cancel();
+  }
+  function start(event,hit,item,nodes){
+    if(drag||event.button!==0||!event.isPrimary)return;
+    event.stopPropagation();
+    hit.setPointerCapture(event.pointerId);
+    const siblings=new Set(nodes.filter(node=>node!==item&&node.parent===item.parent).map(node=>node.id));
+    const targets=[...overlay.children].filter(el=>siblings.has(el.dataset.id));
+    const box=document.createElement('div'),hint=document.createElement('div');
+    box.className='markdown-block-drop';
+    box.textContent=item.label;
+    hint.className='markdown-block-drag-hint';
+    const viewport=overlay.closest('.markdown-diagram-viewport');
+    drag={hit,item,pointer:event.pointerId,x:event.clientX,y:event.clientY,targets,viewport,box,hint};
+    window.addEventListener('keydown',escape,true);
+    window.addEventListener('blur',cancel);
+    window.addEventListener('resize',cancel);
+    window.addEventListener('wheel',cancel,true);
+  }
+  function destination(x,y,releasing=false){
+    const {bounds,targets,hover,side,box,commit}=drag;
+    if(!bounds||!contains(bounds,x,y))return {};
+    const inPreview=commit&&side!=='swap'&&contains(box.getBoundingClientRect(),x,y);
+    if(releasing&&inPreview)return {target:hover,side};
+    let near;
+    for(const [target,rect] of targets){
+      if(!contains(rect,x,y,6))continue;
+      const zone=dropSide((x-rect.left)/rect.width,(y-rect.top)/rect.height);
+      if(contains(rect,x,y))return {target,side:zone};
+      near={target,side:zone};
+    }
+    if(inPreview||(commit&&side!=='swap'&&contains(box.getBoundingClientRect(),x,y,drag.gap)))return {target:hover,side};
+    return near||{};
+  }
+  function move(event){
+    if(event.pointerId!==drag?.pointer)return;
+    const {clientX:x,clientY:y}=event;
+    const {hit,item,viewport,box,hint}=drag;
+    if(!hint.isConnected){
+      if(Math.hypot(x-drag.x,y-drag.y)<4)return;
+      drag.bounds=viewport.getBoundingClientRect();
+      drag.targets=new Map(drag.targets.map(target=>[target,target.getBoundingClientRect()]));
+      drag.gap=12*overlay.getScreenCTM().a;
+      drag.source=hit.getBoundingClientRect();
+      suppressClick();
+      hit.classList.add('block-drag-source');
+      viewport.append(hint);
+      hint.textContent=item.label;
+    }
+    const {bounds}=drag;
+    hint.style.transform='translate('+(x-bounds.left+14)+'px,'+(y-bounds.top+14)+'px)';
+    const {target,side}=destination(x,y);
+    if(target===drag.hover&&side===drag.side)return;
+    drag.hover?.classList.remove('block-drop-target');
+    drag.hover=target;
+    drag.side=side;
+    drag.commit=null;
+    box.remove();
+    hint.textContent=item.label;
+    if(!target)return;
+    const action={type:side==='swap'?'swap':'sort',id:item.id,anchor:target.dataset.id,side};
+    drag.commit=prepare(action);
+    if(!drag.commit)return;
+    const {source,gap}=drag;
+    const rect=drag.targets.get(target);
+    let left=rect.left,top=rect.top;
+    if(side==='above')top-=source.height+gap;
+    if(side==='below')top=rect.bottom+gap;
+    if(side==='left')left-=source.width+gap;
+    if(side==='right')left=rect.right+gap;
+    const size=side==='swap'?rect:source;
+    Object.assign(box.style,{left:left-bounds.left+'px',top:top-bounds.top+'px',width:size.width+'px',height:size.height+'px'});
+    box.dataset.side=side;
+    hint.textContent=hints[side]+' · '+target.getAttribute('aria-label');
+    target.classList.add('block-drop-target');
+    viewport.append(box);
+  }
+  overlay.addEventListener('pointermove',move);
+  overlay.addEventListener('pointerup',event=>{
+    if(event.pointerId!==drag?.pointer)return;
+    const {target,side}=destination(event.clientX,event.clientY,true);
+    const commit=target===drag.hover&&side===drag.side?drag.commit:null;
+    cancel();
+    commit?.();
+  });
+  for(const type of ['lostpointercapture','pointercancel']){
+    overlay.addEventListener(type,event=>{if(event.pointerId===drag?.pointer)cancel()});
+  }
+  return {start,cancel};
+}

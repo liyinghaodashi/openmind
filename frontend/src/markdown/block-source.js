@@ -102,6 +102,20 @@ function stackBelow(lines,header,newline,model,parse,id,anchor){
   return next;
 }
 
+function swapNodes(lines,header,newline,model,parse,id,anchor){
+  if(!anchor||id===anchor||parentOf(model.root,id)!==parentOf(model.root,anchor))return null;
+  const from=locate(lines,header,id,true)?.target,to=locate(lines,header,anchor,true)?.target;
+  if(!from||!to)return null;
+  const a=lines[from.i].slice(from.start,from.end),b=lines[to.i].slice(to.start,to.end);
+  const changes=[[from,b],[to,a]].sort(([left],[right])=>right.i-left.i||right.start-left.start);
+  for(const [{i,start,end},value] of changes)lines[i]=lines[i].slice(0,start)+value+lines[i].slice(end);
+  const next=lines.join(newline),result=parse(next);
+  const before=parentOf(model.root,id).children.map(n=>n.id===id?anchor:n.id===anchor?id:n.id);
+  const after=parentOf(result.root,id).children.map(n=>n.id);
+  if(JSON.stringify(before)!==JSON.stringify(after)||JSON.stringify(model.edges)!==JSON.stringify(result.edges))return null;
+  return next;
+}
+
 export function editBlock(source,parse,action){
   try{
     const {type,id,shape='square',label,value}=action;
@@ -112,7 +126,8 @@ export function editBlock(source,parse,action){
     const empty=lines.slice(header+1).every(line=>!line.trim()||line.trimStart().startsWith('%%'));
     const model=parse(empty?source+newline+'columns auto':source);
     if(model.type!=='block')return null;
-    if(['sort','ungroup','stack'].includes(type)&&!joinQuotedLines(lines,header,newline))return null;
+    if(['sort','ungroup','stack','swap'].includes(type)&&!joinQuotedLines(lines,header,newline))return null;
+    if(type==='swap')return swapNodes(lines,header,newline,model,parse,id,action.anchor);
     if(type==='sort'||type==='ungroup')return layoutBlock(lines,header,newline,model,parse,action);
     if(type==='stack')return stackBelow(lines,header,newline,model,parse,id,action.anchor);
     if((type==='add'||type==='shape')&&!shapes.has(shape))return null;
