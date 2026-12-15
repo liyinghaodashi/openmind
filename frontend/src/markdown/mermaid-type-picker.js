@@ -9,7 +9,7 @@ function icon(path){
 }
 
 let openPicker;
-document.addEventListener('pointerdown',event=>{
+globalThis.document?.addEventListener('pointerdown',event=>{
   if(openPicker&&!openPicker.element.contains(event.target))openPicker.close();
 });
 
@@ -17,7 +17,7 @@ export function createMermaidTypePicker(onChoose){
   return createDiagramPicker('图类型','mermaid-type-options',kinds,onChoose);
 }
 
-export function createDiagramPicker(name,menuId,items,onChoose){
+export function createDiagramPicker(name,menuId,items,onChoose,columns=1){
   const element=document.createElement('div');
   element.className='markdown-mermaid-type';
   const trigger=document.createElement('button');
@@ -26,6 +26,7 @@ export function createDiagramPicker(name,menuId,items,onChoose){
   trigger.setAttribute('aria-expanded','false');
   const menu=document.createElement('div');
   menu.id=menuId;
+  if(columns>1)menu.style.setProperty('--picker-columns',columns);
   menu.setAttribute('role','listbox');
   menu.tabIndex=-1;
   menu.setAttribute('aria-label',name);
@@ -41,6 +42,7 @@ export function createDiagramPicker(name,menuId,items,onChoose){
     if(kind.path)option.innerHTML=icon(kind.path);
     const caption=document.createElement('span');
     caption.textContent=kind.label;
+    if(kind.title)option.title=kind.title;
     option.append(caption);
     option.addEventListener('click',()=>{
       close(true);
@@ -53,11 +55,12 @@ export function createDiagramPicker(name,menuId,items,onChoose){
     const kind=items.find(kind=>kind.value===value);
     const label=kind?.label||name;
     trigger.innerHTML=(kind?.path?icon(kind.path):'')+'<span></span>'+icon('m6 8 4 4 4-4');
-    trigger.querySelector('span').textContent=label;
+    trigger.querySelector('span').textContent=kind?.caption||label;
     trigger.setAttribute('aria-label',kind?name+'：'+label:label);
     for(const option of options)option.setAttribute('aria-selected',String(option.value===value));
   }
   function open(){
+    if(!options.length||trigger.disabled)return;
     openPicker?.close();
     openPicker={element,close};
     menu.hidden=false;
@@ -77,7 +80,8 @@ export function createDiagramPicker(name,menuId,items,onChoose){
       event.preventDefault();event.stopPropagation();close(true);
       return;
     }
-    const step={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[event.key];
+    if(menu.hidden&&element.closest('.markdown-lane-actions')&&['ArrowLeft','ArrowRight'].includes(event.key))return;
+    const step={ArrowDown:columns,ArrowRight:1,ArrowUp:-columns,ArrowLeft:-1}[event.key];
     if(!step)return;
     event.preventDefault();event.stopPropagation();
     if(menu.hidden){open();return}

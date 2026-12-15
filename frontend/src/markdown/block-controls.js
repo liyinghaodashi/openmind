@@ -1,54 +1,49 @@
 import {editBlock} from './block-source.js';
+import {createDiagramPicker} from './mermaid-type-picker.js';
 
-const sizes=Array.from({length:12},(_,i)=>i+1);
-const shapes={square:'矩形',diamond:'菱形',circle:'圆形'};
+const sizes=Array.from({length:12},(_,i)=>String(i+1));
+const shapes=[
+  {value:'square',label:'矩形',path:'M3 5h14v10H3z'},
+  {value:'diamond',label:'菱形',path:'M10 2l8 8-8 8-8-8z'},
+  {value:'circle',label:'圆形',path:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0'}
+];
 
 export function createBlockControls(onEdit){
   function edit(action){
     onEdit((source,parse)=>editBlock(source,parse,action),'无法安全修改此块，请检查列数或在原文中编辑。');
   }
   function show(actions,item,add){
-    function picker(name,values,current,change){
-      const select=document.createElement('select');
-      select.setAttribute('aria-label',name);
-      select.disabled=add.disabled;
-      if(!Object.hasOwn(values,current))values[current]=typeof current==='number'?current:'其他';
-      for(const [value,label] of Object.entries(values))select.add(new Option(name+' '+label,value));
-      select.value=current;
-      select.addEventListener('change',()=>{
-        const value=select.value;
-        select.value=current;
-        change(value);
-      });
-      actions.append(select);
-    }
     actions.append(add);
     if(!item)return;
-    const choices=Object.fromEntries(sizes.map(n=>[n,n]));
     const id=item.id;
-    picker('跨列',choices,item.span||1,value=>edit({type:'span',id,value:Number(value)}));
-    picker('形状',{...shapes},item.shape==='na'?'square':item.shape,shape=>edit({type:'shape',id,shape}));
+    const span=String(item.span||1);
+    const choices=sizes.includes(span)?sizes:[...sizes,span];
+    const width=createDiagramPicker('跨列','block-span-options',choices.map(value=>({value,label:value,caption:'跨列 '+value})),value=>{
+      if(value!==span)edit({type:'span',id,value:Number(value)});
+    },4);
+    width.setValue(span);
+    const current=item.shape==='na'?'square':item.shape;
+    const shape=createDiagramPicker('形状','block-shape-options',shapes,value=>{
+      if(value!==current)edit({type:'shape',id,shape:value});
+    });
+    shape.setValue(current);
+    width.trigger.disabled=shape.trigger.disabled=add.disabled;
+    actions.append(width.element,shape.element);
   }
   function columnControl(nodes,item,readOnly){
-    const group=document.createElement('label');
+    const group=document.createElement('section');
     group.className='markdown-flow-position';
-    group.textContent='节点布局';
-    const select=document.createElement('select');
-    select.setAttribute('aria-label','与其他节点排成一列');
-    select.add(new Option('选择同列节点',''));
-    select.options[0].disabled=true;
-    for(const node of nodes){
-      if(node.id===item.id)continue;
+    const title=document.createElement('h2');
+    title.textContent='节点布局';
+    const choices=nodes.filter(node=>node.id!==item.id).map(node=>{
       const label=node.label.replace(/\s+/g,' ').trim();
-      select.add(new Option(`与 ${label===node.id?label:label+'（'+node.id+'）'} 排成一列`,node.id));
-    }
-    select.disabled=readOnly||select.options.length===1;
-    select.addEventListener('change',()=>{
-      const anchor=select.value;
-      select.value='';
-      edit({type:'stack',id:item.id,anchor});
+      const name=label===node.id?label:label+'（'+node.id+'）';
+      return {value:node.id,label:name,title:name};
     });
-    group.append(select);
+    const picker=createDiagramPicker('选择同列节点','block-column-options',choices,anchor=>edit({type:'stack',id:item.id,anchor}));
+    picker.setValue('');
+    picker.trigger.disabled=readOnly||!choices.length;
+    group.append(title,picker.element);
     return group;
   }
   return {show,edit,columnControl};

@@ -436,7 +436,7 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
       if(!event.repeat)undoEdit();
       return;
     }
-    if(event.metaKey||sourceOpen||event.key!=='Tab'||event.target.closest('select,.markdown-flow-position')||!type.element.querySelector('[role=listbox]').hidden)return;
+    if(event.metaKey||sourceOpen||event.key!=='Tab'||event.target.closest('.markdown-lane-actions .markdown-mermaid-type,.markdown-flow-position')||!type.element.querySelector('[role=listbox]').hidden)return;
     event.preventDefault();
     if(!event.repeat)lanes.addNode(true);
   });
@@ -444,7 +444,7 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
     if(event.key==='Delete'||event.key==='Backspace'){
       if(sourceOpen||event.defaultPrevented||event.repeat||event.isComposing||event.keyCode===229||
         event.metaKey||event.ctrlKey||event.altKey||event.shiftKey||!type.element.querySelector('[role=listbox]').hidden||
-        event.target.closest('input,textarea,select,[contenteditable]'))return;
+        event.target.closest('input,textarea,.markdown-mermaid-type,[contenteditable]'))return;
       if(lanes.deleteSelectedNode()){event.preventDefault();event.stopPropagation()}
     }
     if(event.key==='Escape'&&!event.isComposing&&event.keyCode!==229){event.preventDefault();event.stopPropagation();dismiss(true)}
