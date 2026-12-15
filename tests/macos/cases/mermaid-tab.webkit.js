@@ -1,7 +1,7 @@
 try{
   const path='源/笔记.md';
   const file=window.__fileDragFixture.documents.get(path);
-  file.source=['~~~map','swimlane-beta TB','  subgraph lane1["泳道 1"]','  end','~~~','','~~~mermaid','flowchart TD','A --> B','~~~','','~~~mermaid','block','columns 3','X Y','X --> Y','~~~'].join('\n');
+  file.source=['~~~map','swimlane-beta TB','  subgraph lane1["泳道 1"]','  end','~~~','','~~~mermaid','flowchart TD','A --> B','~~~','','~~~mermaid','block','columns 3','X Y["L1 BOM 依赖清单层 ｜ v4ward-dependencies 统一管理第三方依赖版本，包含所有业务模块和公共组件"]','X --> Y','~~~'].join('\n');
   const original=file.source;
   const settle=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   const assert=(value,message)=>{if(!value)throw new Error(message)};
@@ -37,5 +37,10 @@ try{
   const panel=viewer.querySelector('.markdown-mermaid-panel');
   assert(panel.querySelector('[aria-label="与其他节点排成一列"]')&&!panel.textContent.includes('节点连线')&&
     !panel.querySelector('.markdown-node-connection,.markdown-edge-label,.markdown-remove-connection'),'块图只保留节点布局');
+  const layout=panel.querySelector('.markdown-flow-position select');
+  assert(panel.scrollWidth===panel.clientWidth,'长选项未选中时不应撑宽布局面板');
+  layout.value='Y';
+  await settle();
+  assert(panel.clientWidth>0&&panel.scrollWidth===panel.clientWidth,'长节点名不应撑宽布局面板 '+panel.scrollWidth+'/'+panel.clientWidth);
   window.webkit.messageHandlers.result.postMessage({passed:true,message:'PASS: Mermaid 工作台 Tab 新建节点'});
 }catch(error){window.webkit.messageHandlers.result.postMessage({passed:false,message:error.message})}
