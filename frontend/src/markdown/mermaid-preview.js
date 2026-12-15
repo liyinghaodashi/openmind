@@ -1,3 +1,4 @@
+import {blankEventIds} from './event-model.js';
 import {stylesheetText} from '../ui/colors.js';
 import {flowchartPositions} from './flowchart-position.js';
 import {recoverSwimlaneOrder} from './swimlane-order.js';
@@ -40,15 +41,21 @@ export function createMermaidPreview({render, parse, detectType}, source) {
       const root=new DOMParser().parseFromString(svg,'image/svg+xml').documentElement;
       cardViewBox=root.getAttribute('viewBox');
       const boxes=new Map(parse(source).boxes.map(box=>[box.id,box]));
+      const blanks=blankEventIds(source);
       cards=[];
       for(const node of root.querySelectorAll('.pele-node[data-id]')){
         const box=boxes.get(node.getAttribute('data-id'));
         const rect=node.querySelector('rect');
         if(!box||!rect)continue;
+        if(blanks.has(box.id)){
+          node.querySelector('.pele-label')?.remove();
+          box.entity='';
+        }
         const attributes={rx:9};
         for(const key of ['x','y','width','height'])attributes[key]=rect.getAttribute(key);
         cards.push({box,attributes});
       }
+      if(blanks.size)diagram=new XMLSerializer().serializeToString(root);
     }
     const swimlane=svg.includes('class="pele pele-swimlane"');
     const block=svg.includes('class="pele pele-block"');

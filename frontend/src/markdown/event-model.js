@@ -1,6 +1,15 @@
 const frame=/^([ \t]*)(?:timeframe|tf)[ \t]+(\d+)[ \t]+(\w+)[ \t]+([\w.]+)(?:[ \t]+\[\[(\w+)\]\])?([ \t]*(?:%%.*)?)$/;
 const unsupported='此卡片使用了复杂语法，请在原文中编辑。';
 
+export function blankEventIds(source){
+  const ids=new Set();
+  for(const line of source.split(/\r?\n/)){
+    const match=frame.exec(line);
+    if(match&&match[3]==='event'&&match[4]==='_'+match[2]&&!match[5]&&match[6].trim()==='%% openmind-empty')ids.add(match[2]);
+  }
+  return ids;
+}
+
 export function editEventModel(source,parse,{id,remove,kind,entity,data=''}){
   const model=parse(source);
   const newline=source.includes('\r\n')?'\r\n':'\n';
@@ -43,7 +52,8 @@ export function editEventModel(source,parse,{id,remove,kind,entity,data=''}){
         lines.push(...block(ref),'');
       }
     }
-    const line=(original?.[1]??'')+'timeframe '+id+' '+kind+' '+entity+(ref?' [['+ref+']]':'')+(original?.[6]??'');
+    const suffix=blankEventIds(source).has(id)?'':original?.[6]??'';
+    const line=(original?.[1]??'')+'timeframe '+id+' '+kind+' '+entity+(ref?' [['+ref+']]':'')+suffix;
     if(box)lines[index]=line;
     else{
       const last=model.boxes.at(-1);

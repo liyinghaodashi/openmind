@@ -8,8 +8,8 @@ export function createEventControls(panel,commit){
     <header><h2>事件建模</h2><button type="button" name="add">新建卡片</button></header>
     <select name="frame" aria-label="当前卡片"></select>
     <label>类型<select name="kind"><option value="ui">界面</option><option value="processor">自动处理</option><option value="command">命令</option><option value="readmodel">读模型</option><option value="event">事件</option></select></label>
-    <label>名称<input name="entity" required placeholder="例如 AddItem" autocomplete="off"></label>
-    <label>数据<textarea name="data" rows="6" placeholder="每行一项，例如 price: number" spellcheck="false"></textarea></label>
+    <label>名称<input name="entity" required placeholder="输入名称" autocomplete="off"></label>
+    <label>数据<textarea name="data" rows="6" placeholder="每行一项" spellcheck="false"></textarea></label>
     <p role="alert"></p>
     <footer><button type="button" name="removeCard">删除卡片</button><button type="button" name="cancel">取消</button><button type="submit">保存</button></footer>`;
   const {frame,kind,entity,data,removeCard,cancel,add}=form.elements;
@@ -78,13 +78,14 @@ export function createEventControls(panel,commit){
     draft.hidden=true;
     frame.add(draft);
     for(const {box,attributes} of preview.cards){
-      frame.add(new Option(box.id+' · '+box.entity,box.id));
+      const label=box.entity||'未命名事件';
+      frame.add(new Option(box.id+' · '+label,box.id));
       const hit=document.createElementNS(overlay.namespaceURI,'rect');
       for(const [key,value] of Object.entries(attributes))hit.setAttribute(key,value);
       hit.dataset.kind='node';
       hit.dataset.id=box.id;
       hit.setAttribute('role','button');
-      hit.setAttribute('aria-label','编辑 '+box.entity+' · '+box.id);
+      hit.setAttribute('aria-label','编辑 '+label+' · '+box.id);
       hit.onclick=()=>choose(box);
       hit.onkeydown=event=>{
         if(event.key==='Enter'||event.key===' '){event.preventDefault();choose(box)}

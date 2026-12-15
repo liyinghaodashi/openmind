@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {currentType,diagramTemplates} from '../src/markdown/code-viewer.js';
-import {editEventModel} from '../src/markdown/event-model.js';
+import {blankEventIds,editEventModel} from '../src/markdown/event-model.js';
 import {parse,render} from '../src/vendor/pele/pele.js';
 
 test('工作台识别事件建模图声明，跳过文档头和注释',()=>{
@@ -10,8 +10,45 @@ test('工作台识别事件建模图声明，跳过文档头和注释',()=>{
   assert.equal(currentType('eventmodeling-other'),'');
 });
 
-test('购物车模板按时间连接五张卡片，命令数据独立，事件复用同一字段定义',()=>{
+test('默认只有两个空白事件，命名一个时保留另一个空白事件',()=>{
   const source=diagramTemplates.eventmodeling;
+  const {boxes,relations}=parse(source);
+  assert.deepEqual(boxes.map(box=>[box.kind,box.data]),[['event',undefined],['event',undefined]]);
+  assert.equal(relations.length,0);
+  assert.deepEqual([...blankEventIds(source)],['01','02']);
+  const next=editEventModel(source,parse,{id:'01',kind:'event',entity:'Created'});
+  assert.deepEqual([...blankEventIds(next)],['02']);
+  assert.equal(parse(next).boxes[0].entity,'Created');
+  assert.equal(blankEventIds('eventmodeling\ntimeframe 01 event _01').size,0);
+});
+
+const cart=`eventmodeling
+
+timeframe 01 ui CartUI
+timeframe 02 command AddItem [[AddItem01]]
+timeframe 03 event ItemAdded [[ItemAdded]]
+timeframe 04 command AddItem [[AddItem02]]
+timeframe 05 event ItemAdded [[ItemAdded]]
+
+data AddItem01 {
+  description: 'john'
+  image: 'avatar_john'
+  price: 20.4
+}
+
+data AddItem02 {
+  description: 'jack'
+  image: 'avatar_jack'
+  price: 12.5
+}
+
+data ItemAdded {
+  description: string
+  image: string
+  price: number
+}`;
+test('购物车示例按时间连接五张卡片，命令数据独立，事件复用同一字段定义',()=>{
+  const source=cart;
   const {boxes,relations,lanes}=parse(source);
   assert.equal(lanes.length,3);
   assert.deepEqual(boxes.map(box=>box.kind),['ui','command','event','command','event']);
@@ -25,7 +62,7 @@ test('购物车模板按时间连接五张卡片，命令数据独立，事件�
   assert.equal(svg.match(/class="pele-em-data"/g).length,4);
 });
 
-const cart=diagramTemplates.eventmodeling;
+
 test('独立修改重复事件，其他卡片继续使用原数据',()=>{
   const source=editEventModel(cart,parse,{id:'03',kind:'event',entity:'OrderAdded',data:'价格: 88'});
   const {boxes}=parse(source);

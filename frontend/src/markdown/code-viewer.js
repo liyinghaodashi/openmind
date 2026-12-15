@@ -21,29 +21,8 @@ const defaultLanes='  subgraph lane1["泳道 1"]\n  end\n  subgraph lane2["泳�
 export const diagramTemplates={
   eventmodeling:`eventmodeling
 
-timeframe 01 ui CartUI
-timeframe 02 command AddItem [[AddItem01]]
-timeframe 03 event ItemAdded [[ItemAdded]]
-timeframe 04 command AddItem [[AddItem02]]
-timeframe 05 event ItemAdded [[ItemAdded]]
-
-data AddItem01 {
-  description: 'john'
-  image: 'avatar_john'
-  price: 20.4
-}
-
-data AddItem02 {
-  description: 'jack'
-  image: 'avatar_jack'
-  price: 12.5
-}
-
-data ItemAdded {
-  description: string
-  image: string
-  price: number
-}`,
+timeframe 01 event _01 %% openmind-empty
+timeframe 02 event _02 %% openmind-empty`,
   swimlane:'swimlane-beta TB\n'+defaultLanes,flowchart:'flowchart TD',block:'block\n  columns 3'};
 const emptyDeclaration=/^(?:swimlane-beta|flowchart|graph)(?:[ \t]+(?:TD|TB|LR|RL|BT))?[ \t]*;?$/i;
 
