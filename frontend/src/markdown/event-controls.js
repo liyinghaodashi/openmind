@@ -73,6 +73,7 @@ export function createEventControls(panel,commit){
     }
     previous=undefined;
     panel.replaceChildren(form);
+    frame.hidden=!preview.cards.length;
     frame.replaceChildren();
     const draft=new Option('新建卡片','');
     draft.hidden=true;

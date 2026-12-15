@@ -1,6 +1,24 @@
 const frame=/^([ \t]*)(?:timeframe|tf)[ \t]+(\d+)[ \t]+(\w+)[ \t]+([\w.]+)(?:[ \t]+\[\[(\w+)\]\])?([ \t]*(?:%%.*)?)$/;
 const unsupported='此卡片使用了复杂语法，请在原文中编辑。';
 
+export const eventLaneMarker='%% openmind-lanes command event';
+export const emptyEventModel='eventmodeling\n'+eventLaneMarker;
+
+export function eventLayout(source,parse){
+  const model=parse(source);
+  const defaults=[
+    {index:100,group:'state',label:'命令/读模型'},
+    {index:200,group:'stream',label:'事件'}
+  ];
+  for(const lane of defaults){
+    const existing=model.lanes.find(item=>item.index===lane.index);
+    if(existing)existing.label=lane.label;
+    else model.lanes.push(lane);
+  }
+  model.lanes.sort((a,b)=>a.index-b.index);
+  return model;
+}
+
 export function blankEventIds(source){
   const ids=new Set();
   for(const line of source.split(/\r?\n/)){
@@ -57,7 +75,8 @@ export function editEventModel(source,parse,{id,remove,kind,entity,data=''}){
     if(box)lines[index]=line;
     else{
       const last=model.boxes.at(-1);
-      const after=last?frames.findIndex(match=>match?.[2]===last.id):lines.findIndex(line=>line.trim()==='eventmodeling');
+      const header=lines.includes(eventLaneMarker)?eventLaneMarker:'eventmodeling';
+      const after=last?frames.findIndex(match=>match?.[2]===last.id):lines.findIndex(line=>line.trim()===header);
       if(after<0)throw Error(unsupported);
       lines.splice(after+1,0,line);
     }

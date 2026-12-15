@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {currentType,diagramTemplates} from '../src/markdown/code-viewer.js';
-import {blankEventIds,editEventModel} from '../src/markdown/event-model.js';
+import {blankEventIds,editEventModel,eventLayout} from '../src/markdown/event-model.js';
 import {parse,render} from '../src/vendor/pele/pele.js';
 
 test('工作台识别事件建模图声明，跳过文档头和注释',()=>{
@@ -10,8 +10,26 @@ test('工作台识别事件建模图声明，跳过文档头和注释',()=>{
   assert.equal(currentType('eventmodeling-other'),'');
 });
 
-test('默认只有两个空白事件，命名一个时保留另一个空白事件',()=>{
+test('默认两条空泳道，新增及删除第一张卡片不会丢失泳道',()=>{
   const source=diagramTemplates.eventmodeling;
+  assert.equal(parse(source).boxes.length,0);
+  for(const kind of ['command','readmodel','event']){
+    const next=editEventModel(source,parse,{kind,entity:'Order'});
+    const removed=editEventModel(next,parse,{id:'01',remove:true});
+    assert.equal(removed,source);
+    for(const text of [source,next,removed]){
+      const layout=eventLayout(text,parse);
+      assert.deepEqual(layout.lanes.map(lane=>lane.label),['命令/读模型','事件']);
+      const {svg}=render(layout);
+      assert.equal(svg.match(/pele-em-lane/g).length,2);
+      assert.equal((svg.match(/class="pele-node /g)??[]).length,text===next?1:0);
+      assert.doesNotMatch(svg,/class="pele-edge"/);
+    }
+  }
+});
+
+test('兼容旧版未命名事件，命名一个时保留另一个空白事件',()=>{
+  const source='eventmodeling\ntimeframe 01 event _01 %% openmind-empty\ntimeframe 02 event _02 %% openmind-empty';
   const {boxes,relations}=parse(source);
   assert.deepEqual(boxes.map(box=>[box.kind,box.data]),[['event',undefined],['event',undefined]]);
   assert.equal(relations.length,0);

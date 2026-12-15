@@ -1,5 +1,5 @@
 import {createEventControls} from './event-controls.js';
-import {editEventModel} from './event-model.js';
+import {editEventModel,emptyEventModel} from './event-model.js';
 import {bindDiagramPan} from './diagram-pan.js';
 import {createSwimlaneControls} from './swimlane-controls.js';
 import {createMermaidTypePicker} from './mermaid-type-picker.js';
@@ -19,10 +19,7 @@ function iconButton(label,path){
 
 const defaultLanes='  subgraph lane1["泳道 1"]\n  end\n  subgraph lane2["泳道 2"]\n  end';
 export const diagramTemplates={
-  eventmodeling:`eventmodeling
-
-timeframe 01 event _01 %% openmind-empty
-timeframe 02 event _02 %% openmind-empty`,
+  eventmodeling:emptyEventModel,
   swimlane:'swimlane-beta TB\n'+defaultLanes,flowchart:'flowchart TD',block:'block\n  columns 3'};
 const emptyDeclaration=/^(?:swimlane-beta|flowchart|graph)(?:[ \t]+(?:TD|TB|LR|RL|BT))?[ \t]*;?$/i;
 
@@ -434,7 +431,7 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
     }
     const headerOnly=emptyEvent||emptyDeclaration.test(original);
     if(sameType&&!(target==='swimlane'&&headerOnly))return;
-    if(original&&!headerOnly&&original!==diagramTemplates.swimlane){
+    if(original&&!headerOnly&&original!==diagramTemplates.swimlane&&original!==emptyEventModel){
       dialog.returnValue='cancel';
       const result=new Promise(resolve=>dialog.addEventListener('close',()=>resolve(dialog.returnValue),{once:true}));
       dialog.showModal();
