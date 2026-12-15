@@ -209,7 +209,8 @@
 .markdown-swimlane-headers [data-kind][aria-pressed=true],.markdown-swimlane-headers [data-kind]:focus-visible{fill:var(--color-diagram-selected);stroke:var(--color-gray-71);stroke-width:1.5px;vector-effect:non-scaling-stroke}
 .markdown-lane-actions{display:flex;gap:6px}
 .markdown-lane-actions:has(select){flex-wrap:wrap}
-.markdown-lane-actions select{height:32px;padding:0 8px;border:0;border-radius:8px;background:var(--color-gray-239);color:var(--color-gray-56);font:500 13px system-ui;cursor:pointer}
+.markdown-lane-actions select,.markdown-flow-position select{height:32px;padding:0 8px;border:0;border-radius:8px;background:var(--color-gray-239);color:var(--color-gray-56);font:500 13px system-ui;cursor:pointer}
+.markdown-flow-position select{min-width:0;width:100%;text-overflow:ellipsis}
 .markdown-lane-actions:empty{display:none}
 .markdown-lane-actions button{display:flex;align-items:center;gap:6px;height:32px;padding:0 12px;font:500 13px system-ui;border:0;border-radius:8px;background:var(--mermaid-control-fill);color:var(--color-surface);cursor:pointer}
 

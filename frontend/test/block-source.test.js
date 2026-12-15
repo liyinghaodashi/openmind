@@ -1,9 +1,32 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {parse} from '../src/vendor/pele/pele.js';
+import {parse,render} from '../src/vendor/pele/pele.js';
 import {editBlock} from '../src/markdown/block-source.js';
 
 const edit=(source,action)=>editBlock(source,parse,action);
+
+test('同列嵌套保留多行文字、目标跨列、样式与连线',()=>{
+  const original='block-beta\n  columns 3\n  A["启动壳\n说明"] B("服务"):2 C\n  A -- "调用" --> C\n  style A fill:#fff\n';
+  const next=edit(original,{type:'stack',id:'A',anchor:'B'});
+  const model=parse(next),group=model.root.children[0];
+  assert.equal(group.columns,1);
+  assert.equal(group.widthInColumns,2);
+  assert.deepEqual(group.children.map(n=>n.id),['B','A']);
+  assert.equal(model.byId.get('A').label,'启动壳\n说明');
+  assert.deepEqual(model.edges,parse(original).edges);
+  assert.ok(next.endsWith('  style A fill:#fff\n'));
+  assert.match(render(next).svg,/pele-cluster/);
+  const joined=edit(next,{type:'stack',id:'C',anchor:'B'});
+  assert.deepEqual(parse(joined).root.children[0].children.map(n=>n.id),['B','C','A']);
+});
+
+test('多列复合块内部新建单列，拒绝自身与无效目标',()=>{
+  const src='block\r\nblock:column1\r\n  columns 2\r\n  A B\r\nend\r\nC\r\n';
+  const next=edit(src,{type:'stack',id:'C',anchor:'B'});
+  assert.deepEqual(parse(next).byId.get('column2').children.map(n=>n.id),['B','C']);
+  assert.ok(!next.replaceAll('\r\n','').includes('\n'));
+  for(const anchor of ['C','missing'])assert.equal(edit(src,{type:'stack',id:'C',anchor}),null);
+});
 const source='block-beta\n  columns 4\n  A["B"]  B("甲 乙"):2 C\n  A -- "条件" --> B\n  B --> C\n  A --> C\n';
 
 test('同一行精确修改名称、形状和跨列，保留周边源码',()=>{

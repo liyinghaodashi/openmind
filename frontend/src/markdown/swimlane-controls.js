@@ -132,7 +132,7 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover){
         rows.push(row);
       }
       panel.replaceChildren(heading,...rows,connection);
-      const position=positionControl(diagram,inspected,onInsert,add.disabled);
+      const position=diagram.type==='block'?block.columnControl(diagram.nodes,inspected,add.disabled):positionControl(diagram,inspected,onInsert,add.disabled);
       if(position)panel.append(position);
     }else if(panelOpen){
       panel.replaceChildren(heading);
@@ -310,6 +310,7 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover){
     if(value)onEdgeHover();
     flow.setReadOnly(value);
     for(const select of actions.querySelectorAll('select'))select.disabled=value;
+    for(const select of panel.querySelectorAll('.markdown-flow-position select'))select.disabled=value||select.options.length===1;
     deleteItem.disabled=newLane.disabled=add.disabled=value;
     for(const button of panel.querySelectorAll('.markdown-remove-connection,.markdown-edge-label,.markdown-flow-position button'))button.disabled=value;
   }};

@@ -5,7 +5,7 @@ function declaration(id,shape,label){
   return `${id}${left}"${label}"${right}`;
 }
 
-function locate(lines,header,id){
+function locate(lines,header,id,moving=false){
   const node=/([\w-]+)(?:\["([^"]*)"\]|\(\("([^"]*)"\)\)|\("([^"]*)"\)|\{"([^"]*)"\})?(:\d+)?(?=\s|$)/gy;
   const edge=/^([\w-]+?)\s*(?:[-=.]+\s*"[^"]*"\s*)?<?[-=.]+>?\s*([\w-]+)$/;
   let target,columns,depth=0;
@@ -13,6 +13,7 @@ function locate(lines,header,id){
   for(let i=header+1;i<lines.length;i++){
     const line=lines[i],text=line.trim();
     if(!text||text.startsWith('%%'))continue;
+    if(moving&&/^(?:style|class|classDef)\s/.test(text))continue;
     if((text.match(/"/g)?.length??0)%2)return null;
     if(/^block(?:$|:)/.test(text)){depth++;continue}
     if(text==='end'){depth--;continue}
@@ -31,7 +32,7 @@ function locate(lines,header,id){
       const match=node.exec(line);
       if(!match)return null;
       if(match[1]===id){
-        if(target||depth)return null;
+        if(target||(depth&&!moving))return null;
         target={i,start,end:node.lastIndex,span:match[6]??'',label:match.slice(2,6).find(s=>s!==undefined)??id};
       }
       start=node.lastIndex;
@@ -39,6 +40,59 @@ function locate(lines,header,id){
     }
   }
   return depth?null:{target,columns,edges};
+}
+
+function parentOf(group,id){
+  for(const child of group.children){
+    if(child.id===id)return group;
+    const parent=parentOf(child,id);
+    if(parent)return parent;
+  }
+}
+
+function stackBelow(lines,header,newline,model,parse,id,anchor){
+  if(!anchor||id===anchor)return null;
+  for(let i=header+1;i<lines.length;i++){
+    if(lines[i].trimStart().startsWith('%%'))continue;
+    while((lines[i].match(/"/g)?.length??0)%2){
+      if(i+1===lines.length)return null;
+      lines[i]+=newline+lines.splice(i+1,1)[0];
+    }
+  }
+  const from=locate(lines,header,id,true)?.target;
+  const parent=parentOf(model.root,anchor);
+  if(!from||!parent)return null;
+  const original=lines[from.i];
+  const moved=original.slice(from.start,from.end-from.span.length);
+  const rest=original.slice(from.end);
+  lines[from.i]=rest.trim()?original.slice(0,from.start)+rest.trimStart():original.slice(0,from.start).trimEnd();
+  if(!lines[from.i])lines.splice(from.i,1);
+  const to=locate(lines,header,anchor,true)?.target;
+  if(!to)return null;
+  const line=lines[to.i],indent=line.match(/^\s*/)[0];
+  const before=line.slice(0,to.start).trimEnd(),after=line.slice(to.end).trimStart();
+  const join=parent!==model.root&&parent.columns===1;
+  const group=[];
+  if(before)group.push(before);
+  if(join){
+    group.push(indent+line.slice(to.start,to.end),indent+moved);
+  }else{
+    let n=1;
+    while(model.byId.has('column'+n))n++;
+    group.push(indent+'block:column'+n+to.span,indent+'  columns 1',
+      indent+'  '+line.slice(to.start,to.end-to.span.length),indent+'  '+moved,indent+'end');
+  }
+  if(after)group.push(indent+after);
+  lines.splice(to.i,1,...group);
+  const next=lines.join(newline),result=parse(next);
+  const column=parentOf(result.root,anchor);
+  if(column?.columns!==1||column.children[column.children.findIndex(node=>node.id===anchor)+1]?.id!==id)return null;
+  if(JSON.stringify(model.edges)!==JSON.stringify(result.edges))return null;
+  for(const [key,node] of model.byId){
+    const updated=result.byId.get(key);
+    if(!updated||updated.type!==node.type||updated.label!==node.label)return null;
+  }
+  return next;
 }
 
 export function editBlock(source,parse,action){
@@ -51,6 +105,7 @@ export function editBlock(source,parse,action){
     const empty=lines.slice(header+1).every(line=>!line.trim()||line.trimStart().startsWith('%%'));
     const model=parse(empty?source+newline+'columns auto':source);
     if(model.type!=='block')return null;
+    if(type==='stack')return stackBelow(lines,header,newline,model,parse,id,action.anchor);
     if((type==='add'||type==='shape')&&!shapes.has(shape))return null;
     if(type==='span'||(type==='columns'&&value!=='auto')){
       if(!/^[1-9]\d*$/.test(value)||!Number.isSafeInteger(Number(value)))return null;
