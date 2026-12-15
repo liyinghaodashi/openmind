@@ -10,7 +10,7 @@ try{
   for(let i=0;i<60&&!block();i++)await settle();
   block().click();
   const viewer=document.querySelector('.markdown-code-viewer');
-  const toggle=viewer.querySelector('.markdown-source-button');
+  const toggle=$('toggle-source'),label=$('source-toggle-label');
   const field=()=>viewer.querySelector('.markdown-mermaid-source-input');
   const sourceView=viewer.querySelector('.markdown-mermaid-source');
   const viewport=viewer.querySelector('.markdown-diagram-viewport');
@@ -21,18 +21,15 @@ try{
     field().dispatchEvent(new Event('input'));
     await wait(350);await settle();await state.queue.drain();
   };
-  assert(toggle&&toggle.getAttribute('aria-label')==='显示原文'&&toggle.getAttribute('aria-pressed')==='false','工作台应提供显示原文按钮');
-  assert(toggle.nextElementSibling===viewer.querySelector('.markdown-flow-direction'),'原文按钮应位于方向按钮左侧');
-  assert(toggle.textContent==='‹/›'&&!toggle.querySelector('svg')&&toggle.textContent===document.querySelector('#toggle-source span').textContent,'原文按钮应使用窗口原文按钮的 ‹/› 图标');
-  const directionBox=viewer.querySelector('.markdown-flow-direction').getBoundingClientRect(),toggleBox=toggle.getBoundingClientRect();
-  assert(toggleBox.width===directionBox.width&&toggleBox.height===directionBox.height,'原文按钮应与方向按钮等大');
+  assert(!viewer.querySelector('.markdown-source-button'),'工作台工具栏应移除原文按钮');
+  assert(toggle.getBoundingClientRect().width>0&&label.textContent==='原文'&&toggle.getAttribute('aria-pressed')==='false','标题栏应提供原文按钮');
   toggle.click();await settle();
   assert(!sourceView.hidden&&document.activeElement===field()&&field().value==='flowchart TD\nA[起点] --> B[终点]\n','原文模式应显示当前 Mermaid 代码');
   assert(viewport.hidden&&panel.hidden&&viewer.querySelector('.markdown-mermaid-divider').hidden,'原文模式应占满整个画布');
   assert(viewer.querySelector('.markdown-flow-direction').hidden&&viewer.querySelector('.markdown-diagram-zoom').hidden&&
     viewer.querySelector('[aria-label="导出为 PNG"]').hidden&&viewer.querySelector('.markdown-mermaid-type').hidden&&
     viewer.querySelector('.markdown-lane-actions').hidden,'原文模式应隐藏图表控件');
-  assert(toggle.getAttribute('aria-pressed')==='true'&&toggle.getAttribute('aria-label')==='显示图表','原文模式按钮状态错误');
+  assert(toggle.getAttribute('aria-pressed')==='true'&&label.textContent==='图表'&&$('source-panel').hidden,'原文模式按钮状态错误');
   const panes=viewer.querySelector('.markdown-mermaid-panes');
   assert(Math.abs(field().getBoundingClientRect().width-(panes.getBoundingClientRect().width-32))<2,'原文应占满整个画布宽度');
   await edit('flowchart TD\nA[起点] --> B[终点]\nC[新节点] --> B\n');
@@ -41,12 +38,12 @@ try{
   toggle.click();await settle();await state.queue.drain();
   assert(sourceView.hidden&&!viewport.hidden&&document.activeElement===toggle,'应返回图表并把焦点还给原文按钮');
   assert(viewer.querySelector('.markdown-swimlane-headers [data-id="C"]'),'编辑后的节点应出现在图表中');
-  assert(toggle.getAttribute('aria-label')==='显示原文'&&toggle.getAttribute('aria-pressed')==='false','返回图表后按钮状态错误');
+  assert(label.textContent==='原文'&&toggle.getAttribute('aria-pressed')==='false','返回图表后按钮状态错误');
   toggle.click();await settle();
   await edit('flowchart TD\nA -->');
   toggle.click();await settle();
   assert(!error.hidden&&error.textContent.includes('语法错误')&&viewport.hidden,'语法错误应提示');
-  assert(toggle.getBoundingClientRect().width>0&&toggle.getAttribute('aria-label')==='显示原文','语法错误时仍应能切换原文');
+  assert(toggle.getBoundingClientRect().width>0&&label.textContent==='原文','语法错误时仍应能切换原文');
   toggle.click();await settle();
   assert(field().value==='flowchart TD\nA -->','语法错误后应保留原文');
   await edit('flowchart TD\nA --> B\n');
@@ -57,5 +54,16 @@ try{
   assert(viewer.hidden,'原文模式按 Esc 应收起工作台');
   block().click();await settle();
   assert(viewer.hidden===false&&sourceView.hidden&&!viewport.hidden&&toggle.getAttribute('aria-pressed')==='false','重开工作台应回到图表');
+  const shortcut=()=>document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'/',metaKey:true,bubbles:true,cancelable:true}));
+  shortcut();await settle();
+  assert(!sourceView.hidden&&$('source-panel').hidden,'工作台内 ⌘/ 应打开当前图表原文');
+  field().value='flowchart TD\nA --> C\n';
+  field().dispatchEvent(new Event('input'));
+  shortcut();await settle();await state.queue.drain();
+  assert(sourceView.hidden&&file.source.includes('A --> C'),'切回图表应保存刚输入的原文');
+  toggle.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
+  assert(viewer.hidden&&toggle.getAttribute('aria-controls')==='source-panel','收起后应恢复文档原文入口');
+  toggle.click();await settle();
+  assert(!$('source-panel').hidden&&$('source-editor').value===file.source&&label.textContent==='正文','工作台外标题栏应显示整篇文档原文');
   window.webkit.messageHandlers.result.postMessage({passed:true,message:'PASS: Mermaid 工作台原文开关'});
 }catch(error){window.webkit.messageHandlers.result.postMessage({passed:false,message:error.message})}

@@ -381,20 +381,33 @@ function updateDocumentView(){
   $('canvas').hidden=opened&&!mind;
   const showMarkdown=opened&&!mind&&!state.sourceOpen;
   $('markdown-page').hidden=!showMarkdown;
-  if(!showMarkdown)markdown.dismissCodeViewer?.();
+  if(!showMarkdown)markdown.codeViewer?.dismiss();
   markdown.setHighlightsVisible?.(showMarkdown);
   $('source-panel').hidden=!opened||!state.sourceOpen;
   $('zoom-controls').hidden=!mind||!mindZoomControlsEnabled;
-  const sourceButton=$('toggle-source');
-  sourceButton.hidden=!sourceViewEnabled;
-  sourceButton.disabled=!opened||!sourceViewEnabled;
-  sourceButton.setAttribute('aria-pressed',String(opened&&state.sourceOpen));
-  $('source-toggle-label').textContent=opened&&!mind&&state.sourceOpen?'正文':'原文';
-  sourceButton.title=opened&&!mind?(state.sourceOpen?'返回正文编辑（⌘/）':'切换到 Markdown 原文（⌘/）'):'显示 Markdown 原文';
-  if(opened&&!mind)sourceButton.setAttribute('aria-keyshortcuts','Meta+/');
-  else sourceButton.removeAttribute('aria-keyshortcuts');
+  updateSourceButton();
   markdown.setReadOnly(preview||!opened||mind||state.blocked||state.closing||state.navigating||state.fileDragging||state.sourceOpen);
   if(!opened)documentSearch.close(false);
+}
+
+function updateSourceButton(){
+  const button=$('toggle-source'),viewer=markdown.codeViewer;
+  const opened=!!state.snapshot,isMarkdown=opened&&!isMindMapPath(state.snapshot.path);
+  const sourceOpen=viewer?.isOpen?viewer.sourceOpen:opened&&state.sourceOpen;
+  button.hidden=!sourceViewEnabled;
+  button.disabled=!opened||!sourceViewEnabled;
+  button.setAttribute('aria-pressed',String(sourceOpen));
+  if(viewer?.isOpen){
+    $('source-toggle-label').textContent=sourceOpen?'图表':'原文';
+    button.title=sourceOpen?'返回 Mermaid 图表（⌘/）':'显示 Mermaid 原文（⌘/）';
+    button.setAttribute('aria-controls','markdown-mermaid-source');
+  }else{
+    $('source-toggle-label').textContent=isMarkdown&&sourceOpen?'正文':'原文';
+    button.title=isMarkdown?(sourceOpen?'返回正文编辑（⌘/）':'切换到 Markdown 原文（⌘/）'):'显示 Markdown 原文';
+    button.setAttribute('aria-controls','source-panel');
+  }
+  if(isMarkdown)button.setAttribute('aria-keyshortcuts','Meta+/');
+  else button.removeAttribute('aria-keyshortcuts');
 }
 
 function applySnapshot(snapshot,{resetView=false,external=false,restoreFolds=false,fromPeer=false}={}){
@@ -934,6 +947,7 @@ async function toggleSource(open=!state.sourceOpen){
 }
 function setSourceViewEnabled(enabled){
   sourceViewEnabled=enabled;
+  if(!enabled)markdown.codeViewer?.showSource(false);
   if(!enabled&&state.sourceOpen){
     if(state.snapshot&&!isMindMapPath(state.snapshot.path))markdown.load(state.snapshot.source,{session:state.snapshot.session,path:state.snapshot.path});
     state.sourceOpen=false;
@@ -1002,15 +1016,27 @@ document.addEventListener('keydown',event=>{
     if(!document.querySelector('dialog[open]'))paneHost.handleSidebarShortcut(event);
   }else handleSidebarShortcut(event);
 },true);
-$('toggle-source').onclick=()=>void toggleSource();
+function toggleCurrentSource(){
+  const viewer=markdown.codeViewer;
+  if(!viewer?.isOpen)return toggleSource();
+  if(state.navigating||!sourceViewEnabled||switchingCompactWindow)return;
+  viewer.showSource(!viewer.sourceOpen);
+  if(!viewer.sourceOpen)$('toggle-source').focus({preventScroll:true});
+}
+$('toggle-source').onclick=toggleCurrentSource;
+$('toggle-source').addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&markdown.codeViewer?.isOpen){
+    event.preventDefault();event.stopPropagation();markdown.codeViewer.dismiss(true);
+  }
+});
 document.addEventListener('keydown',event=>{
   if(!event.metaKey||event.ctrlKey||event.altKey||event.shiftKey||event.key!=='/')return;
   if(event.defaultPrevented||event.isComposing||event.keyCode===229||state.composing)return;
-  if(!state.snapshot||isMindMapPath(state.snapshot.path)||!sourceViewEnabled||compactWindow||switchingCompactWindow)return;
+  if(!state.snapshot||isMindMapPath(state.snapshot.path)||!sourceViewEnabled||(compactWindow&&!markdown.codeViewer?.isOpen)||switchingCompactWindow)return;
   if(document.body.classList.contains('settings-open')||document.querySelector('dialog[open]'))return;
   event.preventDefault();
   event.stopImmediatePropagation();
-  if(!event.repeat)void toggleSource();
+  if(!event.repeat)void toggleCurrentSource();
 },true);
 $('markdown-editor').addEventListener('click',event=>{
   const link=event.target.closest('a'),inline=event.target.closest('[data-type="a"]');
@@ -1120,7 +1146,7 @@ async function finishAppClose(windowOnly){
 }
 
 await Promise.all([settings.ready,markdown.ready]);
-markdown.dismissCodeViewer=bindCodeViewer(markdown.container,markdown.editable,(body,source)=>markdown.replaceCodeSource(body,source),exportMermaidPng);
+markdown.codeViewer=bindCodeViewer(markdown.container,markdown.editable,(body,source)=>markdown.replaceCodeSource(body,source),exportMermaidPng,updateSourceButton);
 const tableActions=markdown.tableActions=new TableActions(markdown);
 if(paneHost){
   let locked=false;

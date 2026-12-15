@@ -221,8 +221,8 @@
 
 .markdown-lane-actions>button:not(.markdown-delete-item)::before{content:"+";font:18px/1 system-ui}
 .markdown-lane-actions button:hover:enabled{background:var(--color-diagram-action-hover)}
-.markdown-flow-direction,.markdown-source-button{width:32px;height:32px;border-radius:8px;padding:0;justify-content:center;background:var(--markdown-block-background);color:var(--markdown-text)}
-.markdown-flow-direction:hover:enabled,.markdown-source-button:hover:enabled{color:var(--color-surface)}
+.markdown-flow-direction{width:32px;height:32px;border-radius:8px;padding:0;justify-content:center;background:var(--markdown-block-background);color:var(--markdown-text)}
+.markdown-flow-direction:hover:enabled{color:var(--color-surface)}
 .markdown-flow-direction[value="LR"] svg{transform:rotate(90deg)}
 .markdown-lane-actions .markdown-delete-item{background:var(--color-gray-239);color:var(--color-danger)}
 .markdown-lane-actions .markdown-delete-item:hover:enabled{background:var(--color-gray-222)}
@@ -277,6 +277,4 @@ textarea.markdown-node-label-input{display:block;min-width:0;min-height:0;paddin
 
 .markdown-mermaid-source{position:absolute;inset:0}
 .markdown-mermaid-source-input{display:block;box-sizing:border-box;width:100%;height:100%;padding:16px;border:0;border-radius:12px;resize:none;background:var(--markdown-block-background);color:var(--markdown-text);font:13px/1.65 ui-monospace,SFMono-Regular,"SF Mono",Menlo,"PingFang SC",monospace;tab-size:2;white-space:pre;overflow:auto;outline:none;-webkit-user-select:text;user-select:text;box-shadow:inset 0 1px 1px var(--color-glass-highlight),inset 0 0 0 1px var(--color-diagram-inset)}
-.markdown-source-button[aria-pressed=true]{background:var(--color-gray-37);color:var(--color-surface)}
-.markdown-source-button span{font-size:16px;line-height:1}
 .markdown-code-viewer .markdown-mermaid-panes[data-source]{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}

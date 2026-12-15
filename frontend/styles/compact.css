@@ -1,4 +1,4 @@
-.compact-window #sidebar,.compact-window #toggle-sidebar,.compact-window #toggle-source{display:none!important}
+.compact-window #sidebar,.compact-window #toggle-sidebar,.compact-window #toggle-source[aria-controls="source-panel"]{display:none!important}
 .compact-window #workspace-page>.toolbar{position:relative;height:48px;justify-content:center;padding:0 82px;border-bottom:0}
 .compact-window .toolbar-actions{position:absolute;right:10px;top:9px;gap:4px}
 .compact-window .toolbar-actions .pin-toggle{width:30px;height:30px}

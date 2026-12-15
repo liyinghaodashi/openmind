@@ -26,7 +26,7 @@ function currentType(source){
   return '';
 }
 
-export function bindCodeViewer(container,editable,replaceSource,exportPng){
+export function bindCodeViewer(container,editable,replaceSource,exportPng,onViewChange){
   const viewer=document.createElement('section');
   viewer.className='markdown-code-viewer';
   viewer.setAttribute('aria-label','放大的代码块');
@@ -64,6 +64,7 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng){
   error.setAttribute('role','status');
   const sourcePane=document.createElement('div');
   sourcePane.className='markdown-mermaid-source';
+  sourcePane.id='markdown-mermaid-source';
   sourcePane.hidden=true;
   const sourceInput=document.createElement('textarea');
   sourceInput.className='markdown-mermaid-source-input';
@@ -86,12 +87,6 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng){
   const zoomIn=iconButton('放大','M3 8h10M8 3v10');
   const resetButton=iconButton('复位','M3 2v4h4M3 6a5.5 5.5 0 1 1-.2 4');
   const exportButton=iconButton('导出为 PNG','M8 10V2m-3 3 3-3 3 3M2 9v4h12V9');
-  const sourceButton=document.createElement('button');
-  sourceButton.type='button';
-  sourceButton.className='markdown-code-button markdown-source-button';
-  sourceButton.innerHTML='<span aria-hidden="true">‹/›</span>';
-  sourceButton.setAttribute('aria-label','显示原文');
-  sourceButton.setAttribute('aria-pressed','false');
   exportButton.title='导出为 PNG';
   exportButton.addEventListener('click',async()=>{
     const url=previews.get(active)?.url;
@@ -133,7 +128,7 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng){
   const viewControls=document.createElement('div');
   viewControls.className='markdown-diagram-view-controls';
   viewControls.addEventListener('keydown',navigateViewControls);
-  viewControls.append(sourceButton,lanes.direction,zoomControls);
+  viewControls.append(lanes.direction,zoomControls);
   toolbar.append(type.element,lanes.actions,viewControls,exportButton,close);
   panes.append(toolbar,canvas,divider,panel);
   const stopResize=bindSplitDivider(divider,canvas);
@@ -255,13 +250,11 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng){
     sourcePane.hidden=!sourceOpen;
     viewport.hidden=sourceOpen||!ready;
     error.hidden=sourceOpen||ready;
-    viewControls.hidden=false;
+    viewControls.hidden=sourceOpen||!ready;
     zoomControls.hidden=exportButton.hidden=sourceOpen||!ready;
     type.element.hidden=lanes.actions.hidden=sourceOpen;
     lanes.direction.hidden=sourceOpen||!preview?.geometry?.type;
     panel.hidden=divider.hidden=sourceOpen;
-    sourceButton.setAttribute('aria-pressed',String(sourceOpen));
-    sourceButton.setAttribute('aria-label',sourceOpen?'显示图表':'显示原文');
   }
   function showDiagram(preview){
     lanes.show(preview.geometry);
@@ -295,10 +288,9 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng){
       flushSourceEdit();
       sourceOpen=false;
       syncView(previews.get(active));
-      sourceButton.focus({preventScroll:true});
     }
+    onViewChange();
   }
-  sourceButton.addEventListener('click',()=>showSource(!sourceOpen));
   sourceInput.addEventListener('input',()=>{
     clearTimeout(sourceTimer);
     sourceTimer=setTimeout(flushSourceEdit,300);
@@ -322,6 +314,7 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng){
     viewer.hidden=true;
     editable.inert=false;
     content.replaceChildren();
+    onViewChange();
     if(restoreFocus)button?.focus({preventScroll:true});
   }
   function open(block){
@@ -332,6 +325,7 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng){
     showDiagram(previews.get(block));
     viewer.hidden=false;
     editable.inert=true;
+    onViewChange();
     close.focus({preventScroll:true});
   }
   let caretBlock;
@@ -440,5 +434,5 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng){
   new MutationObserver(schedule).observe(editable,{subtree:true,childList:true,characterData:true,attributes:true});
   new ResizeObserver(schedule).observe(container);
   schedule();
-  return dismiss;
+  return {dismiss,showSource,get isOpen(){return !!active},get sourceOpen(){return sourceOpen}};
 }
