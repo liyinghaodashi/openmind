@@ -23,6 +23,30 @@ function ensureSwimlaneLength(root, direction) {
   root.setAttribute(dimension, viewBox[index]);
 }
 
+function cropInlineBlock(root){
+  const host=document.createElement('div');
+  host.style.cssText='position:fixed;visibility:hidden;pointer-events:none;inset:0;overflow:hidden';
+  host.setAttribute('aria-hidden','true');
+  host.attachShadow({mode:'closed'}).append(root);
+  document.body.append(host);
+  try{
+    const box=root.getBBox();
+    if(!box.width||!box.height)return;
+    const view=root.viewBox.baseVal;
+    const padding=8;
+    const x=Math.max(view.x,Math.floor(box.x-padding));
+    const y=Math.max(view.y,Math.floor(box.y-padding));
+    const right=Math.min(view.x+view.width,Math.ceil(box.x+box.width+padding));
+    const bottom=Math.min(view.y+view.height,Math.ceil(box.y+box.height+padding));
+    const width=right-x,height=bottom-y;
+    if(width<=0||height<=0||(width===view.width&&height===view.height))return;
+    root.setAttribute('viewBox',[x,y,width,height].join(' '));
+    root.setAttribute('width',width);
+    root.setAttribute('height',height);
+    return {svg:new XMLSerializer().serializeToString(root),height};
+  }finally{host.remove()}
+}
+
 export function createMermaidPreview({render, parse, detectType}, source, {geometryOnly=false}={}) {
   try {
     const layoutSource=recoverSwimlaneOrder(source);
@@ -38,7 +62,7 @@ export function createMermaidPreview({render, parse, detectType}, source, {geome
     }
     const {svg, height} = render(eventModel??layoutSource, options);
     let diagram = svg;
-    let geometry,cards,cardViewBox;
+    let geometry,cards,cardViewBox,cropped;
     if(svg.includes('class="pele pele-eventmodeling"')){
       const root=new DOMParser().parseFromString(svg,'image/svg+xml').documentElement;
       if(eventModel){
@@ -126,6 +150,9 @@ export function createMermaidPreview({render, parse, detectType}, source, {geome
         }
       }
       geometry = {positions,type:block?'block':swimlane?'swimlane':'flowchart', direction:model.direction, viewBox:root.getAttribute('viewBox'), headers, nodes, groups};
+      if(block&&!geometryOnly&&model.root.children.some(node=>node.type==='space')){
+        cropped=cropInlineBlock(root);
+      }
       if(swimlane){
         const style=root.ownerDocument.createElementNS(root.namespaceURI,'style');
         style.textContent=`
@@ -140,10 +167,14 @@ export function createMermaidPreview({render, parse, detectType}, source, {geome
     }
     if(geometryOnly)return {geometry};
     const palette = stylesheetText('/styles/colors.css');
-    const themed = diagram.replace('style="', 'style="' + theme)
-      .replace(/<svg\b[^>]*>/, tag => tag + '<style>' + palette + '</style>');
-    const blob = new Blob([themed], {type:'image/svg+xml'});
-    const url = URL.createObjectURL(blob);
+    function imageBlob(markup){
+      const themed = markup.replace('style="', 'style="' + theme)
+        .replace(/<svg\b[^>]*>/, tag => tag + '<style>' + palette + '</style>');
+      return new Blob([themed], {type:'image/svg+xml'});
+    }
+    const blob=imageBlob(diagram);
+    const url=URL.createObjectURL(blob);
+    const inline=cropped&&{url:URL.createObjectURL(imageBlob(cropped.svg)),height:cropped.height};
     function deletionPreview(edgeIds){
       const edges=edgeIds.map(id=>'.pele-edge[data-id="'+CSS.escape(id)+'"]').join(',');
       const selector=':is('+edges+')';
@@ -152,7 +183,7 @@ export function createMermaidPreview({render, parse, detectType}, source, {geome
       const style='<style><![CDATA['+css+']]></style></svg>';
       return URL.createObjectURL(new Blob([blob.slice(0,-'</svg>'.length),style],{type:blob.type}));
     }
-    return {source, url, cards, cardViewBox, deletionPreview, height:geometry?Number(geometry.viewBox.split(/\s+/)[3]):height, geometry};
+    return {source, url, inline, cards, cardViewBox, deletionPreview, height:geometry?Number(geometry.viewBox.split(/\s+/)[3]):height, geometry};
   } catch (error) {
     return {source, error:error.message || '请检查 Mermaid 语法'};
   }

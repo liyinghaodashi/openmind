@@ -206,6 +206,7 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
   function clearPreview(block){
     const preview=previews.get(block);
     if(preview?.url)URL.revokeObjectURL(preview.url);
+    if(preview?.inline)URL.revokeObjectURL(preview.inline.url);
     previews.delete(block);
     block.removeAttribute('data-mermaid-preview');
     block.style.removeProperty('--mermaid-image');
@@ -222,8 +223,9 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
     const preview=createMermaidPreview(renderer,source);
     previews.set(block,preview);
     if(preview.url){
-      block.style.setProperty('--mermaid-image','url("'+preview.url+'")');
-      block.style.setProperty('--mermaid-height',Math.min(360,preview.height+24)+'px');
+      const inline=preview.inline??preview;
+      block.style.setProperty('--mermaid-image','url("'+inline.url+'")');
+      block.style.setProperty('--mermaid-height',Math.min(360,inline.height+24)+'px');
     }
     block.dataset.mermaidPreview=preview.url?'ready':'error';
     if(block===active)refreshDiagram(block,preview);
