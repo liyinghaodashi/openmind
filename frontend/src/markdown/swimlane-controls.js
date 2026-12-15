@@ -35,7 +35,7 @@ function insertNode(source,laneId,diagram,parentId){
   return lines.join('\n');
 }
 
-export function createSwimlaneControls(panel,onInsert){
+export function createSwimlaneControls(panel,onInsert,onEdgeHover){
   const flow=createFlowchartControls(onInsert);
   let diagram;
   const overlay=document.createElementNS(svgNamespace,'g');
@@ -85,6 +85,7 @@ export function createSwimlaneControls(panel,onInsert){
   const heading=document.createElement('h2');
   heading.textContent='节点连线';
   function select(item,pointer=false){
+    onEdgeHover();
     if(item?.kind==='node'){
       if(!panelOpen)panel.toggleAttribute('data-slide-in',pointer);
       panelOpen=true;
@@ -111,6 +112,10 @@ export function createSwimlaneControls(panel,onInsert){
         remove.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7"/></svg>';
         remove.setAttribute('aria-label','删除连接：'+inspected.label+' → '+target.label);
         remove.disabled=add.disabled;
+        remove.addEventListener('pointerenter',event=>{
+          if(!remove.disabled&&event.pointerType!=='touch')onEdgeHover(edge.edgeIds);
+        });
+        remove.addEventListener('pointerleave',()=>onEdgeHover());
         remove.addEventListener('click',()=>onInsert((source,parse)=>removeSwimlaneConnection(source,startId,target.id,parse,diagram.type==='flowchart'?edge.id:undefined),'此连接使用了复合语法，请在 Mermaid 源码中删除。'));
         const card=connection.cloneNode(false);
         card.append(from.cloneNode(true),arrow.cloneNode(true),label,edgeLabelInput(edge,add.disabled,onInsert));
@@ -289,6 +294,7 @@ export function createSwimlaneControls(panel,onInsert){
     deleteItem.click();
     return true;
   },setReadOnly(value){
+    if(value)onEdgeHover();
     flow.setReadOnly(value);
     deleteItem.disabled=newLane.disabled=add.disabled=value;
     for(const button of panel.querySelectorAll('.markdown-remove-connection,.markdown-edge-label,.markdown-flow-position button'))button.disabled=value;

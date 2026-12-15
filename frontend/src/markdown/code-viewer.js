@@ -45,7 +45,7 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
   diagram.id='markdown-mermaid-diagram';
   diagram.setAttribute('aria-label','Mermaid 图表');
   let image=document.createElementNS(svgNamespace,'image');
-  let pendingImage;
+  let pendingImage,hoverUrl;
   diagram.append(image);
   const divider=document.createElement('div');
   divider.className='markdown-mermaid-divider';
@@ -120,7 +120,19 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
     }
     if(next===source)return;
     applyEdit(body,next);
-  });
+  },previewEdgeDeletion);
+  function previewEdgeDeletion(edgeIds){
+    const preview=previews.get(active);
+    if(hoverUrl){
+      if(image.getAttribute('href')===hoverUrl && preview?.url)image.setAttribute('href',preview.url);
+      URL.revokeObjectURL(hoverUrl);
+      hoverUrl=undefined;
+    }
+    if(edgeIds && !sourceOpen && !pendingImage && preview?.geometry){
+      hoverUrl=preview.deletionPreview(edgeIds);
+      image.setAttribute('href',hoverUrl);
+    }
+  }
   viewport.addEventListener('click',event=>{
     if(!event.target.closest('[data-kind]'))lanes.clearSelection();
   });
@@ -279,6 +291,7 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
   function showSource(next){
     if(!active||sourceOpen===next)return;
     if(next){
+      previewEdgeDeletion();
       sourceOpen=true;
       sourceInput.value=blockSource(active);
       syncView(previews.get(active));

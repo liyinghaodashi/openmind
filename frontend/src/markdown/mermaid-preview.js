@@ -69,9 +69,11 @@ export function createMermaidPreview({render, parse, detectType}, source) {
       }));
       for (const edge of model.edges) {
         const start = byId.get(edge.start), target = byId.get(edge.end);
-        if (start && target && edge.stroke !== 'invisible' && (!swimlane || !start.targets.has(target))){
-          start.targets.set(swimlane?target:edge.id,{target,id:edge.id,start:edge.start,end:edge.end,label:labels.get(edge.id)||''});
-        }
+        if (!start || !target || edge.stroke==='invisible') continue;
+        const key=swimlane?target:edge.id;
+        const row=start.targets.get(key);
+        if(row)row.edgeIds.push(edge.id);
+        else start.targets.set(key,{target,id:edge.id,edgeIds:[edge.id],start:edge.start,end:edge.end,label:labels.get(edge.id)||''});
       }
       geometry = {positions,type:swimlane?'swimlane':'flowchart', direction:model.direction, viewBox:root.getAttribute('viewBox'), headers, nodes};
       if(swimlane){
@@ -89,8 +91,17 @@ export function createMermaidPreview({render, parse, detectType}, source) {
     const palette = stylesheetText('/styles/colors.css');
     const themed = diagram.replace('style="', 'style="' + theme)
       .replace(/<svg\b[^>]*>/, tag => tag + '<style>' + palette + '</style>');
-    const url = URL.createObjectURL(new Blob([themed], {type:'image/svg+xml'}));
-    return {source, url, height:geometry?Number(geometry.viewBox.split(/\s+/)[3]):height, geometry};
+    const blob = new Blob([themed], {type:'image/svg+xml'});
+    const url = URL.createObjectURL(blob);
+    function deletionPreview(edgeIds){
+      const edges=edgeIds.map(id=>'.pele-edge[data-id="'+CSS.escape(id)+'"]').join(',');
+      const selector=':is('+edges+')';
+      const css=selector+' > :not([stroke="none"]){stroke:var(--color-danger)!important}'+
+        selector+' > .pele-marker[fill]:not([fill="none"]){fill:var(--color-danger)!important}';
+      const style='<style><![CDATA['+css+']]></style></svg>';
+      return URL.createObjectURL(new Blob([blob.slice(0,-'</svg>'.length),style],{type:blob.type}));
+    }
+    return {source, url, deletionPreview, height:geometry?Number(geometry.viewBox.split(/\s+/)[3]):height, geometry};
   } catch (error) {
     return {source, error:error.message || '请检查 Mermaid 语法'};
   }
