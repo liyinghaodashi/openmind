@@ -69,6 +69,7 @@ export class MarkdownEditor {
       this.prepareBlankLineInput();
       this.handleListCodeContinuation(event);
       this.handleHeadingContinuation(event);
+      this.handleParagraphEnter(event);
     },true);
     this.editable.addEventListener('input',event=>{if(event.inputType==='insertParagraph'&&this.headingContinuation)this.headingContinuation.source=this.editor.getValue();if(!event.isComposing)this.flush()});
   }
@@ -127,6 +128,20 @@ export class MarkdownEditor {
     if(!text.data.startsWith('\u200B'))text.insertData(0,'\u200B');
     range.setStart(text,1);
     range.collapse(true);selection.removeAllRanges();selection.addRange(range);
+    this.flush();
+  }
+  handleParagraphEnter(event) {
+    if(event.inputType!=='insertParagraph'||event.defaultPrevented||this.composing||event.isComposing||!this.loaded)return;
+    const selection=window.getSelection();
+    if(!selection?.rangeCount||!selection.isCollapsed)return;
+    const node=selection.anchorNode;
+    const paragraph=(node.nodeType===Node.ELEMENT_NODE?node:node.parentElement)?.closest('p');
+    if(paragraph?.parentElement!==this.editable)return;
+    event.preventDefault();
+    const lineBreak=document.createTextNode('\n\u200B');
+    selection.getRangeAt(0).insertNode(lineBreak);
+    selection.collapse(lineBreak,lineBreak.length);
+    this.editor.vditor.undo.addToUndoStack(this.editor.vditor);
     this.flush();
   }
   handleListCodeContinuation(event) {
