@@ -16,11 +16,38 @@ function iconButton(label,path){
 }
 
 const defaultLanes='  subgraph lane1["泳道 1"]\n  end\n  subgraph lane2["泳道 2"]\n  end';
-const diagramTemplates={swimlane:'swimlane-beta TB\n'+defaultLanes,flowchart:'flowchart TD',block:'block\n  columns 3'};
+export const diagramTemplates={
+  eventmodeling:`eventmodeling
+
+timeframe 01 ui CartUI
+timeframe 02 command AddItem [[AddItem01]]
+timeframe 03 event ItemAdded [[ItemAdded]]
+timeframe 04 command AddItem [[AddItem02]]
+timeframe 05 event ItemAdded [[ItemAdded]]
+
+data AddItem01 {
+  description: 'john'
+  image: 'avatar_john'
+  price: 20.4
+}
+
+data AddItem02 {
+  description: 'jack'
+  image: 'avatar_jack'
+  price: 12.5
+}
+
+data ItemAdded {
+  description: string
+  image: string
+  price: number
+}`,
+  swimlane:'swimlane-beta TB\n'+defaultLanes,flowchart:'flowchart TD',block:'block\n  columns 3'};
 const emptyDeclaration=/^(?:swimlane-beta|flowchart|graph)(?:[ \t]+(?:TD|TB|LR|RL|BT))?[ \t]*;?$/i;
 
-function currentType(source){
+export function currentType(source){
   const declaration=source.trimStart().replace(/^---[^\S\n]*\n[\s\S]*?\n---(?:\n|$)/,'').replace(/^(?:\s*%%[^\n]*(?:\n|$))*/, '').trimStart();
+  if(/^eventmodeling(?=\s|$)/i.test(declaration))return 'eventmodeling';
   if(/^swimlane-beta\b/i.test(declaration))return 'swimlane';
   if(/^block(?:-beta)?(?=\s|$)/i.test(declaration))return 'block';
   if(/^(?:flowchart|graph)\b/i.test(declaration))return 'flowchart';
@@ -406,7 +433,12 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
       applyEdit(body,original+'\n  columns 3\n');
       return;
     }
-    const headerOnly=emptyDeclaration.test(original);
+    const emptyEvent=/^eventmodeling$/i.test(original);
+    if(sameType&&emptyEvent){
+      applyEdit(body,diagramTemplates.eventmodeling+'\n');
+      return;
+    }
+    const headerOnly=emptyEvent||emptyDeclaration.test(original);
     if(sameType&&!(target==='swimlane'&&headerOnly))return;
     if(original&&!headerOnly&&original!==diagramTemplates.swimlane){
       dialog.returnValue='cancel';
@@ -436,7 +468,7 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
       if(!event.repeat)undoEdit();
       return;
     }
-    if(event.metaKey||sourceOpen||event.key!=='Tab'||event.target.closest('.markdown-lane-actions .markdown-mermaid-type,.markdown-flow-position')||!type.element.querySelector('[role=listbox]').hidden)return;
+    if(event.metaKey||sourceOpen||event.key!=='Tab'||!previews.get(active)?.geometry||event.target.closest('.markdown-lane-actions .markdown-mermaid-type,.markdown-flow-position')||!type.element.querySelector('[role=listbox]').hidden)return;
     event.preventDefault();
     if(!event.repeat)lanes.addNode(true);
   });

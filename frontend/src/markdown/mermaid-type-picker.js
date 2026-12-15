@@ -1,7 +1,8 @@
 const kinds=[
   {value:'block',label:'块图',path:'M3 3h14v5H3z M3 11h5v6H3z M11 11h6v6h-6z'},
   {value:'swimlane',label:'泳道图',path:'M3 3h14v14H3z M3 9.5h14 M7 3v14'},
-  {value:'flowchart',label:'流程图',path:'M7 2h6v4H7z M10 6v4 M4.5 13v-3h11v3 M2 13h5v4H2z M13 13h5v4h-5z'}
+  {value:'flowchart',label:'流程图',path:'M7 2h6v4H7z M10 6v4 M4.5 13v-3h11v3 M2 13h5v4H2z M13 13h5v4h-5z'},
+  {value:'eventmodeling',label:'事件建模图',path:'M2 2h7v4H2z M6 8h8v4H6z M11 14h7v4h-7z M7 6v2 M13 12v2'}
 ];
 
 function icon(path){
