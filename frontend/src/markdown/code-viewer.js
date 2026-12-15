@@ -164,9 +164,9 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
     }
   }
   viewport.addEventListener('click',event=>{
-    if(!event.target.closest('[data-kind]'))lanes.clearSelection();
+    if(!previews.get(active)?.cards&&!event.target.closest('[data-kind]'))lanes.clearSelection();
   });
-  const events=createEventControls(viewer,(preview,change)=>{
+  const events=createEventControls(panel,(preview,change)=>{
     const body=active?.querySelector('pre code');
     if(!body||editable.getAttribute('aria-readonly')==='true'||previews.get(active)!==preview||preview.source!==blockSource()){
       throw Error('图表已变化，请重新打开卡片。');
@@ -179,7 +179,7 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
   viewControls.className='markdown-diagram-view-controls';
   viewControls.addEventListener('keydown',navigateViewControls);
   viewControls.append(lanes.direction,zoomControls);
-  toolbar.append(type.element,lanes.actions,events.actions,viewControls,exportButton,close);
+  toolbar.append(type.element,lanes.actions,viewControls,exportButton,close);
   panes.append(toolbar,canvas,divider,panel);
   const stopResize=bindSplitDivider(divider,canvas);
 
@@ -304,7 +304,6 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
     zoomControls.hidden=exportButton.hidden=sourceOpen||!ready;
     type.element.hidden=sourceOpen;
     lanes.actions.hidden=sourceOpen||!!preview?.cards;
-    events.actions.hidden=sourceOpen||!preview?.cards;
     lanes.direction.hidden=sourceOpen||!preview?.geometry?.type||preview.geometry.type==='block';
     panel.hidden=divider.hidden=sourceOpen;
   }
