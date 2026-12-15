@@ -101,7 +101,7 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover){
     actions.replaceChildren();
     if(diagram?.type==='block'){
       panel.replaceChildren();
-      if(inspected)panel.append(block.columnControl(diagram.nodes,inspected,add.disabled));
+      if(item)panel.append(block.layoutControls(diagram.nodes,item,add.disabled));
       else panelOpen=false;
     }else if(inspected){
       const startId=inspected.id;
@@ -247,6 +247,7 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover){
   }
   function show(geometry){
     const activePicker=actions.contains(document.activeElement)&&document.activeElement.getAttribute('aria-controls');
+    const focusedControl=document.activeElement.closest('.markdown-block-layout button');
     const restorePositionFocus=panel.contains(document.activeElement)&&document.activeElement.closest('.markdown-flow-position');
     cancelEdit?.();
     cancelEdit=undefined;
@@ -293,7 +294,11 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover){
     }
     select(items.find(item=>item.id===selected?.id&&item.kind===selected.kind));
     if(activePicker)actions.querySelector('[aria-controls="'+activePicker+'"]')?.focus({preventScroll:true});
-    if(restorePositionFocus)panel.querySelector('.markdown-flow-position [aria-haspopup=listbox]')?.focus({preventScroll:true});
+    if(focusedControl){
+      const menu=focusedControl.getAttribute('aria-controls');
+      const control=menu?panel.querySelector('[aria-controls="'+menu+'"]'):panel.querySelector('.markdown-block-directions [value="'+focusedControl.value+'"]');
+      (control||panel.querySelector('[aria-controls="block-column-options"]'))?.focus({preventScroll:true});
+    }else if(restorePositionFocus)panel.querySelector('.markdown-flow-position [aria-haspopup=listbox]')?.focus({preventScroll:true});
   }
   function showStatus(text){
     panelOpen=true;
@@ -314,7 +319,6 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover){
     for(const button of actions.querySelectorAll('.markdown-mermaid-type button'))button.disabled=value;
     deleteItem.disabled=newLane.disabled=add.disabled=value;
     for(const button of panel.querySelectorAll('.markdown-remove-connection,.markdown-edge-label,.markdown-flow-position button'))button.disabled=value;
-    const column=panel.querySelector('[aria-controls="block-column-options"]');
-    if(column)column.disabled=value||diagram.nodes.length<2;
+    panel.querySelector('.markdown-block-layout')?.setReadOnly(value);
   }};
 }

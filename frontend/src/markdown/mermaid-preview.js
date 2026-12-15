@@ -48,6 +48,12 @@ export function createMermaidPreview({render, parse, detectType}, source) {
         return {kind:'lane', tag:'rect', id, label:lane.textContent.trim() || id, x:header.getAttribute('x'), y:header.getAttribute('y'),
           width:header.getAttribute('width'), height:header.getAttribute('height')};
       });
+      const parents=new Map();
+      if(block){
+        for(const group of [model.root,...model.byId.values()]){
+          if(group.type==='composite')for(const child of group.children)parents.set(child.id,group);
+        }
+      }
       const nodes = [];
       for (const node of root.querySelectorAll('.pele-node[data-id]')) {
         const shape = node.querySelector('rect, ellipse, circle, polygon, path');
@@ -61,7 +67,7 @@ export function createMermaidPreview({render, parse, detectType}, source) {
         const lines=[...node.querySelectorAll('.pele-label > tspan[y]')];
         const label=lines.length?lines.map(line=>line.textContent===' '?'':line.textContent).join('\n'):node.textContent.trim();
         const definition=(block?model.byId:model.nodes).get(id);
-        nodes.push({kind:'node', tag:shape.localName, id, shape:definition?.type, span:definition?.widthInColumns, label:label || id, attributes, targets:new Map()});
+        nodes.push({kind:'node',parent:parents.get(id), tag:shape.localName, id, shape:definition?.type, span:definition?.widthInColumns, label:label || id, attributes, targets:new Map()});
       }
       if(!block){
         const byId = new Map(nodes.map(node => [node.id, node]));

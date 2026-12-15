@@ -1,3 +1,5 @@
+import {layoutBlock} from './block-layout.js';
+
 const shapes=new Map([['square',['[',']']],['round',['(',')']],['diamond',['{','}']],['circle',['((', '))']]]);
 
 function declaration(id,shape,label){
@@ -50,15 +52,19 @@ function parentOf(group,id){
   }
 }
 
-function stackBelow(lines,header,newline,model,parse,id,anchor){
-  if(!anchor||id===anchor)return null;
+function joinQuotedLines(lines,header,newline){
   for(let i=header+1;i<lines.length;i++){
     if(lines[i].trimStart().startsWith('%%'))continue;
     while((lines[i].match(/"/g)?.length??0)%2){
-      if(i+1===lines.length)return null;
+      if(i+1===lines.length)return false;
       lines[i]+=newline+lines.splice(i+1,1)[0];
     }
   }
+  return true;
+}
+
+function stackBelow(lines,header,newline,model,parse,id,anchor){
+  if(!anchor||id===anchor)return null;
   const from=locate(lines,header,id,true)?.target;
   const parent=parentOf(model.root,anchor);
   if(!from||!parent)return null;
@@ -89,6 +95,7 @@ function stackBelow(lines,header,newline,model,parse,id,anchor){
   if(column?.columns!==1||column.children[column.children.findIndex(node=>node.id===anchor)+1]?.id!==id)return null;
   if(JSON.stringify(model.edges)!==JSON.stringify(result.edges))return null;
   for(const [key,node] of model.byId){
+    if(node.type==='space')continue;
     const updated=result.byId.get(key);
     if(!updated||updated.type!==node.type||updated.label!==node.label)return null;
   }
@@ -105,6 +112,8 @@ export function editBlock(source,parse,action){
     const empty=lines.slice(header+1).every(line=>!line.trim()||line.trimStart().startsWith('%%'));
     const model=parse(empty?source+newline+'columns auto':source);
     if(model.type!=='block')return null;
+    if(['sort','ungroup','stack'].includes(type)&&!joinQuotedLines(lines,header,newline))return null;
+    if(type==='sort'||type==='ungroup')return layoutBlock(lines,header,newline,model,parse,action);
     if(type==='stack')return stackBelow(lines,header,newline,model,parse,id,action.anchor);
     if((type==='add'||type==='shape')&&!shapes.has(shape))return null;
     if(type==='span'||(type==='columns'&&value!=='auto')){

@@ -59,6 +59,13 @@ try{
   viewer.querySelector('#block-shape-options [value=diamond]').click();
   await settle();await state.queue.drain();
   assert(file.source.includes('X{"X"}:2'),'形状写回应保留跨列');
+  assert([...panel.querySelectorAll('h2')].map(h=>h.textContent).join() === '节点排序,节点分组','排序与分组应分开');
+  trigger('sort').click();
+  panel.querySelector('#block-sort-options [value=Y]').click();
+  panel.querySelector('[value=below]').click();
+  await settle();await state.queue.drain();
+  const point=id=>viewer.querySelector('[data-kind=node][data-id="'+id+'"]').getBoundingClientRect();
+  assert(point('X').top>point('Y').bottom&&!file.source.includes('block:column'),'排序应移动到下方且不创建分组');
   const layout=trigger('column');
   assert(panel.scrollWidth===panel.clientWidth,'长选项未选中时不应撑宽布局面板');
   layout.click();
@@ -67,5 +74,8 @@ try{
   panel.querySelector('#block-column-options [value=Y]').click();
   await settle();await state.queue.drain();
   assert(file.source.includes('block:column1')&&file.source.includes('columns 1'),'同列选择写回原文');
+  panel.querySelector('.markdown-block-leave').click();
+  await settle();await state.queue.drain();
+  assert(!file.source.includes('block:column1')&&!panel.querySelector('.markdown-block-leave'),'两节点解除分组后不保留外框');
   window.webkit.messageHandlers.result.postMessage({passed:true,message:'PASS: Mermaid 工作台 Tab 新建节点'});
 }catch(error){window.webkit.messageHandlers.result.postMessage({passed:false,message:error.message})}

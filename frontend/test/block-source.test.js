@@ -64,3 +64,58 @@ test('拒绝歧义声明、嵌套节点、样式引用和无效输入',()=>{
   }
   for(const action of [{type:'rename',id:'B',label:'"] X["'},{type:'span',id:'A',value:0},{type:'columns',value:-2},{type:'shape',id:'C',shape:'fake'}])assert.equal(edit(source,action),null);
 });
+
+function positions(src){
+  const points={};
+  for(const match of render(src).svg.matchAll(/data-id="([^"]+)" transform="translate\(([^,]+),([^)]+)\)"/g)){
+    points[match[1]]=[Number(match[2]),Number(match[3])];
+  }
+  return points;
+}
+
+test('排序保留原空位，仅顺移目标列中被挡住的节点',()=>{
+  const original='block\ncolumns 3\nA B C D E F';
+  const next=edit(original,{type:'sort',id:'B',anchor:'A',side:'below'});
+  const before=positions(original),after=positions(next);
+  for(const id of ['A','C','E','F'])assert.deepEqual(after[id],before[id]);
+  assert.deepEqual(after.B,before.D);
+  assert.equal(after.D[0],after.A[0]);
+  assert.ok(after.D[1]>after.B[1]);
+  assert.doesNotMatch(render(next).svg,/pele-cluster/);
+});
+
+test('四向排序保留多行文字、跨列、样式与连线',()=>{
+  const src='block-beta\r\ncolumns 3\r\nA["标题\r\n说明"]:2 B\r\nA --> B\r\nstyle B fill:#fff\r\n';
+  for(const side of ['above','below','left','right']){
+    const next=edit(src,{type:'sort',id:'B',anchor:'A',side});
+    const {A,B}=positions(next);
+    assert.equal(parse(next).byId.get('A').widthInColumns,2);
+    assert.ok(next.includes('A["标题\r\n说明"]:2'));
+    assert.ok(next.endsWith('A --> B\r\nstyle B fill:#fff\r\n'));
+    if(side==='above'||side==='below')assert.equal(B[1]<A[1],side==='above');
+    else assert.equal(B[0]<A[0],side==='left');
+  }
+});
+
+test('两个独立节点排序后可分组、组内排序、移出并解除外框',()=>{
+  const move=(src,type,side)=>edit(src,{type,id:'B2',anchor:'B1',side});
+  const sorted=move('block\ncolumns 3\nB1["A"] B2["B"]','sort','below');
+  const points=positions(sorted);
+  assert.equal(points.B1[0],points.B2[0]);
+  assert.ok(points.B1[1]<points.B2[1]);
+  const grouped=move(sorted,'stack');
+  const swapped=move(grouped,'sort','above');
+  assert.deepEqual(parse(swapped).byId.get('column1').children.map(n=>n.id),['B2','B1']);
+  const flat=move(swapped,'ungroup');
+  assert.doesNotMatch(render(flat).svg,/pele-cluster/);
+  assert.equal(parse(flat).root.columns,3);
+});
+
+test('跨组排序和无效方向不写回，移出成员保留其他组员',()=>{
+  const src='block\ncolumns 3\nblock:g\ncolumns 1\nA B C\nend\nD';
+  assert.equal(edit(src,{type:'sort',id:'A',anchor:'D',side:'left'}),null);
+  assert.equal(edit(src,{type:'sort',id:'A',anchor:'B',side:'other'}),null);
+  const next=edit(src,{type:'ungroup',id:'B'});
+  assert.deepEqual(parse(next).byId.get('g').children.map(n=>n.id),['A','C']);
+  assert.deepEqual(parse(next).root.children.map(n=>n.id),['g','B','D']);
+});

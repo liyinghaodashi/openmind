@@ -30,21 +30,70 @@ export function createBlockControls(onEdit){
     width.trigger.disabled=shape.trigger.disabled=add.disabled;
     actions.append(width.element,shape.element);
   }
-  function columnControl(nodes,item,readOnly){
-    const group=document.createElement('section');
-    group.className='markdown-flow-position';
-    const title=document.createElement('h2');
-    title.textContent='节点布局';
+  let referenceFor;
+  function layoutControls(nodes,item,readOnly){
+    const layout=document.createElement('div');
+    layout.className='markdown-block-layout';
+    function section(title){
+      const group=document.createElement('section');
+      group.className='markdown-flow-position';
+      const heading=document.createElement('h2');
+      heading.textContent=title;
+      group.append(heading);
+      layout.append(group);
+      return group;
+    }
+    const sort=section('节点排序'),group=section('节点分组');
     const choices=nodes.filter(node=>node.id!==item.id).map(node=>{
       const label=node.label.replace(/\s+/g,' ').trim();
       const name=label===node.id?label:label+'（'+node.id+'）';
-      return {value:node.id,label:name,title:name};
+      return {value:node.id,label:name,title:name,parent:node.parent};
     });
-    const picker=createDiagramPicker('选择同列节点','block-column-options',choices,anchor=>edit({type:'stack',id:item.id,anchor}));
+    const peers=choices.filter(choice=>choice.parent===item.parent);
+    const directions=document.createElement('div');
+    directions.className='markdown-block-directions';
+    let anchor=peers.length===1?peers[0].value:'';
+    if(referenceFor?.id===item.id&&peers.some(peer=>peer.value===referenceFor.anchor))anchor=referenceFor.anchor;
+    const reference=createDiagramPicker('选择参照节点','block-sort-options',peers,value=>{
+      anchor=value;
+      referenceFor={id:item.id,anchor};
+      reference.setValue(value);
+      for(const button of directions.children)button.disabled=false;
+    });
+    reference.setValue(anchor);
+    sort.append(reference.element,directions);
+    for(const [side,label] of [['above','上方'],['below','下方'],['left','左侧'],['right','右侧']]){
+      const button=document.createElement('button');
+      button.type='button';
+      button.textContent=label;
+      button.value=side;
+      button.addEventListener('click',()=>edit({type:'sort',side,id:item.id,anchor}));
+      directions.append(button);
+    }
+    directions.addEventListener('keydown',event=>{
+      if(!['ArrowLeft','ArrowRight'].includes(event.key))return;
+      event.preventDefault();
+      const buttons=[...directions.children],step=event.key==='ArrowRight'?1:-1;
+      buttons[(buttons.indexOf(event.target)+step+buttons.length)%buttons.length].focus();
+    });
+    const picker=createDiagramPicker('选择分组节点','block-column-options',choices,value=>edit({type:'stack',id:item.id,anchor:value}));
     picker.setValue('');
-    picker.trigger.disabled=readOnly||!choices.length;
-    group.append(title,picker.element);
-    return group;
+    group.append(picker.element);
+    if(item.parent?.id!=='root'){
+      const leave=document.createElement('button');
+      leave.type='button';
+      leave.className='markdown-block-leave';
+      leave.textContent='移出分组';
+      leave.addEventListener('click',()=>edit({type:'ungroup',id:item.id}));
+      group.append(leave);
+    }
+    layout.setReadOnly=value=>{
+      reference.trigger.disabled=value||!peers.length;
+      picker.trigger.disabled=value||!choices.length;
+      for(const button of directions.children)button.disabled=value||!anchor;
+    };
+    layout.setReadOnly(readOnly);
+    return layout;
   }
-  return {show,edit,columnControl};
+  return {show,edit,layoutControls};
 }
