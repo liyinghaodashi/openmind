@@ -68,6 +68,7 @@ export function createBlockDrag(overlay,prepare,suppressClick){
     const {bounds,targets,hover,side,box,commit}=drag;
     if(!bounds||!contains(bounds,x,y))return {};
     const inPreview=commit&&side!=='swap'&&contains(box.getBoundingClientRect(),x,y);
+    if(contains(drag.source,x,y))return {};
     if(releasing&&inPreview)return {target:hover,side};
     let near,distance=Infinity;
     for(const [target,rect] of targets){
@@ -81,7 +82,6 @@ export function createBlockDrag(overlay,prepare,suppressClick){
       near={target,side:zone};
     }
     if(inPreview)return {target:hover,side};
-    if(contains(drag.source,x,y))return {};
     return near||{};
   }
   function move(event){
@@ -100,7 +100,10 @@ export function createBlockDrag(overlay,prepare,suppressClick){
       hint.textContent=item.label;
     }
     const {bounds}=drag;
-    hint.style.transform='translate('+(x-bounds.left+14)+'px,'+(y-bounds.top+14)+'px)';
+    const localX=x-bounds.left,localY=y-bounds.top;
+    const hintX=localX+234>bounds.width?'calc('+ (localX-14) +'px - 100%)':(localX+14)+'px';
+    const hintY=localY+46>bounds.height?localY-46:localY+14;
+    hint.style.transform='translate('+hintX+','+hintY+'px)';
     const {target,side}=destination(x,y);
     if(target===drag.hover&&side===drag.side)return;
     drag.hover?.classList.remove('block-drop-target');
@@ -116,16 +119,18 @@ export function createBlockDrag(overlay,prepare,suppressClick){
     const plan=drag.plans.get(key);
     if(!plan)return;
     drag.commit=plan.commit;
-    const {source,gap}=drag;
+    const {gap}=drag;
     const rect=drag.targets.get(target);
     let left=rect.left,top=rect.top;
     if(side==='above')top-=plan.height+gap;
-    if(side==='swap')top+=(rect.height-plan.height)/2;
+    if(side==='swap'){
+      left+=(rect.width-plan.width)/2;
+      top+=(rect.height-plan.height)/2;
+    }
     if(side==='below')top=rect.bottom+gap;
-    if(side==='left')left-=source.width+gap;
+    if(side==='left')left-=plan.width+gap;
     if(side==='right')left=rect.right+gap;
-    const size=side==='swap'?rect:source;
-    Object.assign(box.style,{left:left-bounds.left+'px',top:top-bounds.top+'px',width:size.width+'px',height:plan.height+'px'});
+    Object.assign(box.style,{left:left-bounds.left+'px',top:top-bounds.top+'px',width:plan.width+'px',height:plan.height+'px'});
     box.dataset.side=side;
     hint.textContent=hints[side]+' · '+target.getAttribute('aria-label');
     target.classList.add('block-drop-target');

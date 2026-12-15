@@ -1,4 +1,4 @@
-import {layoutBlock} from './block-layout.js';
+import {blockCells,layoutBlock} from './block-layout.js';
 
 const shapes=new Map([['square',['[',']']],['round',['(',')']],['diamond',['{','}']],['circle',['((', '))']]]);
 
@@ -103,14 +103,23 @@ function stackBelow(lines,header,newline,model,parse,id,anchor){
 }
 
 function swapNodes(lines,header,newline,model,parse,id,anchor){
-  if(!anchor||id===anchor||parentOf(model.root,id)!==parentOf(model.root,anchor))return null;
+  if(!anchor||id===anchor)return null;
+  const parent=parentOf(model.root,id);
+  if(!parent||parent!==parentOf(model.root,anchor))return null;
+  const cells=blockCells(parent);
+  const first=cells.get(id),second=cells.get(anchor);
+  if(!first||!second)return null;
+  const clipped=first.width!==model.byId.get(id).widthInColumns||second.width!==model.byId.get(anchor).widthInColumns;
+  if(clipped||(first.width!==second.width&&first.y!==second.y)){
+    return layoutBlock(lines,header,newline,model,parse,{type:'swap',id,anchor});
+  }
   const from=locate(lines,header,id,true)?.target,to=locate(lines,header,anchor,true)?.target;
   if(!from||!to)return null;
   const a=lines[from.i].slice(from.start,from.end),b=lines[to.i].slice(to.start,to.end);
   const changes=[[from,b],[to,a]].sort(([left],[right])=>right.i-left.i||right.start-left.start);
   for(const [{i,start,end},value] of changes)lines[i]=lines[i].slice(0,start)+value+lines[i].slice(end);
   const next=lines.join(newline),result=parse(next);
-  const before=parentOf(model.root,id).children.map(n=>n.id===id?anchor:n.id===anchor?id:n.id);
+  const before=parent.children.map(n=>n.id===id?anchor:n.id===anchor?id:n.id);
   const after=parentOf(result.root,id).children.map(n=>n.id);
   if(JSON.stringify(before)!==JSON.stringify(after)||JSON.stringify(model.edges)!==JSON.stringify(result.edges))return null;
   return next;

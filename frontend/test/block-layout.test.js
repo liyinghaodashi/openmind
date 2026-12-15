@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {render} from '../src/vendor/pele/pele.js';
+import {parse,render} from '../src/vendor/pele/pele.js';
+import {editBlock} from '../src/markdown/block-source.js';
 
 function box(svg,id){
   const match=svg.match(new RegExp(`data-id="${id}" transform="translate\\([^,]+,([^)]*)\\)"><rect [^>]*width="([^"]+)" height="([^"]+)"`));
@@ -24,4 +25,86 @@ test('跨列节点与多行文字分别定高，同排矩形对齐且连线起�
   assert.equal(b.height,c.height);
   assert.equal(b.y,c.y);
   assert.equal(Number(svg.match(/class="pele-edge"[^>]*><path d="M[^,]+,([\d.]+)/)[1]),a.y+a.height/2);
+});
+
+const wide='block\ncolumns 4\nspace B["B"]:8\nspace:3 A["A"]\nC["新节点"]';
+test('新节点拖到 B 下方时保持四列和 B 的实际宽度',()=>{
+  const next=editBlock(wide,parse,{type:'sort',id:'C',anchor:'B',side:'below'});
+  assert.equal(box(render(next).svg,'B').width,box(render(wide).svg,'B').width);
+  assert.equal(parse(next).root.columns,4);
+  assert.ok(next.includes('B["B"]:8'));
+  assert.equal(box(render(next).svg,'A').y,box(render(next).svg,'C').y);
+});
+
+test('跨列节点四向移动、被挤动和交换后保持实际宽度',()=>{
+  for(const [id,anchor] of [['B','A'],['A','B'],['C','B'],['C','A'],['B','C']]){
+    for(const side of ['above','below','left','right','swap']){
+      const next=editBlock(wide,parse,{type:side==='swap'?'swap':'sort',id,anchor,side});
+      assert.ok(next,id+side+anchor);
+      assert.equal(box(render(next).svg,'B').width,box(render(wide).svg,'B').width,id+side+anchor);
+    }
+  }
+});
+
+test('宽节点向左或向右插入时，被挤开的节点保持原顺序',()=>{
+  const src='block\ncolumns 4\nA B C D\nE:3';
+  for(const [side,anchor,order] of [['left','D','ABCED'],['right','A','AEBCD']]){
+    const next=editBlock(src,parse,{type:'sort',id:'E',anchor,side});
+    assert.equal(parse(next).root.children.map(node=>node.id).join(''),order);
+  }
+});
+
+test('原位排列保留原文，扩列只修正会变宽的声明，不改多行标签',()=>{
+  const src='block\ncolumns 3\nA B["说明:8\n第二行"]:8\nC';
+  assert.equal(editBlock(src,parse,{type:'sort',id:'B',anchor:'A',side:'right'}),src);
+  const next=editBlock(src,parse,{type:'sort',id:'C',anchor:'B',side:'right'});
+  assert.ok(next.includes('B["说明:8\n第二行"]:2'));
+  assert.equal(box(render(next).svg,'B').width,box(render(src).svg,'B').width);
+});
+
+test('不同列数、留白和跨列组合下拖动后，渲染宽度和水平顺序保持稳定',()=>{
+  const layouts=['A B C D E F','A:2 B C:4 D E:2 F','space A:8 space:2 B C:3 D E F',
+    'A B:12 C D:5 E F','A B C D E F:4','A:3 B:4 C:2 D E:4 F'];
+  function bounds(source){
+    const nodes=new Map();
+    for(const match of render(source).svg.matchAll(/data-id="([A-F])" transform="translate\(([^,]+),([^)]+)\)"><rect [^>]*width="([^"]+)"/g)){
+      const [,id,x,y,width]=match;
+      nodes.set(id,{x:Number(x),y:Number(y),width:Number(width)});
+    }
+    assert.equal(nodes.size,6);
+    return nodes;
+  }
+  for(let columns=1;columns<=7;columns++)for(const layout of layouts){
+    const source='block\ncolumns '+columns+'\n'+layout;
+    const before=bounds(source);
+    for(const id of before.keys())for(const anchor of before.keys()){
+      if(id===anchor)continue;
+      for(const side of ['above','below','left','right','swap']){
+        const action={type:side==='swap'?'swap':'sort',id,anchor,side};
+        const context=source+' '+id+' '+side+' '+anchor;
+        const next=editBlock(source,parse,action);
+        assert.ok(next,context);
+        const after=bounds(next);
+        const a=after.get(id),b=after.get(anchor);
+        let last=-Infinity;
+        for(const [key,old] of before){
+          const current=after.get(key);
+          assert.equal(current.width,old.width,context);
+          if(key!==id&&old.y===before.get(anchor).y&&['left','right'].includes(side)){
+            assert.ok(current.x>last,context);
+            last=current.x;
+          }
+        }
+        if(side==='swap'){
+          assert.equal(a.y,before.get(anchor).y,context);
+          assert.equal(b.y,before.get(id).y,context);
+        }else if(side==='above'||side==='below'){
+          assert.equal(a.y-b.y,side==='above'?-60:60,context);
+        }else{
+          assert.equal(a.y,b.y,context);
+          assert.equal(a.x<b.x,side==='left',context);
+        }
+      }
+    }
+  }
 });

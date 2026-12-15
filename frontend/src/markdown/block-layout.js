@@ -46,31 +46,62 @@ function readScope(lines,header,root,id,newline){
   return scope;
 }
 
-function arrange(scope,{id,anchor,side}){
+// Pele clips a span at the end of the current row, even when the declaration is wider.
+export function blockCells(group){
+  const cells=new Map();
+  let x=0,y=0;
+  for(const node of group.children){
+    const width=Math.min(node.widthInColumns||1,1000,group.columns>0?group.columns-x:Infinity);
+    if(node.type!=='space')cells.set(node.id,{x,y,width});
+    x+=width;
+    if(x===group.columns){x=0;y++}
+  }
+  return cells;
+}
+
+function arrange(scope,{id,anchor,side,type}){
+  const columns=scope.model.columns;
+  const cells=blockCells(scope.model);
+  const nodes=scope.items.filter(item=>item.node.type!=='space').map(({node,raw})=>({
+    id:node.id,raw,span:node.widthInColumns||1,group:node.type==='composite',...cells.get(node.id)
+  }));
+  const moving=nodes.find(n=>n.id===id),target=nodes.find(n=>n.id===anchor);
+  if(!moving||!target||moving===target)return;
   const vertical=side==='above'||side==='below';
   const forward=side==='below'||side==='right';
-  const columns=scope.model.columns;
-  let x=0,y=0;
-  const nodes=[];
-  for(const {node,raw} of scope.items){
-    const width=node.widthInColumns||1;
-    if(node.type!=='space')nodes.push({id:node.id,raw,width,x,y});
-    x+=width;
-    if(columns>0&&x>=columns){x=0;y++}
-  }
-  const moving=nodes.find(n=>n.id===id),target=nodes.find(n=>n.id===anchor);
-  if(!moving||!target||moving===target||!['above','below','left','right'].includes(side))return;
-  moving.x=target.x+(vertical?0:forward?target.width:-moving.width);
-  moving.y=target.y+(vertical?(forward?1:-1):0);
-  // Push only colliding rectangles, starting at the destination.
-  const pending=[moving];
-  for(const current of pending){
-    for(const other of nodes){
-      if(other===current||other.y!==current.y||other.x>=current.x+current.width||current.x>=other.x+other.width)continue;
-      if(other===target||other===moving)return;
-      if(vertical)other.y+=forward?1:-1;
-      else other.x=forward?current.x+current.width:current.x-other.width;
-      pending.push(other);
+  if(type==='swap'){
+    [moving.x,target.x]=[target.x,moving.x];
+    [moving.y,target.y]=[target.y,moving.y];
+    nodes.sort((a,b)=>a.y-b.y||a.x-b.x);
+    for(let i=1;i<nodes.length;i++){
+      const prev=nodes[i-1],node=nodes[i];
+      if(node.y===prev.y)node.x=Math.max(node.x,prev.x+prev.width);
+    }
+  }else{
+    if(!['above','below','left','right'].includes(side))return;
+    moving.x=target.x+(vertical?0:forward?target.width:-moving.width);
+    moving.y=target.y+(vertical?(forward?1:-1):0);
+    const origin=cells.get(id);
+    if(origin.x===moving.x&&origin.y===moving.y)return {unchanged:true};
+    // Push only colliding rectangles, starting at the destination.
+    if(vertical){
+      const pending=[moving];
+      for(const current of pending){
+        for(const other of nodes){
+          if(other===current||other.y!==current.y||other.x>=current.x+current.width||current.x>=other.x+other.width)continue;
+          other.y+=forward?1:-1;
+          pending.push(other);
+        }
+      }
+    }else{
+      const row=nodes.filter(n=>n!==moving&&n.y===target.y&&(forward?n.x>target.x:n.x<target.x));
+      if(!forward)row.reverse();
+      let edge=forward?moving.x+moving.width:moving.x;
+      for(const node of row){
+        if(forward?node.x>=edge:node.x+node.width<=edge)break;
+        node.x=forward?edge:edge-node.width;
+        edge=forward?node.x+node.width:node.x;
+      }
     }
   }
   nodes.sort((a,b)=>a.y-b.y||a.x-b.x);
@@ -83,7 +114,10 @@ function arrange(scope,{id,anchor,side}){
     const gap=start-cursor;
     if(gap<0||gap>10000)return;
     if(gap)rows.push(gap===1?'space':'space:'+gap);
-    rows.push(node.raw);
+    const available=width-(node.x-left);
+    const clipped=node.span>node.width&&available>node.width;
+    const spanPattern=node.group?/^(block:[^\r\n]*?):\d+(?=[ \t]*\r?\n)/:/(.*):\d+$/s;
+    rows.push(clipped?node.raw.replace(spanPattern,'$1:'+node.width):node.raw);
     cursor=start+node.width;
   }
   return {width,rows};
@@ -95,15 +129,7 @@ export function layoutBlock(lines,header,newline,model,parse,action){
   const indent=lines[scope.slots[0]].match(/^\s*/)[0];
   const slots=new Set(scope.slots);
   let removed;
-  if(action.type==='swap'){
-    const from=scope.items.findIndex(item=>item.node.id===action.id);
-    const to=scope.items.findIndex(item=>item.node.id===action.anchor);
-    if(from<0||to<0||from===to)return null;
-    const items=scope.items.slice();
-    [items[from],items[to]]=[items[to],items[from]];
-    lines[scope.slots[0]]=items.map(item=>indent+(item.node.type==='space'?'space':item.raw)).join(newline);
-    slots.delete(scope.slots[0]);
-  }else if(action.type==='ungroup'){
+  if(action.type==='ungroup'){
     if(scope.model===model.root)return null;
     const rest=scope.items.filter(({node})=>node.id!==action.id&&node.type!=='space');
     const moved=scope.items.find(({node})=>node.id===action.id);
@@ -127,6 +153,7 @@ export function layoutBlock(lines,header,newline,model,parse,action){
   }else{
     const layout=arrange(scope,action);
     if(!layout)return null;
+    if(layout.unchanged)return lines.join(newline);
     const first=scope.slots[0];
     const declaration='columns '+layout.width;
     if(scope.columns===undefined)layout.rows.unshift(declaration);

@@ -132,9 +132,9 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
     if(!preview||pendingImage||sourceOpen||preview.source!==blockSource())return;
     const next=editBlock(preview.source,renderer.parse,action);
     if(!next||next===preview.source)return;
-    const height=measureBlockHeight(next,action.id);
-    if(!height)return;
-    return {height,commit(){
+    const size=measureBlockSize(next,action.id);
+    if(!size?.width||!size.height)return;
+    return {width:size.width,height:size.height,commit(){
       const body=active?.querySelector('pre code');
       if(body&&!sourceOpen&&previews.get(active)===preview&&blockSource()===preview.source&&editable.getAttribute('aria-readonly')!=='true')applyEdit(body,next);
     }};
@@ -257,7 +257,7 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
     image.after(next);
     next.setAttribute('href',preview.url);
   }
-  function measureBlockHeight(source,id){
+  function measureBlockSize(source,id){
     const {geometry}=createMermaidPreview(renderer,source,{geometryOnly:true});
     const node=geometry?.nodes.find(item=>item.id===id);
     if(!node)return;
@@ -272,7 +272,7 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
     svg.append(shape);
     probe.append(svg);
     viewport.append(probe);
-    try{return shape.getBoundingClientRect().height}
+    try{return shape.getBoundingClientRect()}
     finally{probe.remove()}
   }
   function setLayerSize(element,viewBox){

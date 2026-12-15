@@ -24,8 +24,10 @@ try{
   const begin=()=>send('pointerdown',point(hit('B')));
   const key=(key,metaKey=false)=>hit('B').dispatchEvent(new KeyboardEvent('keydown',{key,metaKey,bubbles:true,cancelable:true}));
   begin();
+  send('pointermove',point(hit('C'),.05,.5));
+  assert(!preview(),'B 已经在 C 左侧，原位不应产生预览');
   for(const [side,x,y] of [['above',.5,.05],['left',.05,.5],['right',.95,.5],['below',.5,.95],['swap',.5,.5]]){
-    send('pointermove',point(hit('C'),x,y));
+    send('pointermove',point(hit(side==='left'?'A':'C'),x,y));
     assert(preview()?.dataset.side===side,'预览方向错误 '+side);
     assert(markdown.currentSource()===original,'预览不能写回');
   }
