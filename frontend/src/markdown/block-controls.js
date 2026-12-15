@@ -2,7 +2,7 @@ import {editBlock} from './block-source.js';
 import {editBlockEdge} from './block-edge.js';
 
 const sizes=Array.from({length:12},(_,i)=>i+1);
-const shapes={square:'矩形',round:'圆角矩形',diamond:'菱形',circle:'圆形'};
+const shapes={square:'矩形',diamond:'菱形',circle:'圆形'};
 
 export function createBlockControls(onEdit){
   function edit(action){
