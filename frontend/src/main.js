@@ -382,17 +382,17 @@ function updateDocumentView(){
   const showMarkdown=opened&&!mind&&!state.sourceOpen;
   $('markdown-page').hidden=!showMarkdown;
   if(!showMarkdown)markdown.codeViewer?.dismiss();
-  markdown.setHighlightsVisible?.(showMarkdown);
   $('source-panel').hidden=!opened||!state.sourceOpen;
   $('zoom-controls').hidden=!mind||!mindZoomControlsEnabled;
-  updateSourceButton();
+  syncMarkdownView();
   markdown.setReadOnly(preview||!opened||mind||state.blocked||state.closing||state.navigating||state.fileDragging||state.sourceOpen);
   if(!opened)documentSearch.close(false);
 }
 
-function updateSourceButton(){
+function syncMarkdownView(){
   const button=$('toggle-source'),viewer=markdown.codeViewer;
   const opened=!!state.snapshot,isMarkdown=opened&&!isMindMapPath(state.snapshot.path);
+  markdown.setHighlightsVisible?.(isMarkdown&&!state.sourceOpen&&!viewer?.isOpen);
   const sourceOpen=viewer?.isOpen?viewer.sourceOpen:opened&&state.sourceOpen;
   button.hidden=!sourceViewEnabled;
   button.disabled=!opened||!sourceViewEnabled;
@@ -1146,7 +1146,7 @@ async function finishAppClose(windowOnly){
 }
 
 await Promise.all([settings.ready,markdown.ready]);
-markdown.codeViewer=bindCodeViewer(markdown.container,markdown.editable,(body,source)=>markdown.replaceCodeSource(body,source),exportMermaidPng,updateSourceButton);
+markdown.codeViewer=bindCodeViewer(markdown.container,markdown.editable,(body,source)=>markdown.replaceCodeSource(body,source),exportMermaidPng,syncMarkdownView);
 const tableActions=markdown.tableActions=new TableActions(markdown);
 if(paneHost){
   let locked=false;

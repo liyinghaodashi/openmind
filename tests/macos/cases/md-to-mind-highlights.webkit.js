@@ -12,13 +12,18 @@ try {
   await settle();
   const originalCount = registered();
   if (!originalCount) throw new Error('正文未创建高亮');
-  const expandSelector='button[aria-label="放大代码块"]';
-  for(let i=0;i<60&&!document.querySelector(expandSelector);i++)await settle();
-  document.querySelector(expandSelector).click();
+  const expandButton = () => markdown.editable.querySelector('[data-mermaid-preview="ready"] [data-type="code-block-close-marker"]')?.shadowRoot?.querySelector('button');
+  for(let i=0;i<60&&!expandButton();i++)await settle();
+  expandButton().click();
   await settle();
   const viewer = document.querySelector('.markdown-code-viewer');
   if (viewer.hidden || !viewer.querySelector('.markdown-mermaid-expanded image')?.getBBox().width)
     throw new Error('Mermaid 代码块未放大');
+  if (registered()) throw new Error('工作台打开后残留正文高亮');
+  viewer.querySelector('[aria-label^="收起代码块"]').click();
+  await settle();
+  if (registered() !== originalCount) throw new Error('收起工作台后未恢复正文高亮');
+  expandButton().click();
 
   await openDocument(mind);
   await settle();
