@@ -37,7 +37,8 @@ export function createMermaidPreview({render, parse, detectType}, source) {
     let diagram = svg;
     let geometry;
     const swimlane=svg.includes('class="pele pele-swimlane"');
-    if (swimlane || svg.includes('class="pele pele-flowchart"')) {
+    const block=svg.includes('class="pele pele-block"');
+    if (block || swimlane || svg.includes('class="pele pele-flowchart"')) {
       const root = new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement;
       model??=parse(source);
       if(swimlane)ensureSwimlaneLength(root,model.direction);
@@ -59,7 +60,8 @@ export function createMermaidPreview({render, parse, detectType}, source) {
         const id=node.getAttribute('data-id');
         const lines=[...node.querySelectorAll('.pele-label > tspan[y]')];
         const label=lines.length?lines.map(line=>line.textContent===' '?'':line.textContent).join('\n'):node.textContent.trim();
-        nodes.push({kind:'node', tag:shape.localName, id, shape:model.nodes.get(id)?.type, label:label || id, attributes, targets:new Map()});
+        const definition=(block?model.byId:model.nodes).get(id);
+        nodes.push({kind:'node', tag:shape.localName, id, shape:definition?.type, span:definition?.widthInColumns, label:label || id, attributes, targets:new Map()});
       }
       const byId = new Map(nodes.map(node => [node.id, node]));
       const labels=new Map([...root.querySelectorAll('.pele-edge-label[data-id]')].map(el=>{
@@ -73,9 +75,9 @@ export function createMermaidPreview({render, parse, detectType}, source) {
         const key=swimlane?target:edge.id;
         const row=start.targets.get(key);
         if(row)row.edgeIds.push(edge.id);
-        else start.targets.set(key,{target,id:edge.id,edgeIds:[edge.id],start:edge.start,end:edge.end,label:labels.get(edge.id)||''});
+        else start.targets.set(key,{target,id:edge.id,edgeIds:[edge.id],start:edge.start,end:edge.end,label:labels.get(edge.id)||(block?edge.label:'')||''});
       }
-      geometry = {positions,type:swimlane?'swimlane':'flowchart', direction:model.direction, viewBox:root.getAttribute('viewBox'), headers, nodes};
+      geometry = {positions,type:block?'block':swimlane?'swimlane':'flowchart', columns:block?model.root.columns:undefined, direction:model.direction, viewBox:root.getAttribute('viewBox'), headers, nodes};
       if(swimlane){
         const style=root.ownerDocument.createElementNS(root.namespaceURI,'style');
         style.textContent=`

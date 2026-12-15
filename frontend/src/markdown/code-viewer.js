@@ -16,12 +16,13 @@ function iconButton(label,path){
 }
 
 const defaultLanes='  subgraph lane1["泳道 1"]\n  end\n  subgraph lane2["泳道 2"]\n  end';
-const diagramTemplates={swimlane:'swimlane-beta TB\n'+defaultLanes,flowchart:'flowchart TD'};
+const diagramTemplates={swimlane:'swimlane-beta TB\n'+defaultLanes,flowchart:'flowchart TD',block:'block\n  columns 3'};
 const emptyDeclaration=/^(?:swimlane-beta|flowchart|graph)(?:[ \t]+(?:TD|TB|LR|RL|BT))?[ \t]*;?$/i;
 
 function currentType(source){
   const declaration=source.trimStart().replace(/^---[^\S\n]*\n[\s\S]*?\n---(?:\n|$)/,'').replace(/^(?:\s*%%[^\n]*(?:\n|$))*/, '').trimStart();
   if(/^swimlane-beta\b/i.test(declaration))return 'swimlane';
+  if(/^block(?:-beta)?(?=\s|$)/i.test(declaration))return 'block';
   if(/^(?:flowchart|graph)\b/i.test(declaration))return 'flowchart';
   return '';
 }
@@ -114,7 +115,7 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
     const source=body.textContent.replaceAll('\u200b','');
     if(previews.get(active)?.source!==source)return;
     const next=insert(source,renderer.parse);
-    if(next===undefined){
+    if(next==null){
       if(errorText!==null)lanes.showStatus(errorText||'无法定位泳道。请在源码中用独立一行的 subgraph ID 声明泳道。');
       return;
     }
@@ -232,7 +233,7 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
     next.setAttribute('href',preview.url);
   }
   function sizeDiagram(preview){
-    if(preview.geometry?.type==='flowchart'){
+    if(['flowchart','block'].includes(preview.geometry?.type)){
       const [, , width,height]=preview.geometry.viewBox.split(/\s+/).map(Number);
       layer.style.setProperty('--flow-width',width+'px');
       layer.style.setProperty('--flow-height',height+'px');
@@ -265,7 +266,7 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
     viewControls.hidden=sourceOpen||!ready;
     zoomControls.hidden=exportButton.hidden=sourceOpen||!ready;
     type.element.hidden=lanes.actions.hidden=sourceOpen;
-    lanes.direction.hidden=sourceOpen||!preview?.geometry?.type;
+    lanes.direction.hidden=sourceOpen||!preview?.geometry?.type||preview.geometry.type==='block';
     panel.hidden=divider.hidden=sourceOpen;
   }
   function showDiagram(preview){
@@ -401,6 +402,10 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
     const original=source.replaceAll('\u200b','').trim();
     if(!Object.hasOwn(diagramTemplates,target)||type.trigger.disabled||dialog.open)return;
     const sameType=currentType(original)===target;
+    if(sameType&&/^block(?:-beta)?$/i.test(original)){
+      applyEdit(body,original+'\n  columns 3\n');
+      return;
+    }
     const headerOnly=emptyDeclaration.test(original);
     if(sameType&&!(target==='swimlane'&&headerOnly))return;
     if(original&&!headerOnly&&original!==diagramTemplates.swimlane){

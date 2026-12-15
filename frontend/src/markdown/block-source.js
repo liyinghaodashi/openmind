@@ -1,0 +1,96 @@
+const shapes=new Map([['square',['[',']']],['round',['(',')']],['diamond',['{','}']],['circle',['((', '))']]]);
+
+function declaration(id,shape,label){
+  const [left,right]=shapes.get(shape);
+  return `${id}${left}"${label}"${right}`;
+}
+
+function locate(lines,header,id){
+  const node=/([\w-]+)(?:\["([^"]*)"\]|\(\("([^"]*)"\)\)|\("([^"]*)"\)|\{"([^"]*)"\})?(:\d+)?(?=\s|$)/gy;
+  const edge=/^([\w-]+?)\s*(?:[-=.]+\s*"[^"]*"\s*)?<?[-=.]+>?\s*([\w-]+)$/;
+  let target,columns,depth=0;
+  const edges=[];
+  for(let i=header+1;i<lines.length;i++){
+    const line=lines[i],text=line.trim();
+    if(!text||text.startsWith('%%'))continue;
+    if((text.match(/"/g)?.length??0)%2)return null;
+    if(/^block(?:$|:)/.test(text)){depth++;continue}
+    if(text==='end'){depth--;continue}
+    if(/^columns\s+(auto|\d+)$/.test(text)){
+      if(!depth){if(columns!==undefined)return null;columns=i}
+      continue;
+    }
+    const link=text.match(edge);
+    if(link&&(link[1]===id||link[2]===id)){edges.push(i);continue}
+    if(!id||!text.includes(id))continue;
+    const token=line.replace(/"[^"]*"/g,'').split(/[^\w-]+/);
+    if(!token.includes(id))continue;
+    let start=line.search(/\S/);
+    while(start<line.length){
+      node.lastIndex=start;
+      const match=node.exec(line);
+      if(!match)return null;
+      if(match[1]===id){
+        if(target||depth)return null;
+        target={i,start,end:node.lastIndex,span:match[6]??'',label:match.slice(2,6).find(s=>s!==undefined)??id};
+      }
+      start=node.lastIndex;
+      while(/\s/.test(line[start]??''))start++;
+    }
+  }
+  return depth?null:{target,columns,edges};
+}
+
+export function editBlock(source,parse,action){
+  try{
+    const {type,id,shape='square',label,value}=action;
+    const newline=source.includes('\r\n')?'\r\n':'\n';
+    const lines=source.split(newline);
+    const header=lines.findIndex(line=>/^\s*block(?:-beta)?\s*$/.test(line));
+    if(header<0)return null;
+    const empty=lines.slice(header+1).every(line=>!line.trim()||line.trimStart().startsWith('%%'));
+    const model=parse(empty?source+newline+'columns auto':source);
+    if(model.type!=='block')return null;
+    if((type==='add'||type==='shape')&&!shapes.has(shape))return null;
+    if(type==='span'||(type==='columns'&&value!=='auto')){
+      if(!/^[1-9]\d*$/.test(value)||!Number.isSafeInteger(Number(value)))return null;
+    }
+    const location=locate(lines,header,id);
+    if(!location)return null;
+    const {target,columns,edges}=location;
+    if(type==='add'){
+      let n=1;
+      while(model.byId.has('B'+n))n++;
+      const indent=lines.slice(header+1).find(line=>line.trim())?.match(/^\s*/)[0]??'  ';
+      lines.splice(lines.length-Number(source.endsWith('\n')),0,indent+declaration('B'+n,shape,'新节点'));
+    }else if(type==='columns'){
+      if(columns===undefined)lines.splice(header+1,0,'  columns '+value);
+      else lines[columns]=lines[columns].replace(/auto|\d+/,String(value));
+    }else{
+      const item=model.blocks.find(block=>block.id===id);
+      if(!target||!item||!(item.type==='na'||shapes.has(item.type)))return null;
+      const {i,start,end,span}=target,line=lines[i];
+      let replacement;
+      if(type==='remove'){
+        if(edges.length!==model.edges.filter(e=>e.start===id||e.end===id).length)return null;
+        const before=line.slice(0,start),after=line.slice(end);
+        lines[i]=after.trim()?before+after.trimStart():before.trimEnd();
+        if(!lines[i])edges.push(i);
+        for(const index of edges.sort((a,b)=>b-a))lines.splice(index,1);
+        if(model.blocks.length===1&&columns===undefined)lines.splice(header+1,0,'  columns auto');
+      }else{
+        if(type==='rename'){
+          if(typeof label!=='string'||!label.trim()||/["\r\n]/.test(label))return null;
+          replacement=declaration(id,item.type==='na'?'square':item.type,label)+span;
+        }else if(type==='shape')replacement=declaration(id,shape,target.label)+span;
+        else if(type==='span')replacement=line.slice(start,end-span.length)+(Number(value)===1?'':':'+value);
+        else return null;
+        lines[i]=line.slice(0,start)+replacement+line.slice(end);
+      }
+    }
+    const next=lines.join(newline),result=parse(next);
+    if(type==='remove'&&(result.byId.has(id)||[...model.byId.keys()].some(key=>key!==id&&!result.byId.has(key))))return null;
+    if(type==='columns'&&result.root.columns!==(value==='auto'?-1:Number(value)))return null;
+    return next;
+  }catch{return null}
+}

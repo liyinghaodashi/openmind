@@ -23,7 +23,7 @@ function setEdgeLabel(source,edge,value,parse){
   }
 }
 
-export function edgeLabelInput(edge,readOnly,onEdit){
+export function edgeLabelInput(edge,readOnly,onEdit,update=setEdgeLabel){
   const input=document.createElement('textarea');
   input.className='markdown-edge-label';
   input.setAttribute('data-native-caret','');
@@ -36,7 +36,7 @@ export function edgeLabelInput(edge,readOnly,onEdit){
   input.addEventListener('input',fitRows);
   function commit(){
     const value=input.value.trim()?input.value:'';
-    if(input.isConnected&&value!==edge.label)onEdit((source,parse)=>setEdgeLabel(source,edge,value,parse),'此连接使用了复合语法，请在 Mermaid 源码中修改连线文字。');
+    if(input.isConnected&&value!==edge.label)onEdit((source,parse)=>update(source,edge,value,parse),'此连接使用了复合语法，请在 Mermaid 源码中修改连线文字。');
   }
   input.addEventListener('keydown',event=>{
     event.stopPropagation();
