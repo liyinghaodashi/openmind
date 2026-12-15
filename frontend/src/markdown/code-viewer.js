@@ -132,10 +132,12 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
     if(!preview||pendingImage||sourceOpen||preview.source!==blockSource())return;
     const next=editBlock(preview.source,renderer.parse,action);
     if(!next||next===preview.source)return;
-    return ()=>{
+    const height=measureBlockHeight(next,action.id);
+    if(!height)return;
+    return {height,commit(){
       const body=active?.querySelector('pre code');
       if(body&&!sourceOpen&&previews.get(active)===preview&&blockSource()===preview.source&&editable.getAttribute('aria-readonly')!=='true')applyEdit(body,next);
-    };
+    }};
   });
   function previewEdgeDeletion(edgeIds){
     const preview=previews.get(active);
@@ -255,11 +257,32 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
     image.after(next);
     next.setAttribute('href',preview.url);
   }
+  function measureBlockHeight(source,id){
+    const {geometry}=createMermaidPreview(renderer,source,{geometryOnly:true});
+    const node=geometry?.nodes.find(item=>item.id===id);
+    if(!node)return;
+    const probe=layer.cloneNode(false),svg=diagram.cloneNode(false);
+    probe.style.visibility='hidden';
+    probe.setAttribute('aria-hidden','true');
+    svg.removeAttribute('id');
+    svg.setAttribute('viewBox',geometry.viewBox);
+    setLayerSize(probe,geometry.viewBox);
+    const shape=document.createElementNS(svgNamespace,node.tag);
+    for(const [key,value] of Object.entries(node.attributes))shape.setAttribute(key,value);
+    svg.append(shape);
+    probe.append(svg);
+    viewport.append(probe);
+    try{return shape.getBoundingClientRect().height}
+    finally{probe.remove()}
+  }
+  function setLayerSize(element,viewBox){
+    const [, , width,height]=viewBox.split(/\s+/).map(Number);
+    element.style.setProperty('--flow-width',width+'px');
+    element.style.setProperty('--flow-height',height+'px');
+  }
   function sizeDiagram(preview){
     if(['flowchart','block'].includes(preview.geometry?.type)){
-      const [, , width,height]=preview.geometry.viewBox.split(/\s+/).map(Number);
-      layer.style.setProperty('--flow-width',width+'px');
-      layer.style.setProperty('--flow-height',height+'px');
+      setLayerSize(layer,preview.geometry.viewBox);
     }else{
       layer.style.removeProperty('--flow-width');
       layer.style.removeProperty('--flow-height');

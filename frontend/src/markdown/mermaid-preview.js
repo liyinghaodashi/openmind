@@ -23,7 +23,7 @@ function ensureSwimlaneLength(root, direction) {
   root.setAttribute(dimension, viewBox[index]);
 }
 
-export function createMermaidPreview({render, parse, detectType}, source) {
+export function createMermaidPreview({render, parse, detectType}, source, {geometryOnly=false}={}) {
   try {
     const layoutSource=recoverSwimlaneOrder(source);
     const options={links:false, images:false, fontFamily:'system-ui, sans-serif'};
@@ -138,6 +138,7 @@ export function createMermaidPreview({render, parse, detectType}, source) {
         diagram = new XMLSerializer().serializeToString(root);
       }
     }
+    if(geometryOnly)return {geometry};
     const palette = stylesheetText('/styles/colors.css');
     const themed = diagram.replace('style="', 'style="' + theme)
       .replace(/<svg\b[^>]*>/, tag => tag + '<style>' + palette + '</style>');
