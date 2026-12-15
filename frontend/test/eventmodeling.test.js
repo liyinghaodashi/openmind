@@ -10,22 +10,29 @@ test('工作台识别事件建模图声明，跳过文档头和注释',()=>{
   assert.equal(currentType('eventmodeling-other'),'');
 });
 
-test('默认两条空泳道，新增及删除第一张卡片不会丢失泳道',()=>{
+test('默认三条空泳道，新增及删除第一张卡片不会丢失泳道',()=>{
   const source=diagramTemplates.eventmodeling;
   assert.equal(parse(source).boxes.length,0);
-  for(const kind of ['command','readmodel','event']){
+  for(const [kind,label] of Object.entries({ui:'UI',processor:'UI',command:'Command',readmodel:'Command',event:'Events'})){
     const next=editEventModel(source,parse,{kind,entity:'Order'});
     const removed=editEventModel(next,parse,{id:'01',remove:true});
     assert.equal(removed,source);
     for(const text of [source,next,removed]){
       const layout=eventLayout(text,parse);
-      assert.deepEqual(layout.lanes.map(lane=>lane.label),['命令/读模型','事件']);
+      assert.deepEqual(layout.lanes.map(lane=>lane.label),['UI','Command','Events']);
+      if(text===next)assert.equal(layout.boxes[0].lane.label,label);
       const {svg}=render(layout);
-      assert.equal(svg.match(/pele-em-lane/g).length,2);
+      assert.equal(svg.match(/pele-em-lane/g).length,3);
       assert.equal((svg.match(/class="pele-node /g)??[]).length,text===next?1:0);
       assert.doesNotMatch(svg,/class="pele-edge"/);
     }
   }
+});
+
+test('已有双泳道图保留原有布局',()=>{
+  const source='eventmodeling\n%% openmind-lanes command event';
+  const next=editEventModel(source,parse,{kind:'event',entity:'Created'});
+  assert.deepEqual(eventLayout(next,parse).lanes.map(lane=>lane.label),['命令/读模型','事件']);
 });
 
 test('兼容旧版未命名事件，命名一个时保留另一个空白事件',()=>{

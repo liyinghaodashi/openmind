@@ -1,4 +1,4 @@
-import {blankEventIds,eventLaneMarker,eventLayout} from './event-model.js';
+import {blankEventIds,eventLayout} from './event-model.js';
 import {stylesheetText} from '../ui/colors.js';
 import {flowchartPositions} from './flowchart-position.js';
 import {recoverSwimlaneOrder} from './swimlane-order.js';
@@ -29,20 +29,19 @@ export function createMermaidPreview({render, parse, detectType}, source) {
     const options={links:false, images:false, fontFamily:'system-ui, sans-serif'};
     let model,positions;
     const type=detectType(layoutSource);
-    const fixedLanes=type==='eventmodeling'&&source.split(/\r?\n/).includes(eventLaneMarker);
-    if(fixedLanes)model=eventLayout(source,parse);
+    const eventModel=type==='eventmodeling'?eventLayout(source,parse):undefined;
     if(type==='flowchart'){
       model=parse(source);
       positions=flowchartPositions(source,model);
       const horizontal=model.direction==='LR'||model.direction==='RL';
       options.config={flowchart:{curve:'linear',openMindAfter:[...positions.after],rankSpacing:horizontal?68:64,nodeSpacing:horizontal?30:36}};
     }
-    const {svg, height} = render(fixedLanes?model:layoutSource, options);
+    const {svg, height} = render(eventModel??layoutSource, options);
     let diagram = svg;
     let geometry,cards,cardViewBox;
     if(svg.includes('class="pele pele-eventmodeling"')){
       const root=new DOMParser().parseFromString(svg,'image/svg+xml').documentElement;
-      if(fixedLanes){
+      if(eventModel){
         const bounds=root.getAttribute('viewBox').split(/\s+/).map(Number);
         const extra=Math.max(0,560-bounds[2]);
         for(const lane of root.querySelectorAll('.pele-em-lane > rect')){
@@ -53,7 +52,7 @@ export function createMermaidPreview({render, parse, detectType}, source) {
         root.setAttribute('viewBox',bounds.join(' '));
       }
       cardViewBox=root.getAttribute('viewBox');
-      const boxes=new Map((model??parse(source)).boxes.map(box=>[box.id,box]));
+      const boxes=new Map((eventModel??parse(source)).boxes.map(box=>[box.id,box]));
       const blanks=blankEventIds(source);
       cards=[];
       for(const node of root.querySelectorAll('.pele-node[data-id]')){
@@ -68,7 +67,7 @@ export function createMermaidPreview({render, parse, detectType}, source) {
         for(const key of ['x','y','width','height'])attributes[key]=rect.getAttribute(key);
         cards.push({box,attributes});
       }
-      if(fixedLanes||blanks.size)diagram=new XMLSerializer().serializeToString(root);
+      if(eventModel||blanks.size)diagram=new XMLSerializer().serializeToString(root);
     }
     const swimlane=svg.includes('class="pele pele-swimlane"');
     const block=svg.includes('class="pele pele-block"');
