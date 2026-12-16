@@ -133,3 +133,12 @@
   --color-node-yellow: #D5AA45;
   --color-node-blue: #3B82F6;
 }
+
+:root.pele-block {
+  --color-diagram-surface: var(--color-surface);
+  --color-diagram-alt: #dfdfe5;
+  --color-diagram-border: #d1d1d6;
+  --color-diagram-line: #86868b;
+  --color-diagram-text: #1d1d1f;
+  --pele-muted: #626267;
+}
