@@ -18,7 +18,7 @@ try{
     node.setPointerCapture=()=>{};
     node.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerId:3,isPrimary:true,clientX:x,clientY:y}));
   }
-  for(const [id,anchor,side] of [['C','B','below'],['C','B','swap'],['C','B','right'],['C','B','above'],['C','B','left'],['B','A','swap'],['B','A','below']]){
+  for(const [id,anchor,side] of [['C','B','below'],['C','B','nest'],['C','B','right'],['C','B','above'],['C','B','left'],['B','A','nest'],['B','A','below']]){
     if(hit(id).getAttribute('aria-pressed')!=='true')hit(id).dispatchEvent(new MouseEvent('click',{bubbles:true}));
     await settle();
     const before=rect('B'),source=rect(id),target=rect(anchor);
@@ -33,7 +33,8 @@ try{
     send(id,'pointerup',x,y);
     await settle();await state.queue.drain();
     const moved=rect(id);
-    assert(close(rect('B').width,before.width),side+' 导致 B 宽度变化');
+    if(side==='nest')assert(!hit(anchor)&&file.source.includes('block:'+anchor+'["'+anchor+'"]'),'目标转为带标题的容器');
+    else assert(close(rect('B').width,before.width),side+' 导致 B 宽度变化');
     assert(close(moved.width,ghost.width)&&close(moved.height,ghost.height),side+' 预览与落位尺寸不一致');
     if(side==='below'&&id==='C'){
       assert(file.source.includes('columns 4')&&file.source.includes('B["B"]:8'),'保留原列数和声明');
@@ -44,5 +45,5 @@ try{
     start();send(id,'pointermove',x,y);send(id,'pointercancel',x,y);
     assert(!preview()&&markdown.currentSource()===original,'取消不写回');
   }
-  window.webkit.messageHandlers.result.postMessage({passed:true,message:'PASS: 跨列拖拽宽度、四向插入、交换、预览尺寸与撤销'});
+  window.webkit.messageHandlers.result.postMessage({passed:true,message:'PASS: 跨列拖拽宽度、四向插入、嵌套、预览尺寸与撤销'});
 }catch(error){window.webkit.messageHandlers.result.postMessage({passed:false,message:error.message+' '+error.stack})}

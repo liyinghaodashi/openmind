@@ -1,8 +1,8 @@
-const hints={swap:'交换位置',above:'插入上方',below:'插入下方',left:'插入左侧',right:'插入右侧'};
+const hints={nest:'放入容器',above:'插入上方',below:'插入下方',left:'插入左侧',right:'插入右侧'};
 
 function dropSide(x,y){
   const dx=x-.5,dy=y-.5;
-  if(Math.max(Math.abs(dx),Math.abs(dy))<=.25)return 'swap';
+  if(Math.max(Math.abs(dx),Math.abs(dy))<=.25)return 'nest';
   if(Math.abs(dx)>Math.abs(dy))return dx<0?'left':'right';
   return dy<0?'above':'below';
 }
@@ -46,7 +46,7 @@ export function createBlockDrag(overlay,prepare,suppressClick){
       const outline=document.createElementNS(overlay.namespaceURI,'rect');
       for(const [key,value] of Object.entries(group.attributes))outline.setAttribute(key,value);
       outline.dataset.id=group.id;
-      outline.setAttribute('aria-label','分组');
+      outline.setAttribute('aria-label',group.label||'分组');
       outline.setAttribute('pointer-events','none');
       outline.setAttribute('fill','none');
       overlay.append(outline);
@@ -67,7 +67,7 @@ export function createBlockDrag(overlay,prepare,suppressClick){
   function destination(x,y,releasing=false){
     const {bounds,targets,hover,side,box,commit}=drag;
     if(!bounds||!contains(bounds,x,y))return {};
-    const inPreview=commit&&side!=='swap'&&contains(box.getBoundingClientRect(),x,y);
+    const inPreview=commit&&side!=='nest'&&contains(box.getBoundingClientRect(),x,y);
     if(contains(drag.source,x,y))return {};
     if(releasing&&inPreview)return {target:hover,side};
     let near,distance=Infinity;
@@ -113,7 +113,7 @@ export function createBlockDrag(overlay,prepare,suppressClick){
     box.remove();
     hint.textContent=item.label;
     if(!target)return;
-    const action={type:side==='swap'?'swap':'sort',id:item.id,anchor:target.dataset.id,side};
+    const action={type:side==='nest'?'nest':'sort',id:item.id,anchor:target.dataset.id,side};
     const key=side+':'+action.anchor;
     if(!drag.plans.has(key))drag.plans.set(key,prepare(action));
     const plan=drag.plans.get(key);
@@ -123,7 +123,7 @@ export function createBlockDrag(overlay,prepare,suppressClick){
     const rect=drag.targets.get(target);
     let left=rect.left,top=rect.top;
     if(side==='above')top-=plan.height+gap;
-    if(side==='swap'){
+    if(side==='nest'){
       left+=(rect.width-plan.width)/2;
       top+=(rect.height-plan.height)/2;
     }

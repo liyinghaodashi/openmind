@@ -115,7 +115,7 @@ export function createMermaidPreview({render, parse, detectType}, source, {geome
           if(!rect||!parents.has(id))continue;
           const attributes={rx:9};
           for(const key of ['x','y','width','height'])attributes[key]=rect.getAttribute(key);
-          groups.push({id,parent:parents.get(id),attributes});
+          groups.push({id,label:model.byId.get(id)?.label,parent:parents.get(id),attributes});
         }
       }
       const nodes = [];

@@ -18,7 +18,7 @@ try{
     node.setPointerCapture=()=>{};
     node.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerId:3,isPrimary:true,clientX,clientY}));
   }
-  for(const side of ['above','left','swap','below']){
+  for(const side of ['above','left','nest','below']){
     if(side==='below')viewer.querySelector('.markdown-diagram-zoom [aria-label="放大"]').click();
     const a=rect('B1'),c=rect('B3'),x=a.left+a.width/2,y=c.top+c.height/2;
     const px=side==='left'?a.left-65:x;
@@ -33,13 +33,15 @@ try{
     await settle();await state.queue.drain();
     const first=rect('B1'),last=rect('B2'),moved=rect('B3');
     assert(Math.abs(height-moved.height)<1,side+' 预览高度 '+height+'，落位高度 '+moved.height);
-    assert(file.source.includes(group)&&first.bottom<last.top,'保留组内节点和顺序');
+    if(side==='nest'){
+      assert(file.source.includes(group.replace('\nend','\n  B3["新节点"]\nend'))&&first.bottom<last.top&&last.bottom<moved.top,'拖入分组中心应追加子节点');
+    }else assert(file.source.includes(group)&&first.bottom<last.top,'保留组内节点和顺序');
     if(side==='above'||side==='below'){
       assert(Math.abs(moved.left+moved.width/2-first.left-first.width/2)<1,'与分组水平居中对齐');
       assert(side==='above'?moved.bottom<first.top:moved.top>last.bottom,'分组上下插入 '+side);
-    }else{
+    }else if(side==='left'){
       assert(moved.right<first.left,'移至整组左侧');
-      assert(file.source.includes(side==='left'?'columns 4':'columns 3'),'左插扩列，中心交换保留列数');
+      assert(file.source.includes('columns 4'),'左插扩列');
     }
     assert(!viewer.querySelector('.markdown-block-drop,.block-drop-target'),'松手清理预览');
     hit('B3').dispatchEvent(new KeyboardEvent('keydown',{key:'z',metaKey:true,bubbles:true,cancelable:true}));

@@ -134,3 +134,32 @@ test('组内交换不改变层级，拒绝跨组、自身与不存在的目标',
   assert.equal(swap('A'),src.replace('  A\n  B','  B\n  A'));
   for(const id of ['B','C','missing'])assert.equal(swap(id),null);
 });
+
+test('拖入节点中心后目标成为父容器，保留标题、跨列、样式和连线，移出时还原',()=>{
+  const src='block-beta\r\n  columns 4\r\n  B(("子")):2 A{"父\r\n标题"}:2 C\r\n  style A fill:#fff\r\n  A --> C\r\n';
+  const next=edit(src,{type:'nest',id:'B',anchor:'A'});
+  const model=parse(next),parent=model.byId.get('A');
+  assert.equal(parent.type,'composite');
+  assert.equal(parent.label,'父\n标题');
+  assert.equal(parent.widthInColumns,2);
+  assert.deepEqual(parent.children.map(n=>n.id),['B']);
+  assert.equal(model.byId.get('B').type,'circle');
+  assert.deepEqual(model.edges,parse(src).edges);
+  assert.ok(next.includes('space:2')&&next.includes('style A fill:#fff')&&!next.replaceAll('\r\n','').includes('\n'));
+  assert.match(render(next).svg,/class="pele-cluster" data-id="A"/);
+  const flat=edit(next,{type:'ungroup',id:'B'});
+  assert.equal(parse(flat).byId.get('A').type,'diamond');
+  assert.ok(flat.includes('A{"父\r\n标题"}:2')&&flat.includes('B(("子")):2'));
+});
+
+test('可继续向已有父容器追加、在内部嵌套，禁止跨级和自身嵌套',()=>{
+  const nest=(src,id,anchor)=>edit(src,{type:'nest',id,anchor});
+  const first=nest('block\ncolumns 3\nA B C','B','A');
+  const next=nest(first,'C','A');
+  assert.deepEqual(parse(next).byId.get('A').children.map(n=>n.id),['B','C']);
+  const inner=nest(next,'C','B');
+  assert.equal(parse(inner).byId.get('B').children[0].id,'C');
+  assert.equal(parse(inner).byId.get('A').children[0].id,'B');
+  assert.equal(parse(edit(next,{type:'ungroup',id:'C'})).byId.get('A').children[0].id,'B');
+  for(const [id,anchor] of [['B','B'],['B','C'],['C','B'],['A','B'],['B','missing']])assert.equal(nest(first,id,anchor),null);
+});

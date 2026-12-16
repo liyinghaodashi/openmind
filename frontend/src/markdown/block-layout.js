@@ -16,7 +16,7 @@ function readScope(lines,header,root,id,newline){
       if(!stack.length)return;
       child.end=i;
       const outer=stack.at(-1);
-      outer.items.push({node:child.model,raw:lines.slice(child.start,i+1).join(newline).trimStart()});
+      outer.items.push({node:child.model,end:i,raw:lines.slice(child.start,i+1).join(newline).trimStart()});
       for(let j=child.start;j<=i;j++)outer.slots.push(j);
       continue;
     }
@@ -37,7 +37,7 @@ function readScope(lines,header,root,id,newline){
         const node=parent.model.children[parent.items.length];
         if(!node||(space?node.type!=='space':node.id!==match[1]))return;
         if(node.id===id)scope=parent;
-        parent.items.push({node,raw:match[0].trimEnd()});
+        parent.items.push({node,raw:match[0].trimEnd(),line:i,start:lines[i].search(/\S/)+match.index});
       }
     }
     parent.slots.push(i);
@@ -123,18 +123,53 @@ function arrange(scope,{id,anchor,side,type}){
   return {width,rows};
 }
 
+function nestBlock(lines,scope,newline,{id,anchor}){
+  const from=scope.items.find(item=>item.node.id===id);
+  const to=scope.items.find(item=>item.node.id===anchor);
+  if(!from||!to||from===to||from.node.type==='composite'||to.node.type==='space'||from.node.type==='space')return null;
+  const line=lines[from.line];
+  const width=blockCells(scope.model).get(id).width;
+  const gap=from===scope.items.at(-1)?'':width===1?'space':'space:'+width;
+  const delta=gap.length-from.raw.length;
+  lines[from.line]=(line.slice(0,from.start)+gap+line.slice(from.start+from.raw.length)).trimEnd();
+  if(to.node.type==='composite'){
+    const indent=lines[to.end].match(/^\s*/)[0];
+    lines[to.end]=indent+'  '+from.raw+newline+lines[to.end];
+  }else{
+    const target=lines[to.line],indent=target.match(/^\s*/)[0];
+    const start=to.start+(to.line===from.line&&to.start>from.start?delta:0);
+    const before=target.slice(0,start).trimEnd(),after=target.slice(start+to.raw.length).trimStart();
+    const title=to.node.type==='na'?anchor+'["'+anchor+'"]'+to.raw.slice(anchor.length):to.raw;
+    const rows=[indent+'block:'+title,indent+'  columns 1',indent+'  '+from.raw,indent+'end'];
+    if(before)rows.unshift(before);
+    if(after)rows.push(indent+after);
+    lines[to.line]=rows.join(newline);
+  }
+  if(!lines[from.line])lines.splice(from.line,1);
+  return true;
+}
+
 export function layoutBlock(lines,header,newline,model,parse,action){
   const scope=readScope(lines,header,model.root,action.id,newline);
   if(!scope)return null;
   const indent=lines[scope.slots[0]].match(/^\s*/)[0];
   const slots=new Set(scope.slots);
-  let removed;
-  if(action.type==='ungroup'){
+  let removed,converted;
+  if(action.type==='nest'){
+    if(!nestBlock(lines,scope,newline,action))return null;
+    slots.clear();
+    converted=action.anchor;
+  }else if(action.type==='ungroup'){
     if(scope.model===model.root)return null;
     const rest=scope.items.filter(({node})=>node.id!==action.id&&node.type!=='space');
     const moved=scope.items.find(({node})=>node.id===action.id);
     const outer=lines[scope.start].match(/^\s*/)[0];
-    if(rest.length<=1){
+    if(scope.model.label&&!rest.length){
+      converted=scope.model.id;
+      slots.add(scope.columns);
+      lines[scope.start]=lines[scope.start].replace(/^(\s*)block:/,'$1');
+      lines[scope.end]=outer+moved.raw;
+    }else if(!scope.model.label&&rest.length<=1){
       if(rest[0]?.node.type==='composite'||model.edges.some(edge=>edge.start===scope.model.id||edge.end===scope.model.id))return null;
       if(lines.some(line=>/^\s*(?:style|class)\s/.test(line)&&line.split(/[^\w-]+/).includes(scope.model.id)))return null;
       removed=scope.model.id;
@@ -163,11 +198,15 @@ export function layoutBlock(lines,header,newline,model,parse,action){
   }
   const next=lines.filter((_,i)=>!slots.has(i)).join(newline);
   const result=parse(next);
+  if(action.type==='nest'){
+    const parent=result.byId.get(action.anchor);
+    if(parent?.type!=='composite'||parent.children.at(-1)?.id!==action.id)return null;
+  }
   if(JSON.stringify(result.edges)!==JSON.stringify(model.edges))return null;
   for(const [key,node] of model.byId){
     if(node.type==='space'||key===removed)continue;
     const updated=result.byId.get(key);
-    if(!updated||node.type!==updated.type||node.label!==updated.label)return null;
+    if(!updated||node.label!==updated.label||(key!==converted&&node.type!==updated.type))return null;
   }
   return next;
 }
