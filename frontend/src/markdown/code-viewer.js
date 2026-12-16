@@ -1,3 +1,5 @@
+import {createTreeControls} from './tree-controls.js';
+import {editTree,treeTemplate} from './tree-source.js';
 import {editBlock} from './block-source.js';
 import {createEventControls} from './event-controls.js';
 import {editEventModel,emptyEventModel} from './event-model.js';
@@ -20,12 +22,13 @@ function iconButton(label,path){
 
 const defaultLanes='  subgraph lane1["泳道 1"]\n  end\n  subgraph lane2["泳道 2"]\n  end';
 export const diagramTemplates={
-  eventmodeling:emptyEventModel,
+  eventmodeling:emptyEventModel,treeView:treeTemplate,
   swimlane:'swimlane-beta TB\n'+defaultLanes,flowchart:'flowchart TD',block:'block\n  columns 3'};
 const emptyDeclaration=/^(?:swimlane-beta|flowchart|graph)(?:[ \t]+(?:TD|TB|LR|RL|BT))?[ \t]*;?$/i;
 
 export function currentType(source){
   const declaration=source.trimStart().replace(/^---[^\S\n]*\n[\s\S]*?\n---(?:\n|$)/,'').replace(/^(?:\s*%%[^\n]*(?:\n|$))*/, '').trimStart();
+  if(/^treeView-beta(?=\s|$)/.test(declaration))return 'treeView';
   if(/^eventmodeling(?=\s|$)/i.test(declaration))return 'eventmodeling';
   if(/^swimlane-beta\b/i.test(declaration))return 'swimlane';
   if(/^block(?:-beta)?(?=\s|$)/i.test(declaration))return 'block';
@@ -152,7 +155,7 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
     }
   }
   viewport.addEventListener('click',event=>{
-    if(!previews.get(active)?.cards&&!event.target.closest('[data-kind]'))lanes.clearSelection();
+    if(!previews.get(active)?.tree&&!previews.get(active)?.cards&&!event.target.closest('[data-kind]'))lanes.clearSelection();
   });
   const events=createEventControls(panel,(preview,change)=>{
     const body=active?.querySelector('pre code');
@@ -162,7 +165,17 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
     const next=editEventModel(preview.source,renderer.parse,change);
     if(next!==preview.source)applyEdit(body,next);
   });
-  diagram.append(lanes.overlay,events.overlay);
+  const tree=createTreeControls(panel,(preview,change)=>{
+    const body=active?.querySelector('pre code');
+    if(!body||sourceOpen||pendingImage||editable.getAttribute('aria-readonly')==='true'||
+      previews.get(active)!==preview||preview.source!==blockSource())throw Error('图表已变化，请重新选择节点。');
+    const {next,selected}=editTree(preview.source,renderer.parse,change);
+    if(next===preview.source)return;
+    applyEdit(body,next);
+    if(blockSource()!==next)throw Error('节点未写入，请重试。');
+    return selected;
+  });
+  diagram.append(lanes.overlay,events.overlay,tree.overlay);
   const viewControls=document.createElement('div');
   viewControls.className='markdown-diagram-view-controls';
   viewControls.addEventListener('keydown',navigateViewControls);
@@ -283,13 +296,13 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
     element.style.setProperty('--flow-height',height+'px');
   }
   function sizeDiagram(preview){
-    if(['flowchart','block'].includes(preview.geometry?.type)){
-      setLayerSize(layer,preview.geometry.viewBox);
+    if(preview.tree||['flowchart','block'].includes(preview.geometry?.type)){
+      setLayerSize(layer,preview.tree?.viewBox??preview.geometry.viewBox);
     }else{
       layer.style.removeProperty('--flow-width');
       layer.style.removeProperty('--flow-height');
     }
-    const viewBox=preview.geometry?.viewBox??preview.cardViewBox;
+    const viewBox=preview.geometry?.viewBox??preview.cardViewBox??preview.tree?.viewBox;
     if(viewBox){
       diagram.setAttribute('viewBox',viewBox);
       const [x,y,width,height]=viewBox.split(/\s+/);
@@ -313,7 +326,7 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
     viewControls.hidden=sourceOpen||!ready;
     zoomControls.hidden=exportButton.hidden=sourceOpen||!ready;
     type.element.hidden=sourceOpen;
-    lanes.actions.hidden=sourceOpen||!!preview?.cards;
+    lanes.actions.hidden=sourceOpen||!!preview?.cards||!!preview?.tree;
     lanes.direction.hidden=sourceOpen||!preview?.geometry?.type||preview.geometry.type==='block';
     panel.hidden=divider.hidden=sourceOpen&&!panel.hasChildNodes();
     panel.inert=sourceOpen;
@@ -321,11 +334,13 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
   function showDiagram(preview){
     lanes.show(preview.geometry,panel.hasChildNodes());
     events.show(preview);
+    tree.show(preview);
     sizeDiagram(preview);
     type.setValue(currentType(preview.source));
     type.trigger.disabled=editable.getAttribute('aria-readonly')==='true';
     lanes.setReadOnly(type.trigger.disabled);
     events.setReadOnly(type.trigger.disabled);
+    tree.setReadOnly(type.trigger.disabled);
     sourceInput.readOnly=type.trigger.disabled;
     if(!preview.url)image.removeAttribute('href');
     else if(image.getAttribute('href')!==preview.url)image.setAttribute('href',preview.url);
@@ -341,7 +356,7 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
     applyEdit(body,sourceInput.value);
   }
   function showSource(next){
-    if(!active||sourceOpen===next)return;
+    if(!active||sourceOpen===next||(next&&!tree.canLeave()))return;
     if(next){
       lanes.cancelBlockDrag();
       previewEdgeDeletion();
@@ -362,7 +377,7 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
     sourceTimer=setTimeout(flushSourceEdit,300);
   });
   function dismiss(restoreFocus=false){
-    if(!active)return;
+    if(!active||(restoreFocus&&!tree.canLeave()))return;
     flushSourceEdit();
     clearTimeout(sourceTimer);sourceTimer=0;
     const button=expandButton(active);
@@ -373,6 +388,7 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
     resetView();
     lanes.show();
     events.show();
+    tree.show();
     image.removeAttribute('href');
     sourceOpen=false;
     sourcePane.hidden=true;
@@ -421,6 +437,8 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
       type.trigger.disabled=editable.getAttribute('aria-readonly')==='true';
       lanes.setReadOnly(type.trigger.disabled);
       events.setReadOnly(type.trigger.disabled);
+      tree.setReadOnly(type.trigger.disabled);
+      sourceInput.readOnly=type.trigger.disabled;
     }
     for(const block of previews.keys()){
       if(!editable.contains(block))clearPreview(block);
@@ -464,8 +482,9 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
       applyEdit(body,diagramTemplates.eventmodeling+'\n');
       return;
     }
-    const headerOnly=emptyEvent||emptyDeclaration.test(original);
+    const headerOnly=original==='treeView-beta'||emptyEvent||emptyDeclaration.test(original);
     if(sameType&&!(target==='swimlane'&&headerOnly))return;
+    if(!tree.canLeave())return;
     if(original&&!headerOnly&&original!==diagramTemplates.swimlane&&original!==emptyEventModel){
       dialog.returnValue='cancel';
       const result=new Promise(resolve=>dialog.addEventListener('close',()=>resolve(dialog.returnValue),{once:true}));
@@ -491,7 +510,7 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
     if(event.target.closest('input,textarea,[contenteditable]'))return;
     if(event.metaKey&&event.key.toLowerCase()==='z'){
       event.preventDefault();
-      if(!event.repeat)undoEdit();
+      if(!event.repeat&&tree.canLeave())undoEdit();
       return;
     }
     if(event.metaKey||sourceOpen||event.key!=='Tab'||!previews.get(active)?.geometry||event.target.closest('.markdown-lane-actions .markdown-mermaid-type,.markdown-flow-position')||!type.element.querySelector('[role=listbox]').hidden)return;

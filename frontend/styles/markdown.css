@@ -299,16 +299,19 @@ textarea.markdown-node-label-input{display:block;min-width:0;min-height:0;paddin
 .markdown-mermaid-source{position:absolute;inset:0}
 .markdown-mermaid-source-input{display:block;box-sizing:border-box;width:100%;height:100%;padding:16px;border:0;border-radius:12px;resize:none;background:var(--markdown-block-background);color:var(--markdown-text);font:13px/1.65 ui-monospace,SFMono-Regular,"SF Mono",Menlo,"PingFang SC",monospace;tab-size:2;white-space:pre;overflow:auto;outline:none;-webkit-user-select:text;user-select:text;box-shadow:inset 0 1px 1px var(--color-glass-highlight),inset 0 0 0 1px var(--color-diagram-inset)}
 
-.markdown-event-editor{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:4px 6px}
-.markdown-event-editor :is(header,footer){display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.markdown-event-editor h2{margin:0 auto 0 0}
-.markdown-event-editor label{display:grid;gap:6px;color:var(--markdown-muted-text);font:500 12px system-ui}
-.markdown-event-editor :is(input,select,textarea){box-sizing:border-box;min-width:0;width:100%;padding:9px;border:0;border-radius:7px;color:var(--markdown-text);background:var(--markdown-block-background);font:13px system-ui;user-select:text;-webkit-user-select:text}
-.markdown-event-editor textarea{font:12px/1.6 Menlo,monospace;resize:vertical}
-.markdown-event-editor :is(input,select,textarea):focus{outline:2px solid var(--color-gray-102)}
-.markdown-event-editor [role=alert]{margin:0;color:var(--color-danger);white-space:pre-wrap;overflow-wrap:anywhere}
-.markdown-event-editor [role=alert]:empty{display:none}
-.markdown-event-editor button{padding:8px 10px;border:0;border-radius:8px;color:var(--color-gray-102);background:var(--color-gray-240);font:500 12px system-ui}
-.markdown-event-editor footer{justify-content:flex-end}
-.markdown-event-editor [name=removeCard]{margin-right:auto;color:var(--color-danger)}
-.markdown-event-editor button[type=submit],.markdown-event-editor button:focus-visible{color:var(--color-surface);background:var(--color-ink)}
+:is(.markdown-event-editor,.markdown-tree-editor){display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:4px 6px}
+:is(.markdown-event-editor,.markdown-tree-editor) :is(header,footer){display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+:is(.markdown-event-editor,.markdown-tree-editor) h2{margin:0 auto 0 0}
+:is(.markdown-event-editor,.markdown-tree-editor) label{display:grid;gap:6px;color:var(--markdown-muted-text);font:500 12px system-ui}
+:is(.markdown-event-editor,.markdown-tree-editor) :is(input,select,textarea){box-sizing:border-box;min-width:0;width:100%;padding:9px;border:0;border-radius:7px;color:var(--markdown-text);background:var(--markdown-block-background);font:13px system-ui;user-select:text;-webkit-user-select:text}
+:is(.markdown-event-editor,.markdown-tree-editor) textarea{font:12px/1.6 Menlo,monospace;resize:vertical}
+:is(.markdown-event-editor,.markdown-tree-editor) :is(input,select,textarea):focus{outline:2px solid var(--color-gray-102)}
+:is(.markdown-event-editor,.markdown-tree-editor) [role=alert]{margin:0;color:var(--color-danger);white-space:pre-wrap;overflow-wrap:anywhere}
+:is(.markdown-event-editor,.markdown-tree-editor) [role=alert]:empty{display:none}
+:is(.markdown-event-editor,.markdown-tree-editor) button{padding:8px 10px;border:0;border-radius:8px;color:var(--color-gray-102);background:var(--color-gray-240);font:500 12px system-ui}
+:is(.markdown-event-editor,.markdown-tree-editor) footer{justify-content:flex-end}
+:is(.markdown-event-editor,.markdown-tree-editor) :is([name=removeCard],[name=removeEntry]){margin-right:auto;color:var(--color-danger)}
+:is(.markdown-event-editor,.markdown-tree-editor) button[type=submit],:is(.markdown-event-editor,.markdown-tree-editor) button:focus-visible{color:var(--color-surface);background:var(--color-ink)}
+
+.markdown-tree-editor [hidden]{display:none}
+.markdown-tree-editor button:disabled{opacity:.5}

@@ -1,3 +1,4 @@
+import {treeRows} from './tree-source.js';
 import {blankEventIds,eventLayout} from './event-model.js';
 import {stylesheetText} from '../ui/colors.js';
 import {flowchartPositions} from './flowchart-position.js';
@@ -62,7 +63,19 @@ export function createMermaidPreview({render, parse, detectType}, source, {geome
     }
     const {svg, height} = render(eventModel??layoutSource, options);
     let diagram = svg;
-    let geometry,cards,cardViewBox,cropped;
+    let geometry,cards,cardViewBox,cropped,tree;
+    if(type==='treeView'){
+      const root=new DOMParser().parseFromString(svg,'image/svg+xml').documentElement;
+      const viewBox=root.getAttribute('viewBox');
+      const [, ,width,height]=viewBox.split(/\s+/).map(Number);
+      const rows=treeRows(source,parse(source));
+      const labels=[...root.querySelectorAll('.pele-node > text.pele-label')];
+      const step=labels.length>1?Number(labels[1].getAttribute('y'))-Number(labels[0].getAttribute('y')):28;
+      const boxes=labels.map((label,index)=>({
+        x:4,y:height-8-(labels.length-index)*step+1,width:width-8,height:step-2,rx:5
+      }));
+      tree={viewBox,boxes,rows:rows?.length===boxes.length?rows:null};
+    }
     if(svg.includes('class="pele pele-eventmodeling"')){
       const root=new DOMParser().parseFromString(svg,'image/svg+xml').documentElement;
       if(eventModel){
@@ -183,7 +196,7 @@ export function createMermaidPreview({render, parse, detectType}, source, {geome
       const style='<style><![CDATA['+css+']]></style></svg>';
       return URL.createObjectURL(new Blob([blob.slice(0,-'</svg>'.length),style],{type:blob.type}));
     }
-    return {source, url, inline, cards, cardViewBox, deletionPreview, height:geometry?Number(geometry.viewBox.split(/\s+/)[3]):height, geometry};
+    return {source, url, inline, tree, cards, cardViewBox, deletionPreview, height:geometry?Number(geometry.viewBox.split(/\s+/)[3]):height, geometry};
   } catch (error) {
     return {source, error:error.message || '请检查 Mermaid 语法'};
   }

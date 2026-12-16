@@ -30,9 +30,9 @@ try{
   }finally{URL.revokeObjectURL(branch.url)}
   await openDocument(path);await settle();
   const open=async()=>{
-    const selector='button[aria-label="放大代码块"]';
-    for(let i=0;i<60&&!document.querySelector(selector);i++)await settle();
-    document.querySelector(selector).click();
+    const expand=()=>markdown.editable.querySelector('[data-type="code-block-close-marker"]')?.shadowRoot?.querySelector('button');
+    for(let i=0;i<60&&!expand();i++)await settle();
+    expand().click();
   };
   const viewer=document.querySelector('.markdown-code-viewer');
   await open();
@@ -90,7 +90,7 @@ try{
   const menu=viewer.querySelector('[role=listbox]'),options=[...menu.querySelectorAll('[role=option]')];
   const selected=()=>options.find(option=>option.getAttribute('aria-selected')==='true')?.value;
   const choose=value=>{type.click();options.find(option=>option.value===value).click()};
-  assert(selected()==='flowchart'&&options.map(item=>item.textContent).join(',')==='泳道图,流程图','图类型错误');
+  assert(selected()==='flowchart'&&options.map(item=>item.textContent).join(',')==='块图,泳道图,流程图,目录树,事件建模图','图类型错误');
   type.click();
   assert(!menu.hidden&&document.activeElement.value==='flowchart','菜单未聚焦当前图类型');
   const press=key=>document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true,cancelable:true}));

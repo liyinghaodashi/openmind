@@ -6,7 +6,8 @@ try{
   const assert=(value,message)=>{if(!value)throw new Error(message)};
   await wait();
   const page=document.querySelector('#markdown-page'),side=document.querySelector('#sidebar');
-  const buttons=()=>page.querySelectorAll('button[aria-label="放大代码块"]');
+  const buttons=()=>[...page.querySelectorAll('[data-mermaid-preview] [data-type="code-block-close-marker"]')]
+    .map(marker=>marker.shadowRoot?.querySelector('button[aria-label="放大代码块"]')).filter(Boolean);
   const original=markdown.currentSource(),scroll=markdown.editable.scrollTop;
   const sidebarBounds=side.getBoundingClientRect(),bounds=page.getBoundingClientRect();
   assert(buttons().length===1,'Only the map block should have a button');
@@ -32,7 +33,7 @@ try{
   assert(close.getBoundingClientRect().bottom<=imageBounds.top,'工具栏应位于画布上方');
   assert(!panelBounds.width&&Math.abs(diagram.closest('.markdown-diagram-viewport').getBoundingClientRect().width-(box.width-32))<2,'流程图应使用整个可用画布');
   assert(side.getBoundingClientRect().width===sidebarBounds.width,'Sidebar resized');
-  assert(!panel.hasChildNodes()&&!viewer.querySelector('textarea'),'Expected an empty workbench panel');
+  assert(!panel.hasChildNodes()&&viewer.querySelector('.markdown-mermaid-source').hidden,'Expected an empty workbench panel');
   close.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
   assert(viewer.hidden&&!markdown.editable.inert&&markdown.currentSource()===original&&markdown.editable.scrollTop===scroll,'Esc must restore document');
   buttons()[0].click();close.click();
