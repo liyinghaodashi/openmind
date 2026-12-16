@@ -48,7 +48,7 @@ function cropInlineBlock(root){
   }finally{host.remove()}
 }
 
-export function createMermaidPreview({render, parse, detectType}, source, {geometryOnly=false}={}) {
+export function createMermaidPreview({render, parse, detectType}, source, {dragPreview=false}={}) {
   try {
     const layoutSource=recoverSwimlaneOrder(source);
     const options={links:false, images:false, fontFamily:'system-ui, sans-serif'};
@@ -165,7 +165,7 @@ export function createMermaidPreview({render, parse, detectType}, source, {geome
         }
       }
       geometry = {positions,type:block?'block':swimlane?'swimlane':'flowchart', direction:model.direction, viewBox:root.getAttribute('viewBox'), headers, nodes, groups};
-      if(block&&!geometryOnly&&model.root.children.some(node=>node.type==='space')){
+      if(block&&!dragPreview&&model.root.children.some(node=>node.type==='space')){
         cropped=cropInlineBlock(root);
       }
       if(swimlane){
@@ -180,7 +180,6 @@ export function createMermaidPreview({render, parse, detectType}, source, {geome
         diagram = new XMLSerializer().serializeToString(root);
       }
     }
-    if(geometryOnly)return {geometry};
     const palette = stylesheetText('/styles/colors.css');
     function imageBlob(markup){
       const themed = markup.replace('style="', 'style="' + theme)
@@ -188,6 +187,7 @@ export function createMermaidPreview({render, parse, detectType}, source, {geome
       return new Blob([themed], {type:'image/svg+xml'});
     }
     const blob=imageBlob(diagram);
+    if(dragPreview)return {geometry,blob};
     const url=URL.createObjectURL(blob);
     const inline=cropped&&{url:URL.createObjectURL(imageBlob(cropped.svg)),height:cropped.height};
     function deletionPreview(edgeIds){

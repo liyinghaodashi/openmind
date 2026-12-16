@@ -135,9 +135,9 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
     if(!preview||pendingImage||sourceOpen||preview.source!==blockSource())return;
     const next=editBlock(preview.source,renderer.parse,action);
     if(!next||next===preview.source)return;
-    const size=measureBlockSize(next,action.id);
-    if(!size?.width||!size.height)return;
-    return {width:size.width,height:size.height,commit(){
+    const plan=prepareBlockPreview(next,action.id);
+    if(!plan)return;
+    return {...plan,commit(){
       const body=active?.querySelector('pre code');
       if(body&&!sourceOpen&&previews.get(active)===preview&&blockSource()===preview.source&&editable.getAttribute('aria-readonly')!=='true')applyEdit(body,next);
     }};
@@ -272,8 +272,8 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
     image.after(next);
     next.setAttribute('href',preview.url);
   }
-  function measureBlockSize(source,id){
-    const {geometry}=createMermaidPreview(renderer,source,{geometryOnly:true});
+  function prepareBlockPreview(source,id){
+    const {geometry,blob}=createMermaidPreview(renderer,source,{dragPreview:true});
     const node=geometry?.nodes.find(item=>item.id===id);
     if(!node)return;
     const probe=layer.cloneNode(false),svg=diagram.cloneNode(false);
@@ -287,8 +287,19 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
     svg.append(shape);
     probe.append(svg);
     viewport.append(probe);
-    try{return shape.getBoundingClientRect()}
-    finally{probe.remove()}
+    const rect=shape.getBoundingClientRect();
+    probe.remove();
+    if(!rect.width||!rect.height)return;
+    const picture=document.createElement('img');
+    picture.className='markdown-mermaid-expanded';
+    picture.alt='';
+    const url=URL.createObjectURL(blob);
+    picture.onload=()=>probe.classList.add('ready');
+    picture.src=url;
+    probe.replaceChildren(picture);
+    probe.classList.add('markdown-block-preview');
+    probe.style.removeProperty('visibility');
+    return {rect,preview:probe,dispose:()=>URL.revokeObjectURL(url)};
   }
   function setLayerSize(element,viewBox){
     const [, , width,height]=viewBox.split(/\s+/).map(Number);

@@ -28,10 +28,11 @@ try{
     const preview=viewer.querySelector('.markdown-block-drop');
     assert(preview?.dataset.side===side,'分组旁缺少预览 '+side);
     assert(markdown.currentSource()===original,'预览期间不改原文');
-    const height=preview.getBoundingClientRect().height;
+    const {height,left,top}=preview.getBoundingClientRect();
     send('pointerup',px,py);
     await settle();await state.queue.drain();
     const first=rect('B1'),last=rect('B2'),moved=rect('B3');
+    assert(Math.abs(left-moved.left)<1&&Math.abs(top-moved.top)<1,side+' 分组预览与落位位置不一致');
     assert(Math.abs(height-moved.height)<1,side+' 预览高度 '+height+'，落位高度 '+moved.height);
     if(side==='nest'){
       assert(file.source.includes(group.replace('\nend','\n  B3["新节点"]\nend'))&&first.bottom<last.top&&last.bottom<moved.top,'拖入分组中心应追加子节点');
@@ -48,5 +49,22 @@ try{
     await settle();await state.queue.drain();
     assert(file.source===original,'可一次撤销 '+side);
   }
+  viewer.querySelector('[aria-label^="收起代码块"]').click();
+  await openDocument('根.md');
+  file.source='~~~mermaid\nblock\ncolumns 2\nblock:L3["L3"]\n  columns auto\n  API["业务A-api"]\nend\nB3["业务A-biz"]\n~~~\n';
+  await openDocument(path);
+  for(let i=0;i<60&&!expand();i++)await settle();
+  expand().click();await settle();
+  hit('B3').dispatchEvent(new MouseEvent('click',{bubbles:true}));
+  await settle();
+  const source=rect('B3'),target=viewer.querySelector('[data-kind=group][data-id=L3]').getBoundingClientRect();
+  const x=target.left+target.width/2,y=target.top+target.height/2;
+  send('pointerdown',source.left+source.width/2,source.top+source.height/2);
+  send('pointermove',x,y);
+  await viewer.querySelector('.markdown-block-preview img').decode();await settle();
+  const ghost=viewer.querySelector('.markdown-block-drop').getBoundingClientRect();
+  send('pointerup',x,y);
+  await settle();await state.queue.drain();
+  assert(ghost.left>rect('API').right&&Math.abs(ghost.left-rect('B3').left)<1&&Math.abs(ghost.top-rect('B3').top)<1,'业务A-biz 应预览在 L3 内业务A-api 的右侧');
   window.webkit.messageHandlers.result.postMessage({passed:true,message:'PASS: 分组周围拖拽与保留组内节点'});
 }catch(error){window.webkit.messageHandlers.result.postMessage({passed:false,message:error.message})}

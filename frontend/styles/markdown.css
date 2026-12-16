@@ -284,7 +284,12 @@ textarea.markdown-node-label-input{display:block;min-width:0;min-height:0;paddin
 .markdown-swimlane-headers [data-kind].block-drag-source{cursor:grabbing;fill:var(--color-surface);fill-opacity:.65;stroke-dasharray:4 3}
 .markdown-swimlane-headers .block-drop-target{stroke:var(--color-diagram-option);stroke-width:1.5;vector-effect:non-scaling-stroke}
 .markdown-block-drop,.markdown-block-drag-hint{position:absolute;pointer-events:none;box-sizing:border-box;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.markdown-block-drop{border:1.5px dashed var(--color-diagram-option);border-radius:9px;background:var(--color-surface);opacity:.9;color:var(--color-diagram-option);text-align:center;align-content:center;font:500 14px system-ui;padding:0 4px}
+.markdown-block-preview{pointer-events:none;opacity:0}
+.markdown-block-preview img{object-fit:contain}
+.markdown-block-preview.ready{opacity:1}
+.markdown-block-preview:not(.ready)+.markdown-block-drop{opacity:0}
+.markdown-diagram-layer:has(~.markdown-block-preview.ready){opacity:0}
+.markdown-block-drop{border:1.5px dashed var(--color-diagram-option);border-radius:9px;background:var(--color-diagram-selected)}
 .markdown-block-drag-hint{left:0;top:0;z-index:1;max-width:220px;border-radius:7px;padding:5px 9px;background:var(--color-diagram-option);color:var(--color-surface);font:500 12px system-ui}
 .markdown-connection-preview{pointer-events:none;stroke:var(--color-diagram-line);stroke-width:1.5;stroke-dasharray:4 3;vector-effect:non-scaling-stroke}
 .markdown-swimlane-headers [data-kind=node].connection-target{fill:var(--color-diagram-target);stroke:var(--color-gray-71);stroke-width:2;vector-effect:non-scaling-stroke}

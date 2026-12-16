@@ -28,6 +28,9 @@ try{
     start();
     send(id,'pointermove',x,y);
     assert(preview()?.dataset.side===side,id+side+anchor+' 缺少预览');
+    const picture=viewer.querySelector('.markdown-block-preview img');
+    await picture.decode();await settle();
+    assert(getComputedStyle(picture.parentElement).opacity==='1'&&getComputedStyle(viewer.querySelector('.markdown-diagram-layer')).opacity==='0','预览期间只能显示新布局');
     const ghost=preview().getBoundingClientRect();
     assert(markdown.currentSource()===original,'预览不能写入文档');
     send(id,'pointerup',x,y);
@@ -35,6 +38,8 @@ try{
     const moved=rect(id);
     if(side==='nest')assert(!hit(anchor)&&file.source.includes('block:'+anchor+'["'+anchor+'"]'),'目标转为带标题的容器');
     else assert(close(rect('B').width,before.width),side+' 导致 B 宽度变化');
+    assert(!viewer.querySelector('.markdown-block-preview')&&getComputedStyle(viewer.querySelector('.markdown-diagram-layer')).opacity==='1','松手后恢复工作台图层');
+    assert(close(moved.left,ghost.left)&&close(moved.top,ghost.top),side+' 预览与落位坐标不一致');
     assert(close(moved.width,ghost.width)&&close(moved.height,ghost.height),side+' 预览与落位尺寸不一致');
     if(side==='below'&&id==='C'){
       assert(file.source.includes('columns 4')&&file.source.includes('B["B"]:8'),'保留原列数和声明');
@@ -43,7 +48,7 @@ try{
     key(id,'z',true);await settle();await state.queue.drain();
     assert(file.source===original,'撤销应完全恢复原文');
     start();send(id,'pointermove',x,y);send(id,'pointercancel',x,y);
-    assert(!preview()&&markdown.currentSource()===original,'取消不写回');
+    assert(!preview()&&!viewer.querySelector('.markdown-block-preview')&&markdown.currentSource()===original,'取消不写回');
   }
   window.webkit.messageHandlers.result.postMessage({passed:true,message:'PASS: 跨列拖拽宽度、四向插入、嵌套、预览尺寸与撤销'});
 }catch(error){window.webkit.messageHandlers.result.postMessage({passed:false,message:error.message+' '+error.stack})}

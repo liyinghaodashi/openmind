@@ -16,6 +16,8 @@ export function createBlockDrag(overlay,prepare,suppressClick){
   function cancel(){
     if(!drag)return;
     const {hit,pointer,box,hint,hover}=drag;
+    drag.preview?.remove();
+    for(const plan of drag.plans.values())plan?.dispose();
     drag=null;
     box.remove();
     hint.remove();
@@ -41,7 +43,6 @@ export function createBlockDrag(overlay,prepare,suppressClick){
     const targets=[...overlay.children].filter(el=>siblings.has(el.dataset.id));
     const box=document.createElement('div'),hint=document.createElement('div');
     box.className='markdown-block-drop';
-    box.textContent=item.label;
     hint.className='markdown-block-drag-hint';
     const viewport=overlay.closest('.markdown-diagram-viewport');
     drag={plans:new Map(),hit,item,pointer:event.pointerId,x:event.clientX,y:event.clientY,targets,viewport,box,hint};
@@ -53,7 +54,7 @@ export function createBlockDrag(overlay,prepare,suppressClick){
   function destination(x,y,releasing=false){
     const {bounds,targets,hover,side,box,commit}=drag;
     if(!bounds||!contains(bounds,x,y))return {};
-    const inPreview=commit&&side!=='nest'&&contains(box.getBoundingClientRect(),x,y);
+    const inPreview=commit&&contains(box.getBoundingClientRect(),x,y);
     if(contains(drag.source,x,y))return {};
     if(releasing&&inPreview)return {target:hover,side};
     let near,distance=Infinity;
@@ -69,6 +70,13 @@ export function createBlockDrag(overlay,prepare,suppressClick){
     }
     if(inPreview)return {target:hover,side};
     return near||{};
+  }
+  function getPlan(target,side){
+    const anchor=target.dataset.id,key=side+':'+anchor;
+    if(!drag.plans.has(key)){
+      drag.plans.set(key,prepare({type:side==='nest'?'nest':'sort',id:drag.item.id,anchor,side}));
+    }
+    return drag.plans.get(key);
   }
   function move(event){
     if(event.pointerId!==drag?.pointer)return;
@@ -86,37 +94,30 @@ export function createBlockDrag(overlay,prepare,suppressClick){
       hint.textContent=item.label;
     }
     const {bounds}=drag;
+    const {target,side}=destination(x,y);
     const localX=x-bounds.left,localY=y-bounds.top;
     const hintX=localX+234>bounds.width?'calc('+ (localX-14) +'px - 100%)':(localX+14)+'px';
-    const hintY=localY+46>bounds.height?localY-46:localY+14;
+    const plan=target&&getPlan(target,side);
+    let hintY=localY+46>bounds.height?localY-46:localY+14;
+    if(plan){
+      const top=plan.rect.top-bounds.top,bottom=plan.rect.bottom-bounds.top;
+      if(hintY+30>top&&hintY<bottom)hintY=top>=40?top-36:bottom+8;
+    }
     hint.style.transform='translate('+hintX+','+hintY+'px)';
-    const {target,side}=destination(x,y);
     if(target===drag.hover&&side===drag.side)return;
     drag.hover?.classList.remove('block-drop-target');
     drag.hover=target;
     drag.side=side;
+    drag.preview?.remove();
     drag.commit=null;
     box.remove();
     hint.textContent=item.label;
-    if(!target)return;
-    const action={type:side==='nest'?'nest':'sort',id:item.id,anchor:target.dataset.id,side};
-    const key=side+':'+action.anchor;
-    if(!drag.plans.has(key))drag.plans.set(key,prepare(action));
-    const plan=drag.plans.get(key);
     if(!plan)return;
     drag.commit=plan.commit;
-    const {gap}=drag;
-    const rect=drag.targets.get(target);
-    let left=rect.left,top=rect.top;
-    if(side==='above')top-=plan.height+gap;
-    if(side==='nest'){
-      left+=(rect.width-plan.width)/2;
-      top+=(rect.height-plan.height)/2;
-    }
-    if(side==='below')top=rect.bottom+gap;
-    if(side==='left')left-=plan.width+gap;
-    if(side==='right')left=rect.right+gap;
-    Object.assign(box.style,{left:left-bounds.left+'px',top:top-bounds.top+'px',width:plan.width+'px',height:plan.height+'px'});
+    drag.preview=plan.preview;
+    viewport.append(plan.preview);
+    const {left,top,width,height}=plan.rect;
+    Object.assign(box.style,{left:left-bounds.left+'px',top:top-bounds.top+'px',width:width+'px',height:height+'px'});
     box.dataset.side=side;
     hint.textContent=hints[side]+' · '+target.getAttribute('aria-label');
     target.classList.add('block-drop-target');
