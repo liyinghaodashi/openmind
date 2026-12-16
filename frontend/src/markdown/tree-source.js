@@ -1,4 +1,4 @@
-export const treeTemplate='treeView-beta\n  my-project/\n    src/\n      App.tsx :::highlight icon(logos:react) ## main component\n      index.js ## entry point\n    .env ## environment variables\n    Dockerfile\n    package.json';
+export const treeTemplate='treeView-beta';
 
 export function treeRows(source,model){
   const lines=source.split(/\r?\n/);

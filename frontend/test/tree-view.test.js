@@ -4,7 +4,7 @@ import {parse,render} from '../src/vendor/pele/pele.js';
 import {currentType,diagramTemplates} from '../src/markdown/code-viewer.js';
 import {treeRows,editTree} from '../src/markdown/tree-source.js';
 
-const source=diagramTemplates.treeView+'\n';
+const source='treeView-beta\n  my-project/\n    src/\n      App.tsx :::highlight icon(logos:react) ## main component\n      index.js ## entry point\n    .env ## environment variables\n    Dockerfile\n    package.json\n';
 const file={nodeType:'file',name:'新增.js'};
 test('截图示例保留目录、图标、高亮和说明',()=>{
   assert.equal(currentType('---\ntitle: 目录\n---\n%% test\n'+source),'treeView');
@@ -30,7 +30,8 @@ test('新增使用已有缩进，删除子树保留注释和相邻节点',()=>{
   assert.equal(removed.next,text.replace('        src/\n',''));
 });
 test('空树可新增顶层节点、删除最后一项、再次新增',()=>{
-  const empty='treeView-beta\n';
+  const empty=diagramTemplates.treeView+'\n';
+  assert.equal(empty,'treeView-beta\n');
   const {next}=editTree(empty,parse,{...file,name:'demo',nodeType:'directory'});
   assert.equal(next,empty+'  demo/\n');
   assert.equal(editTree(next,parse,{index:0,remove:true}).next,empty);

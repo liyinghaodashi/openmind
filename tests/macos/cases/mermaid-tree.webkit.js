@@ -23,6 +23,15 @@ try{
   };
   const hits=()=>viewer.querySelectorAll('[data-kind=tree]');
   choose('treeView');
+  await waitFor(()=>find('.markdown-tree-editor'),'未加载目录树侧栏');
+  assert(!hits().length&&file.source===original.replace('flowchart TD','treeView-beta'),'新建目录树应只有声明');
+  const emptyForm=find('.markdown-tree-editor').elements;
+  assert(emptyForm.entry.hidden&&!emptyForm.labelText.value&&!emptyForm.labelText.disabled&&emptyForm.kind.value==='directory','应直接进入首个目录的新增状态');
+  $('toggle-source').click();
+  const sourceField=find('.markdown-mermaid-source-input');
+  sourceField.value='treeView-beta\n  my-project/\n    src/\n      App.tsx :::highlight icon(logos:react) ## main component\n      index.js ## entry point\n    .env ## environment variables\n    Dockerfile\n    package.json\n';
+  sourceField.dispatchEvent(new Event('input'));
+  $('toggle-source').click();
   await waitFor(()=>hits().length===7,'未加载目录树 '+find('.markdown-mermaid-error').textContent);
   const form=find('.markdown-tree-editor');
   const {entry,kind,folder,labelText,icon,cssClass,description,add,removeEntry,cancel}=form.elements;
