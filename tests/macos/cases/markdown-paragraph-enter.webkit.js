@@ -26,7 +26,7 @@ try {
   await native('enter');
   markdown.editable.dispatchEvent(new KeyboardEvent('keydown', {key:']', metaKey:true, bubbles:true, cancelable:true}));
   const item = markdown.editable.querySelector('ul > li');
-  if (paragraph.textContent !== '正文' || !item?.contains(window.getSelection().anchorNode))
+  if (markdown.editable.querySelector('p')?.textContent !== '正文' || !item?.contains(window.getSelection().anchorNode))
     throw Error(markdown.editable.innerHTML);
   await native('commit', '列表项');
   if (!/^## Raw tarball\n\n正文\n\n[*+-] 列表项\n\n## npm Registry\n$/.test(writes.at(-1)))
