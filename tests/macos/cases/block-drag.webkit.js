@@ -43,6 +43,27 @@ try{
   send('pointerup',point(hit('A')));
   await settle();await state.queue.drain();
   assert(file.source.includes('block:A["A"]\n  columns auto\n  B\nend')&&!hit('A')&&!preview(),'中心落下时 A 成为 B 的父容器');
+  const nested=file.source;
+  const rename=value=>{
+    hit('B').dispatchEvent(new MouseEvent('click',{bubbles:true}));
+    const input=viewer.querySelector('.markdown-node-label-input');
+    assert(input,'嵌套节点应能进入文字编辑');
+    input.value=value;
+    input.dispatchEvent(new InputEvent('input',{bubbles:true}));
+    return input;
+  };
+  rename('业务-api').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));
+  await settle();await state.queue.drain();
+  assert(file.source===nested.replace('  B\nend','  B["业务-api"]\nend')&&hit('B').getAttribute('aria-label')==='业务-api','回车应保存子块文字并刷新预览');
+  const field=rename('框架基础层');
+  assert(document.activeElement===field,'输入框未聚焦 '+document.activeElement.className);
+  if(document.hasFocus())field.blur();
+  else field.dispatchEvent(new FocusEvent('blur'));
+  await settle();await state.queue.drain();
+  assert(file.source.includes('B["框架基础层"]'),'失焦应保存嵌套子块文字');
+  key('z',true);await settle();await state.queue.drain();
+  key('z',true);await settle();await state.queue.drain();
+  assert(file.source===nested,'撤销改名应保留嵌套结构');
   const group=viewer.querySelector('[data-kind=group][data-id=A]');
   const at=(el,x,y)=>{
     const {clientX,clientY}=point(el,x,y);

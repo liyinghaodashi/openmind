@@ -7,7 +7,7 @@ function declaration(id,shape,label){
   return `${id}${left}"${label}"${right}`;
 }
 
-function locate(lines,header,id,moving=false){
+function locate(lines,header,id,allowNested=false){
   const node=/([\w-]+)(?:\["([^"]*)"\]|\(\("([^"]*)"\)\)|\("([^"]*)"\)|\{"([^"]*)"\})?(:\d+)?(?=\s|$)/gy;
   const edge=/^([\w-]+?)\s*(?:[-=.]+\s*"[^"]*"\s*)?<?[-=.]+>?\s*([\w-]+)$/;
   let target,columns,depth=0;
@@ -15,7 +15,7 @@ function locate(lines,header,id,moving=false){
   for(let i=header+1;i<lines.length;i++){
     const line=lines[i],text=line.trim();
     if(!text||text.startsWith('%%'))continue;
-    if(moving&&/^(?:style|class|classDef)\s/.test(text))continue;
+    if(allowNested&&/^(?:style|class|classDef)\s/.test(text))continue;
     if((text.match(/"/g)?.length??0)%2)return null;
     if(/^block(?:$|:)/.test(text)){depth++;continue}
     if(text==='end'){depth--;continue}
@@ -34,7 +34,7 @@ function locate(lines,header,id,moving=false){
       const match=node.exec(line);
       if(!match)return null;
       if(match[1]===id){
-        if(target||(depth&&!moving))return null;
+        if(target||(depth&&!allowNested))return null;
         target={i,start,end:node.lastIndex,span:match[6]??'',label:match.slice(2,6).find(s=>s!==undefined)??id};
       }
       start=node.lastIndex;
@@ -135,7 +135,7 @@ export function editBlock(source,parse,action){
     const empty=lines.slice(header+1).every(line=>!line.trim()||line.trimStart().startsWith('%%'));
     const model=parse(empty?source+newline+'columns auto':source);
     if(model.type!=='block')return null;
-    if(['sort','ungroup','stack','swap','nest'].includes(type)&&!joinQuotedLines(lines,header,newline))return null;
+    if(['sort','ungroup','stack','swap','nest','rename'].includes(type)&&!joinQuotedLines(lines,header,newline))return null;
     if(type==='swap'&&model.byId.get(action.anchor)?.type==='composite')return layoutBlock(lines,header,newline,model,parse,action);
     if(type==='swap')return swapNodes(lines,header,newline,model,parse,id,action.anchor);
     if(type==='sort'||type==='ungroup'||type==='nest')return layoutBlock(lines,header,newline,model,parse,action);
@@ -144,7 +144,7 @@ export function editBlock(source,parse,action){
     if(type==='span'||(type==='columns'&&value!=='auto')){
       if(!/^[1-9]\d*$/.test(value)||!Number.isSafeInteger(Number(value)))return null;
     }
-    const location=locate(lines,header,id);
+    const location=locate(lines,header,id,type==='rename');
     if(!location)return null;
     const {target,columns,edges}=location;
     if(type==='add'){
@@ -156,7 +156,7 @@ export function editBlock(source,parse,action){
       if(columns===undefined)lines.splice(header+1,0,'  columns '+value);
       else lines[columns]=lines[columns].replace(/auto|\d+/,String(value));
     }else{
-      const item=model.blocks.find(block=>block.id===id);
+      const item=model.byId.get(id);
       if(!target||!item||!(item.type==='na'||shapes.has(item.type)))return null;
       const {i,start,end,span}=target,line=lines[i];
       let replacement;
@@ -169,8 +169,8 @@ export function editBlock(source,parse,action){
         if(model.blocks.length===1&&columns===undefined)lines.splice(header+1,0,'  columns auto');
       }else{
         if(type==='rename'){
-          if(typeof label!=='string'||!label.trim()||/["\r\n]/.test(label))return null;
-          replacement=declaration(id,item.type==='na'?'square':item.type,label)+span;
+          if(typeof label!=='string'||!label.trim()||/["\r]/.test(label))return null;
+          replacement=declaration(id,item.type==='na'?'square':item.type,label.replaceAll('\n',newline))+span;
         }else if(type==='shape')replacement=declaration(id,shape,target.label)+span;
         else if(type==='span')replacement=line.slice(start,end-span.length)+(Number(value)===1?'':':'+value);
         else return null;
@@ -178,6 +178,7 @@ export function editBlock(source,parse,action){
       }
     }
     const next=lines.join(newline),result=parse(next);
+    if(type==='rename'&&result.byId.get(id)?.label!==label)return null;
     if(type==='remove'&&(result.byId.has(id)||[...model.byId.keys()].some(key=>key!==id&&!result.byId.has(key))))return null;
     if(type==='columns'&&result.root.columns!==(value==='auto'?-1:Number(value)))return null;
     return next;

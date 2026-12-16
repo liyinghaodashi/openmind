@@ -163,3 +163,14 @@ test('可继续向已有父容器追加、在内部嵌套，禁止跨级和自�
   assert.equal(parse(edit(next,{type:'ungroup',id:'C'})).byId.get('A').children[0].id,'B');
   for(const [id,anchor] of [['B','B'],['B','C'],['C','B'],['A','B'],['B','missing']])assert.equal(nest(first,id,anchor),null);
 });
+
+test('按 ID 修改多层容器中的同名子块，保留跨列、形状、样式和连线',()=>{
+  const src='block-beta\r\ncolumns 1\r\nblock:L3["L3"]\r\n  block:g\r\n    columns 3\r\n    A["module-<biz>-api"] B("module-<biz>-api"):2\r\n  end\r\nend\r\nstyle B fill:#fff\r\nA --> B\r\n';
+  const next=edit(src,{type:'rename',id:'B',label:'业务-api'});
+  assert.equal(next,src.replace('B("module-<biz>-api")','B("业务-api")'));
+  const multiline=edit(next,{type:'rename',id:'B',label:'业务\n接口'});
+  assert.equal(multiline,next.replace('业务-api','业务\r\n接口'));
+  assert.equal(edit(multiline,{type:'rename',id:'B',label:'业务-api'}),next);
+  assert.equal(edit(next,{type:'rename',id:'L3',label:'新标题'}),null);
+  assert.equal(edit(next,{type:'remove',id:'B'}),null);
+});
