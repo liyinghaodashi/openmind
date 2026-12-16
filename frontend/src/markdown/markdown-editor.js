@@ -5,6 +5,32 @@ import {bindImageImport} from './image-import.js';
 
 const paragraphBreak='\n\u200B';
 
+function lastContent(node) {
+  while(node?.nodeType===Node.TEXT_NODE&&!node.length)node=node.previousSibling;
+  return node;
+}
+
+function listTextBlock(item) {
+  const last=lastContent(item.lastChild);
+  return last?.nodeName==='P'?last:item;
+}
+
+function emptyListContinuation(item,caret) {
+  const block=listTextBlock(item);
+  const last=lastContent(block.lastChild);
+  // WebKit replaces the zero-width placeholder with a BR after deleting typed text.
+  const hasBreak=last?.nodeName==='BR';
+  const end=hasBreak?lastContent(last.previousSibling):last;
+  const suffix=hasBreak?'\n':paragraphBreak;
+  if(end?.nodeType!==Node.TEXT_NODE||!end.data.endsWith(suffix))return null;
+  const offset=end.length-suffix.length;
+  if(caret.comparePoint(end,offset+1)>0)return null;
+  const line=document.createRange();
+  line.setStart(end,offset);
+  line.setEnd(block,block.childNodes.length);
+  return line;
+}
+
 export class MarkdownEditor {
   constructor({container,onInput,onComposition,onBeforeInput,onOutline,images}) {
     Object.assign(this,{container,onInput,onComposition,onBeforeInput,onOutline});
@@ -48,7 +74,7 @@ export class MarkdownEditor {
       this.flush();
     },true);
     container.addEventListener('pointerdown',()=>{this.headingContinuation=null},true);
-    container.addEventListener('keydown',event=>{if(!this.editable?.contains(event.target))return;this.headingContinuation=null;this.handleCodeEnter(event);this.handleHeadingStartEnter(event);this.handleShortcut(event)},true);
+    container.addEventListener('keydown',event=>{if(!this.editable?.contains(event.target))return;this.headingContinuation=null;this.handleListBackspace(event);this.handleCodeEnter(event);this.handleHeadingStartEnter(event);this.handleShortcut(event)},true);
     this.ready=new Promise(resolve=>{
       this.editor=new window.Vditor(container,{
         cdn:'/src/vendor/vditor',mode:'ir',lang:'zh_CN',height:'100%',
@@ -89,6 +115,40 @@ export class MarkdownEditor {
       }
       return result;
     };
+  }
+  handleListBackspace(event) {
+    if(event.key!=='Backspace'||event.metaKey||event.ctrlKey||event.altKey||event.shiftKey||event.defaultPrevented)return;
+    if(!this.loaded||this.readOnly||this.composing||event.isComposing||event.keyCode===229)return;
+    const selection=window.getSelection();
+    if(!selection?.rangeCount||!selection.isCollapsed||!this.editable.contains(selection.anchorNode))return;
+    const node=selection.anchorNode;
+    const item=(node.nodeType===Node.ELEMENT_NODE?node:node.parentElement).closest('li');
+    const list=item?.parentElement;
+    if(!list?.matches('ol,ul')||item.querySelector(':scope > input[type=checkbox]'))return;
+    const previous=item.previousElementSibling;
+    const continuation=emptyListContinuation(item,selection.getRangeAt(0));
+    if(!continuation&&(!previous?.matches('li')||item.textContent.replace(/\u200B/g,'').trim()||item.querySelector('img,input,pre,ul,ol,table,hr')))return;
+    event.preventDefault();event.stopImmediatePropagation();
+    if(event.repeat||!this.onBeforeInput(this.currentSource(),event))return;
+    if(continuation){
+      continuation.deleteContents();
+      const paragraph=document.createElement('p');
+      paragraph.setAttribute('data-block','0');
+      list.after(paragraph);
+      if(item.nextElementSibling){
+        const rest=list.cloneNode(false);
+        while(item.nextSibling)rest.append(item.nextSibling);
+        paragraph.after(rest);
+      }
+      selection.collapse(paragraph,0);
+    }else{
+      const line=document.createTextNode(paragraphBreak);
+      item.remove();
+      listTextBlock(previous).append(line);
+      selection.collapse(line,line.length);
+    }
+    this.editor.vditor.undo.addToUndoStack(this.editor.vditor);
+    this.flush();
   }
   handleCodeEnter(event) {
     if(event.key!=='Enter'||event.shiftKey||event.metaKey||event.ctrlKey||event.altKey||event.defaultPrevented)return;

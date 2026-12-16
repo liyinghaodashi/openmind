@@ -7,13 +7,15 @@
 @implementation SearchProbe
 - (void)userContentController:(WKUserContentController *)controller didReceiveScriptMessage:(WKScriptMessage *)message {
     NSDictionary *result = message.body;
-    if ([result[@"inputAction"] isEqualToString:@"enter"] || [result[@"inputAction"] isEqualToString:@"shift-enter"]) {
+    BOOL backspace = [result[@"inputAction"] isEqualToString:@"backspace"];
+    if (backspace || [result[@"inputAction"] isEqualToString:@"enter"] || [result[@"inputAction"] isEqualToString:@"shift-enter"]) {
         NSWindow *window = message.webView.window;
         [window makeKeyAndOrderFront:nil];
         [NSApp activateIgnoringOtherApps:YES];
+        NSString *characters = backspace ? @"\x7f" : @"\r";
         for (NSNumber *type in @[@(NSEventTypeKeyDown), @(NSEventTypeKeyUp)]) {
             NSEventModifierFlags flags = [result[@"inputAction"] isEqualToString:@"shift-enter"] ? NSEventModifierFlagShift : 0;
-            NSEvent *event = [NSEvent keyEventWithType:type.unsignedIntegerValue location:NSZeroPoint modifierFlags:flags timestamp:NSProcessInfo.processInfo.systemUptime windowNumber:window.windowNumber context:nil characters:@"\r" charactersIgnoringModifiers:@"\r" isARepeat:NO keyCode:36];
+            NSEvent *event = [NSEvent keyEventWithType:type.unsignedIntegerValue location:NSZeroPoint modifierFlags:flags timestamp:NSProcessInfo.processInfo.systemUptime windowNumber:window.windowNumber context:nil characters:characters charactersIgnoringModifiers:characters isARepeat:NO keyCode:(backspace ? 51 : 36)];
             [NSApp sendEvent:event];
         }
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 150 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
