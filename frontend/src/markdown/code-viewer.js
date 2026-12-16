@@ -307,7 +307,6 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
   }
   function syncView(preview){
     const ready=!!preview?.url;
-    panes.toggleAttribute('data-source',sourceOpen);
     sourcePane.hidden=!sourceOpen;
     viewport.hidden=sourceOpen||!ready;
     error.hidden=sourceOpen||ready;
@@ -316,10 +315,11 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
     type.element.hidden=sourceOpen;
     lanes.actions.hidden=sourceOpen||!!preview?.cards;
     lanes.direction.hidden=sourceOpen||!preview?.geometry?.type||preview.geometry.type==='block';
-    panel.hidden=divider.hidden=sourceOpen;
+    panel.hidden=divider.hidden=sourceOpen&&!panel.hasChildNodes();
+    panel.inert=sourceOpen;
   }
   function showDiagram(preview){
-    lanes.show(preview.geometry);
+    lanes.show(preview.geometry,panel.hasChildNodes());
     events.show(preview);
     sizeDiagram(preview);
     type.setValue(currentType(preview.source));
@@ -376,7 +376,6 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
     image.removeAttribute('href');
     sourceOpen=false;
     sourcePane.hidden=true;
-    panes.removeAttribute('data-source');
     active=null;
     viewer.hidden=true;
     editable.inert=false;

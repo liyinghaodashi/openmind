@@ -103,8 +103,11 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover,prepareMove){
     actions.replaceChildren();
     if(diagram?.type==='block'){
       panel.replaceChildren();
-      if(item)panel.append(block.layoutControls(diagram.nodes,item,add.disabled));
-      else panelOpen=false;
+      if(inspected)panel.append(block.layoutControls(diagram.nodes,inspected,add.disabled));
+      else if(panelOpen)showStatus('选择节点以调整布局');
+    }else if(!diagram){
+      panel.replaceChildren();
+      if(panelOpen)showStatus('当前图表暂无可用操作');
     }else if(inspected){
       const startId=inspected.id;
       from.textContent=inspected.label;
@@ -247,7 +250,7 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover,prepareMove){
     const {x,y,width,height}=item;
     for(const [key,value] of Object.entries(item.attributes||{x,y,width,height}))hit.setAttribute(key,value);
   }
-  function show(geometry){
+  function show(geometry,keepOpen=false){
     const activePicker=actions.contains(document.activeElement)&&document.activeElement.getAttribute('aria-controls');
     const focusedControl=document.activeElement.closest('.markdown-block-layout button');
     const restorePositionFocus=panel.contains(document.activeElement)&&document.activeElement.closest('.markdown-flow-position');
@@ -255,11 +258,11 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover,prepareMove){
     cancelEdit=undefined;
     cancelDrag();
     blockDrag.cancel();
-    if(diagram?.type!==geometry?.type){panelOpen=false;inspected=selected=undefined}
+    if(diagram?.type!==geometry?.type)inspected=selected=undefined;
+    panelOpen=keepOpen;
     diagram=geometry;
     hasDiagram=!!geometry;
     if(geometry?.type==='swimlane')flow.setDirection(geometry.direction,'TB');
-    if(!geometry)panelOpen=false;
     inspected=geometry?.nodes.find(node=>node.id===inspected?.id);
     overlay.replaceChildren();
     const items=geometry?[...geometry.headers,...geometry.nodes]:[];
@@ -309,7 +312,7 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover,prepareMove){
   }
   function showStatus(text){
     panelOpen=true;
-    if(diagram?.type!=='block'&&!panel.contains(heading))panel.prepend(heading);
+    if(diagram&&diagram.type!=='block'&&!panel.contains(heading))panel.prepend(heading);
     panel.querySelector('[role=status]')?.remove();
     const message=document.createElement('p');
     message.setAttribute('role','status');
