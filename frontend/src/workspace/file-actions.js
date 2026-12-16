@@ -51,7 +51,7 @@ export function mountFileActions({menu,renameDialog,deleteDialog,begin,finish,cr
     if(!entry||activeEntry)return;
     activeEntry=entry;
     try {
-      if(!await begin(entry)){activeEntry=null;return}
+      if(!await begin(entry,action)){activeEntry=null;return}
       const kind=entry.alias?'文件夹替身':entry.directory?'文件夹':'文件';
       if(action==='rename') {
         renameDialog.querySelector('h2').textContent='重命名'+kind;

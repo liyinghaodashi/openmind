@@ -187,17 +187,24 @@ const fileActions=mountFileActions({
     finally { state.navigating=false;updateDocumentView();$('source-editor').readOnly=preview||state.blocked||state.closing||!!state.editor }
   },
   create:(directory,parent)=>beginCreate(directory,parent),
-  begin:async()=>{
+  begin:async(entry,action)=>{
     if(preview){toast('请在 macOS 应用中重命名或删除文件。');return false}
     if(state.navigating||state.checking||state.closing)return false;
+    if(action==='rename'&&entry.path===state.snapshot?.path&&!isMindMapPath(entry.path)&&!state.sourceOpen&&!markdown.imageTask){
+      if(!canNavigate())return false;
+      state.renamingMarkdown=true;
+      state.navigating=true;
+      return true;
+    }
     state.navigating=true;
     try{if(await readyToNavigate()){setEditorsReadOnly();return true}}
     catch(error){toast(errorText(error))}
     state.navigating=false;updateDocumentView();$('source-editor').readOnly=preview||state.blocked||state.closing||!!state.editor;
     return false;
   },
-  finish:()=>{state.navigating=false;updateDocumentView();$('source-editor').readOnly=preview||state.blocked||state.closing||!!state.editor},
+  finish:()=>{state.renamingMarkdown=false;state.navigating=false;updateDocumentView();$('source-editor').readOnly=preview||state.blocked||state.closing||!!state.editor},
   rename:(entry,name)=>split.withSaved(async()=>{
+    if(state.renamingMarkdown&&!await readyToNavigate())throw new Error('请先完成正文保存，再重命名。');
     const result=await call('RenameDocument',entry.path,name);
     const closed=state.snapshot?.path===entry.path&&!result.snapshot;
     if(entry.directory){
@@ -208,7 +215,7 @@ const fileActions=mountFileActions({
     if(result.snapshot){
       const sourceOpen=state.sourceOpen,modeChanged=isMindMapPath(state.snapshot.path)!==isMindMapPath(result.snapshot.path);
       if(modeChanged){map.clear();map.selected=null}
-      applySnapshot(result.snapshot,{resetView:modeChanged});state.sourceOpen=sourceOpen;updateDocumentView();resetSourceInput();
+      applySnapshot(result.snapshot,{resetView:modeChanged,renamed:state.renamingMarkdown});state.sourceOpen=sourceOpen;updateDocumentView();resetSourceInput();
     }else if(closed)clearCurrentDocument();
     await refreshTree();renderTree();
     await split.relocated(state.workspace.root,entry.path,result.path);
@@ -385,7 +392,7 @@ function updateDocumentView(){
   $('source-panel').hidden=!opened||!state.sourceOpen;
   $('zoom-controls').hidden=!mind||!mindZoomControlsEnabled;
   syncMarkdownView();
-  markdown.setReadOnly(preview||!opened||mind||state.blocked||state.closing||state.navigating||state.fileDragging||state.sourceOpen);
+  markdown.setReadOnly(preview||!opened||mind||state.blocked||state.closing||(state.navigating&&!state.renamingMarkdown)||state.fileDragging||state.sourceOpen);
   if(!opened)documentSearch.close(false);
 }
 
@@ -410,7 +417,7 @@ function syncMarkdownView(){
   else button.removeAttribute('aria-keyshortcuts');
 }
 
-function applySnapshot(snapshot,{resetView=false,external=false,restoreFolds=false,fromPeer=false}={}){
+function applySnapshot(snapshot,{resetView=false,external=false,restoreFolds=false,fromPeer=false,renamed=false}={}){
   const previous=state.snapshot;
   if(snapshot.imageWarning)toast(snapshot.imageWarning);
   const pathChanged=previous?.path!==snapshot.path||previous?.workspaceRoot!==snapshot.workspaceRoot;
@@ -433,6 +440,10 @@ function applySnapshot(snapshot,{resetView=false,external=false,restoreFolds=fal
     const focusedId=snapshot.focusedId||null;
     map.setRoot(snapshot.root,{resetView,focusedId});
     if(resetView&&focusedId)map.focusBranch(focusedId);
+  }
+  else if(renamed&&!resetView&&markdown.loaded&&markdown.session===snapshot.session&&markdown.source===snapshot.source
+    &&documentAssetBase(markdown.session,markdown.path)===documentAssetBase(snapshot.session,snapshot.path)){
+    markdown.path=snapshot.path;
   }
   else if(resetView||pathChanged||external||fromPeer||state.sourceOpen&&!state.queue.pending&&!state.composing){markdown.load(snapshot.source,{session:snapshot.session,path:snapshot.path,reset:resetView||pathChanged})}
   renderOutline();if(pathChanged)renderTree();
@@ -775,15 +786,19 @@ async function finishNode(){
   })();try{return await finishing}finally{finishing=null}
 }
 
-async function readyToNavigate(){
+function canNavigate(){
   if(state.fileDragging)return false;
   if(state.nodeDragging||addingChild||deletingNode||movingNode)return false;
   if(state.closing)return false;
   if(state.composing){toast('请先确认输入法中的文字。');return false}
   if(state.blocked){toast('请先处理写入提示，本地草稿仍保留在当前窗口。');return false}
+  return true;
+}
+async function readyToNavigate(){
+  if(!canNavigate())return false;
   await markdown.imageTask;
   if(state.snapshot&&!isMindMapPath(state.snapshot.path)&&!state.sourceOpen)markdown.flush();
-  if(state.navigating)setEditorsReadOnly();
+  if(state.navigating&&!state.renamingMarkdown)setEditorsReadOnly();
   if(!await finishNode())return false;
   return state.queue.drain();
 }
