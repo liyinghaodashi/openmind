@@ -128,7 +128,9 @@ export function createMermaidPreview({render, parse, detectType}, source, {geome
           if(!rect||!parents.has(id))continue;
           const attributes={rx:9};
           for(const key of ['x','y','width','height'])attributes[key]=rect.getAttribute(key);
-          groups.push({id,label:model.byId.get(id)?.label,parent:parents.get(id),attributes});
+          const group=model.byId.get(id);
+          groups.push({kind:'group',tag:'rect',id,label:group.label||'分组',parent:parents.get(id),attributes,
+            childCount:group.children.filter(child=>child.type!=='space').length});
         }
       }
       const nodes = [];

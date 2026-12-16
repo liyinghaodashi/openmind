@@ -90,7 +90,7 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover,prepareMove){
   heading.textContent='节点连线';
   function select(item,pointer=false){
     onEdgeHover();
-    if(item?.kind==='node'){
+    if(item?.kind==='node'||item?.kind==='group'){
       if(!panelOpen)panel.toggleAttribute('data-slide-in',pointer);
       panelOpen=true;
       inspected=item;
@@ -103,7 +103,8 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover,prepareMove){
     actions.replaceChildren();
     if(diagram?.type==='block'){
       panel.replaceChildren();
-      if(inspected)panel.append(block.layoutControls(diagram.nodes,inspected,add.disabled));
+      if(inspected?.kind==='group')showStatus(inspected.label+' · '+inspected.childCount+' 个子块');
+      else if(inspected)panel.append(block.layoutControls(diagram.nodes,inspected,add.disabled));
       else if(panelOpen)showStatus('选择节点以调整布局');
     }else if(!diagram){
       panel.replaceChildren();
@@ -145,9 +146,9 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover,prepareMove){
       showStatus('选择节点以查看连线');
     }else panel.replaceChildren();
     if(diagram?.type==='flowchart')flow.show(actions,item,add,diagram.direction);
-    else if(diagram?.type==='block')block.show(actions,item,add);
+    else if(diagram?.type==='block')block.show(actions,item?.kind==='node'?item:undefined,add);
     else if(hasDiagram&&item?.kind!=='node')actions.append(item?add:newLane);
-    if(item){
+    if(item&&item.kind!=='group'){
       deleteItem.textContent=item.kind==='lane'?'删除泳道':'删除节点';
       actions.append(deleteItem);
     }
@@ -263,20 +264,20 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover,prepareMove){
     diagram=geometry;
     hasDiagram=!!geometry;
     if(geometry?.type==='swimlane')flow.setDirection(geometry.direction,'TB');
-    inspected=geometry?.nodes.find(node=>node.id===inspected?.id);
+    const items=geometry?[...geometry.headers,...geometry.groups,...geometry.nodes]:[];
+    inspected=items.find(item=>item.id===inspected?.id&&item.kind===inspected.kind);
     overlay.replaceChildren();
-    const items=geometry?[...geometry.headers,...geometry.nodes]:[];
     for(const item of items){
       const hit=document.createElementNS(svgNamespace,item.tag);
       positionHit(hit,item);
       hit.dataset.id=item.id;
       hit.dataset.kind=item.kind;
-      if(diagram.type==='block')hit.classList.add('block-node');
+      if(diagram.type==='block'&&item.kind==='node')hit.classList.add('block-node');
       hit.setAttribute('role','button');
       hit.setAttribute('tabindex','0');
       hit.setAttribute('aria-label',item.label);
       function activate(pointer=false){
-        if(item===selected&&!add.disabled){
+        if(item===selected&&item.kind!=='group'&&!add.disabled){
           const rename=item.kind==='lane'?renameSwimlane:renameSwimlaneNode;
           cancelEdit?.();
           cancelEdit=editSwimlaneLabel(hit,item,value=>{
@@ -285,7 +286,7 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover,prepareMove){
           },diagram?.direction);
         }else{
           select(item,pointer);
-          if(item.kind==='node')hit.focus({preventScroll:true});
+          if(item.kind!=='lane')hit.focus({preventScroll:true});
         }
       }
       hit.addEventListener('click',event=>{
@@ -298,7 +299,7 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover,prepareMove){
       if(item.kind==='node'&&diagram.type!=='block')bindTarget(hit,item);
       else hit.addEventListener('pointerdown',event=>{
         suppressClick=false;
-        if(diagram.type==='block'&&selected===item&&!add.disabled&&!overlay.querySelector('foreignObject'))blockDrag.start(event,hit,item,diagram);
+        if(diagram.type==='block'&&item.kind==='node'&&selected===item&&!add.disabled&&!overlay.querySelector('foreignObject'))blockDrag.start(event,hit,item,diagram);
       });
       overlay.append(hit);
     }

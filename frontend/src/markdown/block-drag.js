@@ -15,11 +15,10 @@ export function createBlockDrag(overlay,prepare,suppressClick){
   let drag;
   function cancel(){
     if(!drag)return;
-    const {hit,pointer,box,hint,hover,groups}=drag;
+    const {hit,pointer,box,hint,hover}=drag;
     drag=null;
     box.remove();
     hint.remove();
-    for(const group of groups)group.remove();
     hover?.classList.remove('block-drop-target');
     hit.classList.remove('block-drag-source');
     if(hit.hasPointerCapture(pointer))hit.releasePointerCapture(pointer);
@@ -38,27 +37,14 @@ export function createBlockDrag(overlay,prepare,suppressClick){
     if(drag||event.button!==0||!event.isPrimary)return;
     event.stopPropagation();
     hit.setPointerCapture(event.pointerId);
-    const siblings=new Set(diagram.nodes.filter(node=>node!==item&&node.parent===item.parent).map(node=>node.id));
+    const siblings=new Set([...diagram.groups,...diagram.nodes].filter(node=>node!==item&&node.parent===item.parent).map(node=>node.id));
     const targets=[...overlay.children].filter(el=>siblings.has(el.dataset.id));
-    const groups=[];
-    for(const group of diagram.groups){
-      if(group.parent!==item.parent)continue;
-      const outline=document.createElementNS(overlay.namespaceURI,'rect');
-      for(const [key,value] of Object.entries(group.attributes))outline.setAttribute(key,value);
-      outline.dataset.id=group.id;
-      outline.setAttribute('aria-label',group.label||'分组');
-      outline.setAttribute('pointer-events','none');
-      outline.setAttribute('fill','none');
-      overlay.append(outline);
-      groups.push(outline);
-      targets.push(outline);
-    }
     const box=document.createElement('div'),hint=document.createElement('div');
     box.className='markdown-block-drop';
     box.textContent=item.label;
     hint.className='markdown-block-drag-hint';
     const viewport=overlay.closest('.markdown-diagram-viewport');
-    drag={plans:new Map(),hit,item,pointer:event.pointerId,x:event.clientX,y:event.clientY,targets,viewport,box,hint,groups};
+    drag={plans:new Map(),hit,item,pointer:event.pointerId,x:event.clientX,y:event.clientY,targets,viewport,box,hint};
     window.addEventListener('keydown',escape,true);
     window.addEventListener('blur',cancel);
     window.addEventListener('resize',cancel);

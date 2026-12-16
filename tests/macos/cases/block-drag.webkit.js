@@ -43,6 +43,25 @@ try{
   send('pointerup',point(hit('A')));
   await settle();await state.queue.drain();
   assert(file.source.includes('block:A["A"]\n  columns auto\n  B\nend')&&!hit('A')&&!preview(),'中心落下时 A 成为 B 的父容器');
+  const group=viewer.querySelector('[data-kind=group][data-id=A]');
+  const at=(el,x,y)=>{
+    const {clientX,clientY}=point(el,x,y);
+    return document.elementFromPoint(clientX,clientY);
+  };
+  assert(group&&at(group,.12,.5)===group&&at(group,.5,.06)===group,'标题和外框留白均应命中父容器');
+  const click=el=>el.dispatchEvent(new MouseEvent('click',{bubbles:true}));
+  click(group);
+  assert(group.getAttribute('aria-pressed')==='true'&&hit('B').getAttribute('aria-pressed')==='false','选中容器时取消子块选中');
+  assert(viewer.querySelector('.markdown-mermaid-panel').textContent.includes('A · 1 个子块')&&!viewer.querySelector('.markdown-block-leave'),'选中容器后不能残留子块操作');
+  click(group);
+  assert(!viewer.querySelector('foreignObject')&&at(hit('B'),.5,.5)===hit('B'),'重复点击外框不能遮挡子块');
+  click(hit('B'));
+  assert(group.getAttribute('aria-pressed')==='false'&&hit('B').getAttribute('aria-pressed')==='true','点击子块仅选中子块');
+  group.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));
+  assert(group.getAttribute('aria-pressed')==='true','键盘应能选中父容器');
+  viewer.querySelector('.markdown-diagram-viewport').click();
+  assert(group.getAttribute('aria-pressed')==='false'&&viewer.querySelector('.markdown-mermaid-panel').clientWidth>0,'画布空白取消容器选中并保留抽屉');
+  click(hit('B'));
   key('z',true);await settle();await state.queue.drain();
   assert(file.source===original,'一次撤销恢复原图');
   begin();
