@@ -16,7 +16,7 @@ function readScope(lines,header,root,id,newline){
       if(!stack.length)return;
       child.end=i;
       const outer=stack.at(-1);
-      outer.items.push({node:child.model,end:i,raw:lines.slice(child.start,i+1).join(newline).trimStart()});
+      outer.items.push({node:child.model,end:i,columns:child.columns,raw:lines.slice(child.start,i+1).join(newline).trimStart()});
       for(let j=child.start;j<=i;j++)outer.slots.push(j);
       continue;
     }
@@ -133,6 +133,9 @@ function nestBlock(lines,scope,newline,{id,anchor}){
   const delta=gap.length-from.raw.length;
   lines[from.line]=(line.slice(0,from.start)+gap+line.slice(from.start+from.raw.length)).trimEnd();
   if(to.node.type==='composite'){
+    if(to.node.label&&to.node.columns===1&&to.node.children.length===1&&to.columns!==undefined){
+      lines[to.columns]=lines[to.columns].replace(/columns\s+1/,'columns auto');
+    }
     const indent=lines[to.end].match(/^\s*/)[0];
     lines[to.end]=indent+'  '+from.raw+newline+lines[to.end];
   }else{
@@ -140,7 +143,7 @@ function nestBlock(lines,scope,newline,{id,anchor}){
     const start=to.start+(to.line===from.line&&to.start>from.start?delta:0);
     const before=target.slice(0,start).trimEnd(),after=target.slice(start+to.raw.length).trimStart();
     const title=to.node.type==='na'?anchor+'["'+anchor+'"]'+to.raw.slice(anchor.length):to.raw;
-    const rows=[indent+'block:'+title,indent+'  columns 1',indent+'  '+from.raw,indent+'end'];
+    const rows=[indent+'block:'+title,indent+'  columns auto',indent+'  '+from.raw,indent+'end'];
     if(before)rows.unshift(before);
     if(after)rows.push(indent+after);
     lines[to.line]=rows.join(newline);

@@ -108,3 +108,19 @@ test('不同列数、留白和跨列组合下拖动后，渲染宽度和水平�
     }
   }
 });
+
+test('带标题容器左侧放标题，右侧并排放置新拖入的子块，兼容旧版单子块',()=>{
+  const nest=(source,id)=>editBlock(source,parse,{type:'nest',id,anchor:'L2'});
+  const created=nest('block\ncolumns 1\nL2 B["框架基础层"] C','B');
+  for(const source of [created,'block\ncolumns 1\nblock:L2["L2"]\n  columns 1\n  B["框架基础层"]\nend\nC']){
+    const next=nest(source,'C');
+    const {svg}=render(next);
+    const b=box(svg,'B'),c=box(svg,'C');
+    const [,x,y]=svg.match(/class="pele-cluster-label"[^>]* x="([^"]+)" y="([^"]+)"/);
+    const center=id=>Number(svg.match(new RegExp('data-id="'+id+'" transform="translate\\(([^,]+),'))[1]);
+    assert.ok(Number(x)<center('B')-b.width/2);
+    assert.ok(center('B')+b.width/2<center('C')-c.width/2);
+    assert.equal(b.y,c.y);
+    assert.equal(Number(y),b.y+Number(svg.match(/class="pele-label" x="0" y="([^"]+)"/)[1]));
+  }
+});

@@ -42,7 +42,7 @@ try{
   send('pointermove',point(hit('A')));
   send('pointerup',point(hit('A')));
   await settle();await state.queue.drain();
-  assert(file.source.includes('block:A["A"]\n  columns 1\n  B\nend')&&!hit('A')&&!preview(),'中心落下时 A 成为 B 的父容器');
+  assert(file.source.includes('block:A["A"]\n  columns auto\n  B\nend')&&!hit('A')&&!preview(),'中心落下时 A 成为 B 的父容器');
   key('z',true);await settle();await state.queue.drain();
   assert(file.source===original,'一次撤销恢复原图');
   begin();
