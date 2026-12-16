@@ -8,15 +8,31 @@ try{
     assert(dialog.open&&document.activeElement===input,'Shift+F6 should focus the file name');
   };
   const closed=()=>new Promise(resolve=>dialog.addEventListener('close',resolve,{once:true}));
+  const settle=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  const ranges=()=>[...CSS.highlights].reduce((sum,[key,highlight])=>sum+(key.startsWith('md-')?highlight.size:0),0);
+  fixture.documents.get('根.md').source+='\n~~~xml\n<project><version>1</version></project>\n~~~\n';
   await openDocument('根.md');
+  await settle();
+  const initial=ranges();
+  assert(initial>0,'Expected XML highlights before rename');
   let reads=0;
   const getValue=markdown.editor.getValue.bind(markdown.editor);
   markdown.editor.getValue=()=>{reads++;return getValue()};
   await open();
   assert(!reads&&!markdown.readOnly,'Opening rename should not serialize or disable the document');
+  assert(!ranges(),'Rename should release background highlights');
+  const nested=document.createElement('dialog');
+  document.body.append(nested);nested.showModal();nested.close();await settle();
+  assert(!ranges(),'Closing a nested dialog should keep highlights paused');
   const cancelled=closed();
   dialog.querySelector('[data-cancel]').click();await cancelled;
   assert(!reads&&!state.navigating,'Cancel should leave the document untouched');
+  await settle();
+  assert(ranges()===initial,'Cancel should restore XML highlights');
+  nested.showModal();await settle();
+  assert(!ranges(),'A dynamically added dialog should also pause highlights');
+  nested.close();await settle();nested.remove();
+  assert(ranges()===initial,'Closing the last dialog should restore highlights');
   native.RenameDocument=async(path,name)=>{
     const snapshot=fixture.documents.get(path);
     fixture.calls.push(['rename',path]);
@@ -27,9 +43,12 @@ try{
   const first=markdown.editable.firstElementChild;
   markdown.editable.querySelector('p').append('尚未同步');
   await open();
+  assert(!ranges(),'Reopening rename should pause highlights again');
   const renamed=closed();
   input.value='新名称.md';dialog.querySelector('form').requestSubmit();await renamed;
   assert(fixture.calls.map(call=>call[0]).join(',')==='save,rename'&&state.snapshot.source.includes('尚未同步'),'Save before rename');
   assert(markdown.path==='新名称.md'&&markdown.editable.firstElementChild===first&&!markdown.readOnly,'Reuse the editor for a name-only change');
+  await settle();
+  assert(ranges()===initial,'Renaming should restore XML highlights');
   window.webkit.messageHandlers.result.postMessage({passed:true,message:'PASS: Shift+F6, cancel, save and rename'});
 }catch(error){window.webkit.messageHandlers.result.postMessage({passed:false,message:'FAIL: '+error.message+'\n'+error.stack})}

@@ -38,7 +38,7 @@ export function bindCodeHighlights(editable){
   if(!window.CSS?.highlights||!window.Highlight)return;
   const selector='[data-type="code-block"]';
   const painted=new Map(),dirty=new Set();
-  let frame,visible=false;
+  let frame,viewVisible=false,visible=false;
   function removeBlock(block){
     for(const [style,range] of painted.get(block)||[])CSS.highlights.get('md-'+style)?.delete(range);
     painted.delete(block);
@@ -76,7 +76,8 @@ export function bindCodeHighlights(editable){
     }
     if(!frame)frame=requestAnimationFrame(refresh);
   });
-  return function setVisible(next){
+  function syncVisibility(){
+    const next=viewVisible&&!document.querySelector('dialog[open]');
     if(visible===next)return;
     visible=next;
     if(visible){
@@ -90,5 +91,14 @@ export function bindCodeHighlights(editable){
       dirty.clear();
       for(const block of painted.keys())removeBlock(block);
     }
+  }
+  const dialogs=new MutationObserver(records=>{
+    if(records.some(record=>record.target.localName==='dialog'))syncVisibility();
+  });
+  dialogs.observe(document.body,{subtree:true,attributeFilter:['open']});
+  return function setVisible(next){
+    if(viewVisible===next)return;
+    viewVisible=next;
+    syncVisibility();
   };
 }
