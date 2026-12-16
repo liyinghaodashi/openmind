@@ -3,6 +3,8 @@ import {documentAssetBase} from '../document/document-mode.js';
 import {TableDialog} from './table-dialog.js';
 import {bindImageImport} from './image-import.js';
 
+const paragraphBreak='\n\u200B';
+
 export class MarkdownEditor {
   constructor({container,onInput,onComposition,onBeforeInput,onOutline,images}) {
     Object.assign(this,{container,onInput,onComposition,onBeforeInput,onOutline});
@@ -138,7 +140,7 @@ export class MarkdownEditor {
     const paragraph=(node.nodeType===Node.ELEMENT_NODE?node:node.parentElement)?.closest('p');
     if(paragraph?.parentElement!==this.editable)return;
     event.preventDefault();
-    const lineBreak=document.createTextNode('\n\u200B');
+    const lineBreak=document.createTextNode(paragraphBreak);
     selection.getRangeAt(0).insertNode(lineBreak);
     selection.collapse(lineBreak,lineBreak.length);
     this.editor.vditor.undo.addToUndoStack(this.editor.vditor);
@@ -175,6 +177,21 @@ export class MarkdownEditor {
     const number=/^\s*([0-9]+)([.)])/.exec(label.textContent);
     if(number)this.headingContinuation={marker:String(BigInt(number[1])+1n)+number[2],source:this.editor.getValue()};
   }
+  isolateEmptyListLine(range,start) {
+    const paragraph=start.closest('p');
+    if(!range.collapsed||paragraph?.parentElement!==this.editable)return;
+    const node=range.startContainer;
+    if(node.nodeType!==Node.TEXT_NODE||node.parentElement!==paragraph)return;
+    const offset=range.startOffset;
+    if(offset!==node.length||!node.data.endsWith(paragraphBreak))return;
+    for(let next=node.nextSibling;next;next=next.nextSibling){
+      if(next.nodeType!==Node.TEXT_NODE||next.length)return;
+    }
+    node.deleteData(offset-paragraphBreak.length,paragraphBreak.length);
+    const line=paragraph.cloneNode(false);
+    paragraph.after(line);
+    window.getSelection().collapse(line,0);
+  }
   handleShortcut(event) {
     if(!event.metaKey||event.ctrlKey||event.altKey||event.shiftKey||!this.editable?.contains(event.target))return;
     const key=event.key.toLowerCase(),heading=/^[1-5]$/.test(key);
@@ -197,6 +214,7 @@ export class MarkdownEditor {
     if(item&&item.contains(range.endContainer)){this.insertListCode(range,item);return}
     const toolbar=this.editor.vditor.toolbar.elements[command];
     if(toolbar.firstElementChild.classList.contains('vditor-menu--disabled'))return;
+    if(command==='list')this.isolateEmptyListLine(range,start);
     const currentHeading=heading?start.closest('h'+key):null;
     const toggleOff=currentHeading&&currentHeading.contains(range.endContainer);
     const button=heading&&!toggleOff?toolbar.querySelector('[data-tag="h'+key+'"]'):toolbar.firstElementChild;
