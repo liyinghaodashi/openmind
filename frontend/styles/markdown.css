@@ -9,7 +9,7 @@
 #markdown-editor .vditor-ir>.vditor-reset::-webkit-scrollbar-thumb:hover{background:var(--color-shadow-64)}
 #markdown-editor .vditor-ir>.vditor-reset::-webkit-scrollbar-thumb:active{background:var(--color-shadow-85)}
 #markdown-editor .vditor-ir>.vditor-reset::-webkit-scrollbar-corner{background:var(--color-transparent)}
-#markdown-editor .vditor-reset{width:100%;max-width:none;min-height:100%;margin:0;padding:46px max(44px,calc((100% - 900px)/2)) 160px!important;color:var(--markdown-text);font:400 16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue","PingFang SC",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;caret-color:var(--markdown-text);outline:none;overflow-wrap:anywhere}
+#markdown-editor .vditor-reset{width:100%;max-width:none;min-height:100%;margin:0;padding:46px max(44px,calc((100% - 900px)/2)) 160px!important;color:var(--markdown-text);font:400 16px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue","PingFang SC",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;caret-color:var(--markdown-text);outline:none;overflow-wrap:anywhere}
 #markdown-editor .vditor-ir__node[data-type="html-block"]{margin:0 0 16px;max-width:100%;color:var(--markdown-text)}
 #markdown-editor .vditor-ir__node[data-type="html-block"]>.vditor-ir__marker{display:none!important}
 #markdown-editor .vditor-ir__node[data-type="html-block"]>.vditor-ir__preview{display:block;box-sizing:border-box;width:100%;min-height:0;margin:0;padding:0;border:0;background:var(--color-transparent);color:inherit;font:inherit;line-height:inherit;white-space:normal;overflow:visible;overflow-wrap:anywhere}
