@@ -92,6 +92,10 @@
 .workspace-picker>.workspace-button{width:100%}
 .workspace-menu{position:absolute;bottom:calc(100% + 8px);left:0;width:290px;max-width:calc(100vw - 32px);padding:6px;background:var(--color-surface);border:1px solid var(--color-gray-229);border-radius:10px;box-shadow:0 8px 30px var(--color-shadow-22);z-index:10}
 .workspace-menu-label{padding:7px 10px;color:var(--color-gray-136);font-size:10px}
+#recent-workspaces{max-height:calc(100vh - 160px);overflow-y:auto;user-select:none;-webkit-user-select:none}
+#recent-workspaces.reordering .recent-workspace-row.dragging{position:relative;z-index:1;background:var(--color-surface);box-shadow:0 2px 8px var(--color-shadow-22)}
+#recent-workspaces.reordering *{cursor:grabbing}
+.recent-workspace:disabled{pointer-events:none}
 .recent-workspace-row{display:flex;align-items:center;border-radius:6px;padding-right:6px}
 .recent-workspace-row.current{background:var(--color-gray-241)}
 .recent-workspace-row:hover{background:var(--color-gray-238)}

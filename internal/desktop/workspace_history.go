@@ -147,3 +147,33 @@ func (a *App) writeWorkspaceState(saved workspaceState) error {
 	}
 	return os.Rename(file.Name(), filepath.Join(a.stateDir, "workspace.json"))
 }
+
+func (a *App) ReorderRecentWorkspaces(keys []string) error {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	saved, err := a.readWorkspaceState()
+	if err != nil {
+		return err
+	}
+	positions := make(map[string]int, len(keys))
+	for i, key := range keys {
+		positions[key] = i + 1
+	}
+	changed := fmt.Errorf("常用文件夹列表已变化，请重试")
+	if len(keys) != len(saved.Recent) {
+		return changed
+	}
+	for i := range saved.Recent {
+		info := &saved.Recent[i]
+		key := info.ID
+		if key == "" {
+			key = info.Root
+		}
+		if positions[key] == 0 {
+			return changed
+		}
+		info.Order = positions[key]
+		delete(positions, key)
+	}
+	return a.writeWorkspaceState(saved)
+}

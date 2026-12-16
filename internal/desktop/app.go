@@ -20,6 +20,7 @@ import (
 )
 
 type WorkspaceInfo struct {
+	Order       int    `json:"order,omitempty"`
 	Root        string `json:"root"`
 	Name        string `json:"name"`
 	ID          string `json:"id,omitempty"`
@@ -281,11 +282,15 @@ func (a *App) openWorkspaceTarget(root string, remember bool, path string) (*Wor
 			info.Bookmark = saved.Bookmark
 		}
 		for _, previous := range saved.Recent {
-			if previous.Root == info.Root && !previous.Unavailable {
+			if previous.Root != info.Root {
+				continue
+			}
+			info.Order = previous.Order
+			if !previous.Unavailable {
 				info.ID = previous.ID
 				info.Bookmark = previous.Bookmark
-				break
 			}
+			break
 		}
 		err = trackWorkspace(info)
 	}

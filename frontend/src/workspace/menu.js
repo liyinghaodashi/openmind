@@ -1,6 +1,19 @@
+import {bindWorkspaceReorder} from './reorder.js';
+
 export function createWorkspaceMenu({$,preview,call,getWorkspace,isNavigating,onWorkspaceRefresh,chooseWorkspace,closeFileMenu,toast,errorText}) {
   let recentWorkspaces=[];
   let recentWorkspaceTarget=null;
+  const cancelReorder=bindWorkspaceReorder($('recent-workspaces'),async keys=>{
+    try{
+      await call('ReorderRecentWorkspaces',keys);
+      const positions=new Map(keys.map((key,i)=>[key,i+1]));
+      for(const info of recentWorkspaces)info.order=positions.get(info.id||info.root);
+      renderRecentWorkspaces();
+    }catch(error){
+      toast('保存文件夹顺序失败：'+errorText(error));
+      refreshVisibleWorkspaceMenu();
+    }
+  });
   function closeWorkspaceContextMenu(restoreFocus=false){
     $('workspace-context-menu').hidden=true;
     const target=recentWorkspaceTarget;recentWorkspaceTarget=null;
@@ -36,14 +49,16 @@ export function createWorkspaceMenu({$,preview,call,getWorkspace,isNavigating,on
   window.addEventListener('resize',()=>closeWorkspaceContextMenu());
   document.addEventListener('scroll',()=>closeWorkspaceContextMenu(),true);
   function closeWorkspaceMenu(restoreFocus=false){
+    cancelReorder();
     closeWorkspaceContextMenu();
     $('workspace-menu').hidden=true;$('choose-workspace').setAttribute('aria-expanded','false');
     if(restoreFocus)$('choose-workspace').focus();
   }
   function renderRecentWorkspaces(){
+    cancelReorder();
     const items=document.createDocumentFragment();
     const nameOrder=new Intl.Collator('zh-CN',{numeric:true,sensitivity:'base'});
-    const sortedWorkspaces=[...recentWorkspaces].sort((a,b)=>nameOrder.compare(a.name,b.name)||nameOrder.compare(a.root,b.root));
+    const sortedWorkspaces=[...recentWorkspaces].sort((a,b)=>(a.order||Infinity)-(b.order||Infinity)||nameOrder.compare(a.name,b.name)||nameOrder.compare(a.root,b.root));
     for(const info of sortedWorkspaces){
       const row=document.createElement('div');row.className='recent-workspace-row';
       row.tabIndex=-1;row.dataset.workspaceKey=info.id||info.root;row.setAttribute('aria-haspopup','menu');

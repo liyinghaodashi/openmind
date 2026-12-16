@@ -292,3 +292,45 @@ func TestRemoveRecentWorkspaceReportsPersistenceFailure(t *testing.T) {
 		t.Fatal("persistence failure ignored")
 	}
 }
+
+func TestManualWorkspaceOrderSurvivesSwitchAndRestart(t *testing.T) {
+	a := &App{stateDir: t.TempDir(), service: document.New(t.TempDir()), changed: make(chan struct{}, 1)}
+	t.Cleanup(func() {
+		if a.watcher != nil {
+			a.watcher.Close()
+		}
+	})
+	base := t.TempDir()
+	first, second := filepath.Join(base, "first"), filepath.Join(base, "second")
+	for _, root := range []string{first, second} {
+		if err := os.Mkdir(root, 0700); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := a.openWorkspace(root); err != nil {
+			t.Fatal(err)
+		}
+	}
+	items, err := a.RecentWorkspaces()
+	if err != nil || len(items) != 2 {
+		t.Fatalf("recent: %+v %v", items, err)
+	}
+	if err := a.ReorderRecentWorkspaces([]string{items[0].ID, items[1].ID}); err != nil {
+		t.Fatal(err)
+	}
+	if a.workspace.Root != items[0].Root {
+		t.Fatalf("reordering switched workspace %s vs %s", a.workspace.Root, second)
+	}
+	if _, err := a.OpenRecentWorkspace(items[1].ID); err != nil {
+		t.Fatal(err)
+	}
+	for _, invalid := range [][]string{{items[1].ID}, {items[1].ID, items[1].ID}, {"unknown", items[0].ID}} {
+		if a.ReorderRecentWorkspaces(invalid) == nil {
+			t.Fatal("invalid order accepted")
+		}
+	}
+	restarted := &App{stateDir: a.stateDir}
+	got, err := restarted.RecentWorkspaces()
+	if err != nil || len(got) != 2 || got[0].ID != items[1].ID || got[0].Order != 2 || got[1].Order != 1 {
+		t.Fatalf("restarted: %+v %v", got, err)
+	}
+}
