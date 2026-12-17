@@ -48,31 +48,44 @@ export function bindRecentFiles({toggle,list,history,current,open}){
       const duplicate=names.indexOf(name)!==names.lastIndexOf(name);
       button.textContent=duplicate?path.split('/').slice(-2).join('/'):name;
       if(path===current())button.setAttribute('aria-current','true');
-      button.onclick=()=>open(path);
+      button.onclick=()=>{close();open(path)};
       return button;
     }));
     if(!files.length)list.textContent='暂无最近打开的文件';
-    list.scrollLeft=0;
     if(focused)Array.from(list.children).find(button=>button.title===focused)?.focus();
   }
-  toggle.onclick=()=>{
-    list.hidden=!list.hidden;
-    toggle.setAttribute('aria-expanded',String(!list.hidden));
+  const control=toggle.parentElement;
+  function close(){
+    list.hidden=true;
+    toggle.setAttribute('aria-expanded','false');
+  }
+  function outside(event){
+    if(!list.hidden&&!control.contains(event.target))close();
+  }
+  document.addEventListener('pointerdown',outside,true);
+  document.addEventListener('focusin',outside);
+  window.addEventListener('blur',close);
+  toggle.onclick=event=>{
+    if(!list.hidden){close();return}
+    list.classList.toggle('fade',event.detail>0);
+    list.hidden=false;
+    toggle.setAttribute('aria-expanded','true');
+    toggle.focus({preventScroll:true});
     render();
   };
   window.addEventListener('storage',event=>{
     if(event.key===key)render();
   });
-  toggle.parentElement.addEventListener('keydown',event=>{
+  control.addEventListener('keydown',event=>{
     if(list.hidden)return;
     if(event.key==='Escape'){
-      toggle.click();
+      close();
       toggle.focus();
-    }else if(event.key==='ArrowRight'||event.key==='ArrowLeft'){
+    }else if(['ArrowDown','ArrowUp','ArrowRight','ArrowLeft'].includes(event.key)){
       const buttons=Array.from(list.children);
       if(!buttons.length)return;
       const index=buttons.indexOf(event.target);
-      const next=event.key==='ArrowRight'?index+1:(index<0?buttons.length:index)-1;
+      const next=['ArrowDown','ArrowRight'].includes(event.key)?index+1:(index<0?buttons.length:index)-1;
       buttons[(next+buttons.length)%buttons.length].focus();
     }else return;
     event.preventDefault();

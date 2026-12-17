@@ -189,15 +189,27 @@
 #mermaid-type-dialog .dialog-actions button{border:0;outline:none;box-shadow:none;background:var(--color-surface);color:var(--color-gray-102);padding:12px 19px;border-radius:7px;transition:none}
 #mermaid-type-dialog .dialog-actions button:focus{background:var(--color-ink);color:var(--color-surface)}
 
-.toolbar .document-heading{gap:4px}
-body:not(.compact-window) .document-heading:has(#toggle-recent-files[aria-expanded=true]) #document-title{flex-shrink:0;max-width:40%}
-#toggle-recent-files{flex:none;width:24px;height:24px;padding:5px;border-radius:6px;color:var(--color-gray-102)}
-#toggle-recent-files svg{display:block}
-#toggle-recent-files[aria-expanded=true] svg{transform:rotate(180deg)}
-#toggle-recent-files:hover,#toggle-recent-files[aria-expanded=true]{background:var(--color-gray-240);color:var(--color-ink)}
-#recent-files:not([hidden]){--wails-draggable:no-drag;display:flex;align-items:center;gap:6px;min-width:0;overflow-x:auto;scrollbar-width:none;margin-left:4px;white-space:nowrap;color:var(--color-gray-102);font-size:12px}
-#recent-files::-webkit-scrollbar{display:none}
-#recent-files button{flex:0 1 auto;min-width:76px;max-width:176px;height:28px;padding:0 12px;overflow:hidden;text-overflow:ellipsis;border-radius:8px;background:var(--color-gray-241);outline-offset:-2px}
-#recent-files button:hover{background:var(--color-gray-230);color:var(--color-ink)}
-#recent-files button[aria-current=true]{background:var(--color-ink);color:var(--color-surface)}
-.compact-window #toggle-recent-files,.right-pane #toggle-recent-files,.compact-window #recent-files:not([hidden]),.right-pane #recent-files:not([hidden]){display:none}
+#workspace-page>.toolbar{position:relative}
+.compact-window .recent-files-control,.right-pane .recent-files-control{display:none}
+#toggle-recent-files{margin-right:-6px;display:grid;place-items:center;width:26px;height:32px;padding:0;color:var(--color-gray-119)}
+#toggle-recent-files svg{transform:rotate(90deg)}
+#toggle-recent-files[aria-expanded=true] svg{transform:rotate(-90deg)}
+#toggle-recent-files:hover,#toggle-recent-files[aria-expanded=true]{color:var(--color-ink)}
+#recent-files{--wails-draggable:no-drag;position:absolute;right:18px;top:calc(100% + 8px);z-index:100;width:132px;text-align:right;font-size:13px;color:var(--color-gray-102)}
+#recent-files:not([hidden]){display:flex;flex-direction:column;align-items:flex-end}
+#recent-files button{position:relative;max-width:100%;padding:0;line-height:36px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:none}
+#recent-files button[aria-current=true]{font-weight:600;color:var(--color-ink)}
+#recent-files button::after{content:"";position:absolute;inset:auto 0 6px;height:1px;background:currentColor;transform:scaleX(0);transform-origin:left}
+#recent-files button:focus-visible::after{transform:scaleX(1)}
+@media (hover:hover) and (pointer:fine){
+  #recent-files button:hover{color:var(--color-ink)}
+  #recent-files button:hover::after{transform:scaleX(1)}
+}
+@media (prefers-reduced-motion:no-preference){
+  #recent-files button::after{transition:transform 100ms ease}
+  #recent-files.fade button{animation:recent-file-in 100ms cubic-bezier(.23,1,.32,1) backwards}
+  #recent-files.fade button:nth-child(2){animation-delay:20ms}
+  #recent-files.fade button:nth-child(3){animation-delay:40ms}
+  #recent-files.fade button:nth-child(4){animation-delay:60ms}
+}
+@keyframes recent-file-in{from{opacity:0}}
