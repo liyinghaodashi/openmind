@@ -37,13 +37,18 @@
     }
     if ([message.name isEqualToString:@"pointer"]) {
         NSWindow *window = self.web.window;
+        [window makeKeyAndOrderFront:nil];
+        [NSApp activateIgnoringOtherApps:YES];
         NSPoint point = NSMakePoint([result[@"x"] doubleValue], self.web.bounds.size.height - [result[@"y"] doubleValue]);
         NSInteger count = [result[@"count"] integerValue];
         NSEvent *down = [NSEvent mouseEventWithType:([result[@"right"] boolValue] ? NSEventTypeRightMouseDown : NSEventTypeLeftMouseDown) location:point modifierFlags:0 timestamp:NSProcessInfo.processInfo.systemUptime windowNumber:window.windowNumber context:nil eventNumber:0 clickCount:count pressure:1];
-        [NSApp sendEvent:down];
+        NSView *target = [window.contentView hitTest:point];
+        if ([result[@"right"] boolValue]) [target rightMouseDown:down];
+        else [target mouseDown:down];
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 20 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
             NSEvent *up = [NSEvent mouseEventWithType:([result[@"right"] boolValue] ? NSEventTypeRightMouseUp : NSEventTypeLeftMouseUp) location:point modifierFlags:0 timestamp:NSProcessInfo.processInfo.systemUptime windowNumber:window.windowNumber context:nil eventNumber:0 clickCount:count pressure:0];
-            [NSApp sendEvent:up];
+            if ([result[@"right"] boolValue]) [target rightMouseUp:up];
+            else [target mouseUp:up];
         });
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 80 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
             [self.web evaluateJavaScript:@"window.__nodePointerDone()" completionHandler:nil];

@@ -58,7 +58,7 @@
 #markdown-editor .vditor-reset li>p{margin:16px 0}
 #markdown-editor .vditor-reset li>ul,#markdown-editor .vditor-reset li>ol{margin:.25em 0}
 #markdown-editor .vditor-reset blockquote{margin:0 0 16px;border-left:4px solid var(--markdown-border);padding:0 1em;color:var(--markdown-muted-text)}
-#markdown-editor .vditor-reset a,#markdown-editor .vditor-ir__link{color:var(--color-link);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px}
+#markdown-editor .vditor-reset a,#markdown-editor .vditor-ir__link{color:var(--markdown-text);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px}
 #markdown-editor .vditor-reset em{font-style:italic;font-synthesis:style}
 #markdown-editor .vditor-ir__node[data-type="link-ref"]{color:inherit}
 #markdown-editor .vditor-ir__node:is([data-type="strong"],[data-type="em"],[data-type="s"],[data-type="code"],[data-type="a"],[data-type="link-ref"])>.vditor-ir__marker{display:none}

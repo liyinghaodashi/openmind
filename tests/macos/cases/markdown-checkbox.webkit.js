@@ -25,7 +25,9 @@ try{
     assert(!rect||rect.x>checkbox.getBoundingClientRect().right,'Checkbox click must not leave caret beside checkbox: '+JSON.stringify({caret:rect?.x,box:checkbox.getBoundingClientRect().right,html:markdown.editable.innerHTML}));
   }
   assert(writes.length===2,'Each toggle must save once');
-  await pointer(markdown.editable.querySelector('li'));await settle();
+  const taskText=document.createRange();
+  taskText.selectNodeContents(markdown.editable.querySelector('li').lastChild);
+  await pointer(taskText);await settle();
   assert(window.getSelection().rangeCount&&markdown.editable.contains(window.getSelection().anchorNode),'Clicking task text must restore editing selection');
   const text=markdown.editable.querySelector('li').lastChild,range=document.createRange();
   range.setStart(text,text.textContent.length);range.collapse(true);

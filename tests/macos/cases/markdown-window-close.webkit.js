@@ -15,7 +15,14 @@ try{
     (anchor.nodeType===Node.ELEMENT_NODE?anchor:anchor.parentElement).scrollIntoView({block:'nearest'});
     await settle();await state.queue.drain();
   };
-  const reopen=async()=>{await closeApp(true);await window.__compactRequest({action:'reopen'});await settle()};
+  const reopen=async()=>{
+    await closeApp(true);
+    await window.__compactRequest({action:'reopen'});
+    const deadline=performance.now()+2000;
+    while(!document.hasFocus()&&performance.now()<deadline)await new Promise(resolve=>setTimeout(resolve,20));
+    assert(document.hasFocus(),'Reopened window must regain focus');
+    await settle();
+  };
   const caret=document.querySelector('.global-caret');
   for(const [label,source] of [
     ['ordered','说明\n\n1. 第一项\n2. 第二项\n'],
@@ -38,7 +45,11 @@ try{
       assert(markdown.currentSource()===saved&&fixture.calls.length===writes,label+': closing must not modify or save document');
     }
     document.execCommand('insertText',false,'继续');await settle();await state.queue.drain();
-    assert(node.textContent==='继续'||node.parentElement?.textContent==='继续',label+': typing must continue at the restored insertion point');
+    if(label==='paragraph'){
+      assert(markdown.currentSource()===source+'继续\n','Typing must continue on the new line after reopening');
+    }else{
+      assert(node.textContent==='继续'||node.parentElement?.textContent==='继续',label+': typing must continue at the restored insertion point');
+    }
     assert(fixture.documents.get(path).source===markdown.currentSource(),label+': typing after reopening must still autosave');
   }
   await load('说明\n\n1. 第一项\n2. 第二项\n');
