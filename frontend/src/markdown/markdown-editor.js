@@ -11,6 +11,32 @@ function lastContent(node) {
   return node;
 }
 
+function paragraphBreakBefore(paragraph,caret) {
+  let node=caret.startContainer,offset=caret.startOffset;
+  if(node===paragraph){
+    node=paragraph.childNodes[offset-1];
+    offset=node?.length;
+  }
+  // WebKit can split the newline and the Enter placeholder across text nodes.
+  const range=caret.cloneRange();
+  let placeholder=false;
+  while(node?.nodeType===Node.TEXT_NODE){
+    while(offset>0){
+      const char=node.data[--offset];
+      if(char==='\n'){
+        range.setStart(node,offset);
+        return range;
+      }
+      if(char!=='\u200B'||placeholder)return null;
+      placeholder=true;
+    }
+    node=node.previousSibling;
+    offset=node?.length;
+  }
+  if(!node&&paragraph.previousElementSibling?.hasAttribute('data-paragraph-gap'))return paragraph.previousElementSibling;
+  return null;
+}
+
 function listTextBlock(item) {
   const last=lastContent(item.lastChild);
   return last?.nodeName==='P'?last:item;
@@ -68,7 +94,7 @@ export class MarkdownEditor {
       this.insertPlainText(selection,text.replace(/\r\n?/g,'\n'));
     },true);
     container.addEventListener('pointerdown',()=>{this.headingContinuation=null},true);
-    container.addEventListener('keydown',event=>{if(!this.editable?.contains(event.target))return;this.headingContinuation=null;this.handleTab(event);this.handleListBackspace(event);this.handleCodeEnter(event);this.handleHeadingStartEnter(event);this.handleShortcut(event)},true);
+    container.addEventListener('keydown',event=>{if(!this.editable?.contains(event.target))return;this.headingContinuation=null;this.handleTab(event);this.handleBackspace(event);this.handleCodeEnter(event);this.handleHeadingStartEnter(event);this.handleShortcut(event)},true);
     this.ready=new Promise(resolve=>{
       this.editor=new window.Vditor(container,{
         cdn:'/src/vendor/vditor',mode:'ir',lang:'zh_CN',height:'100%',
@@ -110,13 +136,34 @@ export class MarkdownEditor {
       return result;
     };
   }
-  handleListBackspace(event) {
+  handleBackspace(event) {
     if(event.key!=='Backspace'||event.metaKey||event.ctrlKey||event.altKey||event.shiftKey||event.defaultPrevented)return;
     if(!this.loaded||this.readOnly||this.composing||event.isComposing||event.keyCode===229)return;
     const selection=window.getSelection();
     if(!selection?.rangeCount||!selection.isCollapsed||!this.editable.contains(selection.anchorNode))return;
     const node=selection.anchorNode;
-    const item=(node.nodeType===Node.ELEMENT_NODE?node:node.parentElement).closest('li');
+    const element=node.nodeType===Node.ELEMENT_NODE?node:node.parentElement;
+    const paragraph=element.closest('p');
+    if(paragraph?.parentElement===this.editable&&element===paragraph){
+      const line=paragraphBreakBefore(paragraph,selection.getRangeAt(0));
+      if(!line)return;
+      event.preventDefault();event.stopImmediatePropagation();
+      if(!this.onBeforeInput(this.currentSource(),event))return;
+      if(line instanceof Range){
+        line.deleteContents();
+        selection.collapse(line.startContainer,line.startOffset);
+      }else{
+        const previous=line.previousElementSibling;
+        const newline=document.createTextNode('\n');
+        previous.append(newline,...paragraph.childNodes);
+        line.remove();paragraph.remove();
+        selection.collapse(newline,1);
+      }
+      this.editor.vditor.undo.addToUndoStack(this.editor.vditor);
+      this.flush();
+      return;
+    }
+    const item=element.closest('li');
     const list=item?.parentElement;
     if(!list?.matches('ol,ul')||item.querySelector(':scope > input[type=checkbox]'))return;
     const previous=item.previousElementSibling;

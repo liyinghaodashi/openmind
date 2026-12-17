@@ -625,3 +625,9 @@ WebKit 在弹窗输入时仍会更新后台正文的 CSS 高亮位置。由 `bin
 ## 2026-12-17：文档收藏替代最近打开记录
 
 自 0.11.191 起，右上角列表只显示用户手动收藏的文档。收藏跨工作区按完整路径去重，按收藏先后排序，打开文档不改变顺序，不设条数上限。收藏使用本机 localStorage 的 `openmind.favoriteFiles` 独立保存，旧的最近打开记录不迁移。应用内重命名、移动和删除同步更新相关路径，右键菜单与标题星号共用同一份收藏状态。
+
+## MD 正文连续空行与退格（0.11.192）
+
+顶层普通段落间只有一个空行时，沿用可定位的 data-paragraph-gap。连续多个空行由随包 Lute 在 parseBlocks 中记录前一段后的空行数，Vditor IR 的 renderParagraph 将相邻普通段落之间的这些换行原样写入同一可编辑段落，避免载入或输入重排时折叠。列表、代码块和标题不参与合并。
+
+普通正文行首退格一次移除一个换行及其 Enter 占位字符。遇到段间空行时合并两个段落并保留一个换行。更新 Lute 后运行 markdown-paragraph-backspace、markdown-blank-line 和 markdown-paragraph-enter 原生 WebKit 用例。
