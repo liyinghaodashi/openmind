@@ -42,9 +42,8 @@ export function recentFileOrder(previous,recent){
 }
 
 export function bindRecentFiles({toggle,list,history,current,open}){
-  function render(fade=false){
-    if(list.hidden)return;
-    list.classList.toggle('fade',fade);
+  function render(){
+    if(list.hidden||list.inert)return;
     const buttons=Array.from(list.children);
     const previous=buttons.map(button=>button.title);
     const files=recentFileOrder(previous,history.read());
@@ -73,17 +72,41 @@ export function bindRecentFiles({toggle,list,history,current,open}){
     if(focused)Array.from(list.children).find(button=>button.title===focused)?.focus();
   }
   const control=toggle.parentElement;
-  toggle.onclick=event=>{
-    list.hidden=!list.hidden;
-    toggle.setAttribute('aria-expanded',String(!list.hidden));
+  let animations=[];
+  toggle.onclick=async event=>{
+    const opening=list.hidden||list.inert;
+    const wasHidden=list.hidden;
+    list.hidden=false;
+    list.inert=!opening;
+    toggle.setAttribute('aria-expanded',String(opening));
     toggle.focus({preventScroll:true});
-    render(event.detail>0);
+    if(opening)render();
+
+    const items=list.children.length?Array.from(list.children):[list];
+    if(!opening)items.reverse();
+    const opacity=items.map(item=>wasHidden?0:Number(getComputedStyle(item).opacity));
+    const interrupted=animations.length>0;
+    animations.forEach(animation=>animation.cancel());
+    const running=animations=[];
+    if(event.detail>0&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+      items.forEach((item,index)=>{
+        running.push(item.animate([{opacity:opacity[index]},{opacity:opening?1:0}],{
+          duration:opening?240:180,delay:interrupted?0:index*(opening?40:30),
+          easing:'ease-out',fill:'both'
+        }));
+      });
+      await Promise.allSettled(running.map(animation=>animation.finished));
+      if(animations!==running)return;
+    }
+    list.hidden=!opening;
+    running.forEach(animation=>animation.cancel());
+    animations=[];
   };
   window.addEventListener('storage',event=>{
     if(event.key===key)render();
   });
   control.addEventListener('keydown',event=>{
-    if(list.hidden)return;
+    if(list.hidden||list.inert)return;
     if(event.key==='Escape'){
       toggle.focus();
     }else if(['ArrowDown','ArrowUp','ArrowRight','ArrowLeft'].includes(event.key)){
