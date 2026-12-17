@@ -160,6 +160,12 @@ export class MarkdownEditor {
         selection.collapse(newline,1);
       }
       this.editor.vditor.undo.addToUndoStack(this.editor.vditor);
+      // Undo capture splits the text at the caret. WebKit measures a trailing newline on the preceding line.
+      const {anchorNode,anchorOffset}=selection;
+      let next=anchorNode?.childNodes[anchorOffset];
+      if(anchorNode?.nodeType===Node.TEXT_NODE&&anchorOffset===anchorNode.length)next=anchorNode.nextSibling;
+      while(next?.nodeType===Node.TEXT_NODE&&!next.length)next=next.nextSibling;
+      if(next?.nodeType===Node.TEXT_NODE)selection.collapse(next,0);
       this.flush();
       return;
     }
