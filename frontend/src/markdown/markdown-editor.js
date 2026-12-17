@@ -65,17 +65,10 @@ export class MarkdownEditor {
       if(!text)return;
       const selection=window.getSelection();
       if(!selection?.rangeCount||!this.editable.contains(selection.anchorNode)||!this.editable.contains(selection.focusNode))return;
-      this.prepareBlankLineInput();
-      const range=selection.getRangeAt(0);
-      const node=document.createTextNode(text.replace(/\r\n?/g,'\n'));
-      range.deleteContents();
-      range.insertNode(node);
-      selection.collapse(node,node.length);
-      this.editor.vditor.undo.addToUndoStack(this.editor.vditor);
-      this.flush();
+      this.insertPlainText(selection,text.replace(/\r\n?/g,'\n'));
     },true);
     container.addEventListener('pointerdown',()=>{this.headingContinuation=null},true);
-    container.addEventListener('keydown',event=>{if(!this.editable?.contains(event.target))return;this.headingContinuation=null;this.handleListBackspace(event);this.handleCodeEnter(event);this.handleHeadingStartEnter(event);this.handleShortcut(event)},true);
+    container.addEventListener('keydown',event=>{if(!this.editable?.contains(event.target))return;this.headingContinuation=null;this.handleTab(event);this.handleListBackspace(event);this.handleCodeEnter(event);this.handleHeadingStartEnter(event);this.handleShortcut(event)},true);
     this.ready=new Promise(resolve=>{
       this.editor=new window.Vditor(container,{
         cdn:'/src/vendor/vditor',mode:'ir',lang:'zh_CN',height:'100%',
@@ -86,7 +79,7 @@ export class MarkdownEditor {
         preview:{maxWidth:800,hljs:{enable:false,langs:[]},markdown:{codeBlockPreview:false,mathBlockPreview:false,autoSpace:false,fixTermTypo:false,listStyle:true,sanitize:true},render:{media:{enable:false}}},
         link:{isOpen:false},image:{isPreview:false},
         input:()=>this.flush(),
-        after:()=>{this.editor.vditor.lute.SetInlineMath(false);this.editable=container.querySelector('.vditor-ir [contenteditable]');this.editable.setAttribute('aria-label','Markdown 正文编辑器');this.editable.setAttribute('role','textbox');this.editable.setAttribute('aria-multiline','true');this.editable.setAttribute('aria-readonly','true');this.setHighlightsVisible=bindCodeHighlights(this.editable);this.bindTextInput();this.preserveInitialSelection();this.editor.disabled();resolve()}
+        after:()=>{this.editor.vditor.lute.SetInlineMath(false);this.editor.vditor.lute.SetIndentCodeBlock(false);this.editor.vditor.lute.SetParagraphBeginningSpace(true);this.editable=container.querySelector('.vditor-ir [contenteditable]');this.editable.setAttribute('aria-label','Markdown 正文编辑器');this.editable.setAttribute('role','textbox');this.editable.setAttribute('aria-multiline','true');this.editable.setAttribute('aria-readonly','true');this.setHighlightsVisible=bindCodeHighlights(this.editable);this.bindTextInput();this.preserveInitialSelection();this.editor.disabled();resolve()}
       });
     });
   }
@@ -237,6 +230,34 @@ export class MarkdownEditor {
     const label=heading.cloneNode(true);label.querySelectorAll('.vditor-ir__marker').forEach(marker=>marker.remove());
     const number=/^\s*([0-9]+)([.)])/.exec(label.textContent);
     if(number)this.headingContinuation={marker:String(BigInt(number[1])+1n)+number[2],source:this.editor.getValue()};
+  }
+  handleTab(event) {
+    if(event.key!=='Tab'||event.metaKey||event.ctrlKey||event.altKey||event.shiftKey||event.defaultPrevented)return;
+    if(!this.loaded||this.readOnly||this.composing||event.isComposing||event.keyCode===229)return;
+    const selection=window.getSelection();
+    if(!selection?.rangeCount||!this.editable.contains(selection.anchorNode)||!this.editable.contains(selection.focusNode))return;
+    const start=selection.getRangeAt(0).startContainer;
+    const element=start.nodeType===Node.ELEMENT_NODE?start:start.parentElement;
+    if(element.closest('table,[data-type="code-block-info"]'))return;
+    event.preventDefault();event.stopImmediatePropagation();
+    if(!this.onBeforeInput(this.source,{data:'    '}))return;
+    if(start===this.editable&&!this.editable.firstChild){
+      const paragraph=document.createElement('p');
+      paragraph.setAttribute('data-block','0');
+      this.editable.append(paragraph);
+      selection.collapse(paragraph,0);
+    }
+    this.insertPlainText(selection,'    ');
+  }
+  insertPlainText(selection,text) {
+    this.prepareBlankLineInput();
+    const range=selection.getRangeAt(0);
+    const node=document.createTextNode(text);
+    range.deleteContents();
+    range.insertNode(node);
+    selection.collapse(node,node.length);
+    this.editor.vditor.undo.addToUndoStack(this.editor.vditor);
+    this.flush();
   }
   handleShortcut(event) {
     if(!event.metaKey||event.ctrlKey||event.altKey||event.shiftKey||!this.editable?.contains(event.target))return;

@@ -615,3 +615,9 @@ WebKit 在弹窗输入时仍会更新后台正文的 CSS 高亮位置。由 `bin
 顶层正文内一次 Enter 只插入换行，一个段落可包含多行。标题、有序列表、无序列表和代码块快捷键在调用 Vditor 工具栏前统一由 `command-line.js` 确定范围。以显式换行为界，在原段落中保留目标行或选区覆盖的行，前后内容分别移到相邻段落。自动折行不产生新边界。段间空行可单独转为块，跨段选区中的光标占位元素不参与转换。正文转标题或列表后按可见文字恢复行内光标，避免后续输入跳到末尾。
 
 新增正文块转换命令时复用该入口。使用 `node tests/macos/test-markdown-shortcuts.mjs markdown-command-line` 检查命令目标、后续输入位置、相邻正文、保存和撤销。
+
+## MD 正文 Tab 与段首缩进（0.11.189）
+
+正文 Tab 通过纯文本插入路径写入四个普通空格，表格和代码语言栏保留原有导航。为保证保存重开后仍为正文，MD 编辑器保留段首空格，关闭四空格缩进代码块识别。代码块使用围栏，其他 Markdown 阅读器仍可能将段首缩进解释为代码。
+
+随包 Lute 的 genASTByVditorIRDOM 遵循 IndentCodeBlock，vditorIRDOM2Md 传递 KeepParagraphBeginningSpace，格式化时取消标题（层级为零）不输出分隔空格。升级依赖后用 markdown-tab 和 markdown-shortcuts WebKit 用例检查。
