@@ -621,3 +621,7 @@ WebKit 在弹窗输入时仍会更新后台正文的 CSS 高亮位置。由 `bin
 正文 Tab 通过纯文本插入路径写入四个普通空格，表格和代码语言栏保留原有导航。为保证保存重开后仍为正文，MD 编辑器保留段首空格，关闭四空格缩进代码块识别。代码块使用围栏，其他 Markdown 阅读器仍可能将段首缩进解释为代码。
 
 随包 Lute 的 genASTByVditorIRDOM 遵循 IndentCodeBlock，vditorIRDOM2Md 传递 KeepParagraphBeginningSpace，格式化时取消标题（层级为零）不输出分隔空格。升级依赖后用 markdown-tab 和 markdown-shortcuts WebKit 用例检查。
+
+## 2026-12-17：文档收藏替代最近打开记录
+
+自 0.11.191 起，右上角列表只显示用户手动收藏的文档。收藏跨工作区按完整路径去重，按收藏先后排序，打开文档不改变顺序，不设条数上限。收藏使用本机 localStorage 的 `openmind.favoriteFiles` 独立保存，旧的最近打开记录不迁移。应用内重命名、移动和删除同步更新相关路径，右键菜单与标题星号共用同一份收藏状态。

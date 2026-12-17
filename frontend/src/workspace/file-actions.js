@@ -1,4 +1,4 @@
-export function mountFileActions({menu,renameDialog,deleteDialog,begin,finish,create,openRight,rename,remove,onError}) {
+export function mountFileActions({menu,renameDialog,deleteDialog,begin,finish,create,openRight,isFavorite,toggleFavorite,rename,remove,onError}) {
   const name=renameDialog.querySelector('input');
   const renameError=renameDialog.querySelector('[role="alert"]');
   const deleteError=deleteDialog.querySelector('[role="alert"]');
@@ -18,7 +18,11 @@ export function mountFileActions({menu,renameDialog,deleteDialog,begin,finish,cr
     closeMenu();target=entry;origin=row;
     row.classList.add('context-target');row.setAttribute('aria-expanded','true');
     menu.setAttribute('aria-label',entry?entry.name+'的文件操作':'工作区文件操作');
-    for(const button of buttons)button.hidden=button.dataset.action==='open-right'?(!entry||entry.directory):!entry&&['rename','delete'].includes(button.dataset.action);
+    for(const button of buttons){
+      const action=button.dataset.action;
+      button.hidden=['favorite','open-right'].includes(action)?(!entry||entry.directory):!entry&&['rename','delete'].includes(action);
+      if(action==='favorite'&&!button.hidden)button.setAttribute('aria-checked',String(isFavorite(entry.path)));
+    }
     menu.hidden=false;menu.style.left='0px';menu.style.top='0px';
     const bounds=menu.getBoundingClientRect();
     const keyboard=event.type==='keydown'||event.clientX===0&&event.clientY===0;
@@ -32,6 +36,10 @@ export function mountFileActions({menu,renameDialog,deleteDialog,begin,finish,cr
 
   async function openDialog(action,entry=target) {
     closeMenu(true);
+    if(action==='favorite'){
+      if(entry&&!entry.directory)toggleFavorite(entry.path);
+      return;
+    }
     if(action==='open-right') {
       if(entry&&!entry.directory&&!activeEntry) {
         activeEntry=entry;

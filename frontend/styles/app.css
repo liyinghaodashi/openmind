@@ -190,21 +190,23 @@
 #mermaid-type-dialog .dialog-actions button:focus{background:var(--color-ink);color:var(--color-surface)}
 
 #workspace-page>.toolbar{position:relative}
-.compact-window .recent-files-control,.right-pane .recent-files-control{display:none}
-#toggle-recent-files{margin-right:-6px;display:grid;place-items:center;width:26px;height:32px;padding:0;border-radius:7px;color:var(--color-gray-119)}
-#toggle-recent-files svg{transform:rotate(90deg)}
-#toggle-recent-files[aria-expanded=true] svg{transform:rotate(-90deg)}
-#toggle-recent-files:hover,#toggle-recent-files[aria-expanded=true]{color:var(--color-ink)}
-#recent-files{--wails-draggable:no-drag;position:absolute;right:18px;top:calc(100% + 8px);z-index:100;width:132px;text-align:right;font-size:13px;color:var(--color-gray-102)}
-#recent-files:not([hidden]){display:flex;flex-direction:column;align-items:flex-end}
-#recent-files button{position:relative;max-width:100%;padding:0;line-height:36px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:none}
-#recent-files button[aria-current=true]{font-weight:600;color:var(--color-ink)}
-#recent-files button::after{content:"";position:absolute;inset:auto 0 6px;height:1px;background:currentColor;transform:scaleX(0);transform-origin:left}
-#recent-files button:focus-visible::after{transform:scaleX(1)}
+#file-context-menu [data-action="favorite"][aria-checked=true]::after{content:"✓";float:right}
+#remove-favorite{flex:none;width:24px;height:24px;padding:0;margin-left:-7px;border-radius:6px;font-size:16px;color:var(--color-ink)}
+.compact-window .favorite-files-control,.right-pane .favorite-files-control{display:none}
+#toggle-favorite-files{margin-right:-6px;display:grid;place-items:center;width:26px;height:32px;padding:0;border-radius:7px;color:var(--color-gray-119)}
+#toggle-favorite-files svg{transform:rotate(90deg)}
+#toggle-favorite-files[aria-expanded=true] svg{transform:rotate(-90deg)}
+#toggle-favorite-files:hover,#toggle-favorite-files[aria-expanded=true]{color:var(--color-ink)}
+#favorite-files{--wails-draggable:no-drag;position:absolute;right:18px;top:calc(100% + 8px);z-index:100;width:132px;max-height:calc(100vh - 80px);overflow-y:auto;overscroll-behavior:contain;text-align:right;font-size:13px;color:var(--color-gray-102)}
+#favorite-files:not([hidden]){display:flex;flex-direction:column;align-items:flex-end}
+#favorite-files button{flex:none;position:relative;max-width:100%;padding:0;line-height:36px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:none}
+#favorite-files button[aria-current=true]{font-weight:600;color:var(--color-ink)}
+#favorite-files button::after{content:"";position:absolute;inset:auto 0 6px;height:1px;background:currentColor;transform:scaleX(0);transform-origin:left}
+#favorite-files button:focus-visible::after{transform:scaleX(1)}
 @media (hover:hover) and (pointer:fine){
-  #recent-files button:hover{color:var(--color-ink)}
-  #recent-files button:hover::after{transform:scaleX(1)}
+  #favorite-files button:hover{color:var(--color-ink)}
+  #favorite-files button:hover::after{transform:scaleX(1)}
 }
 @media (prefers-reduced-motion:no-preference){
-  #recent-files button::after{transition:transform 220ms ease-in-out}
+  #favorite-files button::after{transition:transform 220ms ease-in-out}
 }

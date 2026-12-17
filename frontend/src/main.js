@@ -1,4 +1,4 @@
-import {bindRecentFiles,createRecentFiles} from './workspace/recent-files.js';
+import {bindFavoriteFiles,createFavoriteFiles} from './workspace/favorite-files.js';
 import {colorValue} from './ui/colors.js';
 import {createMindHtml} from './mind/export-html.js';
 import {createSplitView,workspacePath} from './workspace/split-view.js';
@@ -35,7 +35,8 @@ const fileTreeHover=mountFileTreeHover($('file-tree'));
 const paneHost=window.frameElement?.attachPane?window.frameElement:null;
 const native=(paneHost?parent:window).go?.desktop?.App;
 const preview=!native;
-const recentFiles=createRecentFiles(()=>window.localStorage,()=>refreshRecentFiles());
+const favoriteFiles=createFavoriteFiles(()=>window.localStorage,()=>refreshFavoriteFiles(),
+  ()=>toast('收藏无法写入本机，仅在本次会话中有效。'));
 let sourceViewEnabled=true;
 let mindZoomControlsEnabled=true;
 let alwaysOnTop=false;
@@ -172,6 +173,8 @@ let toastTimer;
 function toast(message){$('toast').textContent=String(message);$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,4200)}
 function errorText(error){return error?.message||String(error)}
 const fileActions=mountFileActions({
+  isFavorite:path=>favoriteFiles.has(workspacePath(state.workspace?.root,path)),
+  toggleFavorite:path=>favoriteFiles.toggle(workspacePath(state.workspace?.root,path)),
   menu:$('file-context-menu'),renameDialog:$('rename-file-dialog'),deleteDialog:$('delete-file-dialog'),
   openRight:async path=>{
     if(state.navigating||state.closing||compactWindow)return;
@@ -208,7 +211,7 @@ const fileActions=mountFileActions({
   rename:(entry,name)=>split.withSaved(async()=>{
     if(state.renamingMarkdown&&!await readyToNavigate())throw new Error('请先完成正文保存，再重命名。');
     const result=await call('RenameDocument',entry.path,name);
-    recentFiles.relocate(state.workspace.root,entry.path,result.path);
+    favoriteFiles.relocate(state.workspace.root,entry.path,result.path);
     const closed=state.snapshot?.path===entry.path&&!result.snapshot;
     if(entry.directory){
       state.expanded=new Set([...state.expanded].map(path=>movedTreePath(path,entry.path,result.path)));
@@ -225,7 +228,7 @@ const fileActions=mountFileActions({
   }),
   remove:entry=>split.withSaved(async()=>{
     await call('DeleteDocument',entry.path);
-    recentFiles.relocate(state.workspace.root,entry.path,null);
+    favoriteFiles.relocate(state.workspace.root,entry.path,null);
     const within=path=>path===entry.path||entry.directory&&path.startsWith(entry.path+'/');
     if(state.snapshot&&within(state.snapshot.path))clearCurrentDocument();
     if(entry.directory){
@@ -278,7 +281,7 @@ async function relocateEntry(entry,parent){
     if(!await readyToNavigate())return;
     const result=await split.withSaved(async()=>{
       const moved=await call('MoveEntry',entry.path,parent);
-      recentFiles.relocate(state.workspace.root,entry.path,moved.path);
+      favoriteFiles.relocate(state.workspace.root,entry.path,moved.path);
       await split.relocated(state.workspace.root,entry.path,moved.path);
       return moved;
     });
@@ -301,6 +304,7 @@ function clearCurrentDocument(){
   mindHistory.clear();
   state.snapshot=null;state.queue.reset();state.draft=null;state.sourceOpen=false;map.clear();map.selected=null;markdown.clear();
   $('source-editor').value='';resetSourceInput();$('source-size').textContent='0 字节';
+  refreshFavoriteFiles();
   $('document-title').textContent='选择一份 Markdown';$('welcome').hidden=false;$('error-banner').hidden=true;
   updateDocumentView();renderOutline();
 }
@@ -437,6 +441,7 @@ function applySnapshot(snapshot,{resetView=false,external=false,restoreFolds=fal
   $('welcome').hidden=true;
   updateDocumentView();
   $('document-title').textContent=documentTitle(snapshot.path);
+  if(pathChanged)refreshFavoriteFiles();
   const source=$('source-editor');
   if(!state.composing&&(!state.queue?.pending||external)){const start=source.selectionStart,end=source.selectionEnd,scroll=source.scrollTop;source.value=snapshot.source;source.setSelectionRange(Math.min(start,source.value.length),Math.min(end,source.value.length));source.scrollTop=scroll;}
   source.readOnly=preview||state.blocked||state.closing||state.navigating||state.fileDragging||addingChild||deletingNode||movingNode||!!state.editor;
@@ -836,7 +841,7 @@ async function setWorkspace(workspace){
   mindHistory.clear();
   fileTree.closeSearch();
   state.workspace=workspace;state.snapshot=null;state.selectedDir='';state.expanded=new Set(['']);fileTree.invalidate();state.queue.reset();state.draft=null;state.sourceOpen=false;map.clear();markdown.clear();updateDocumentView();
-  refreshRecentFiles();
+  refreshFavoriteFiles();
   $('workspace-name').textContent=workspace.name;$('workspace-detail').textContent=workspace.root;$('workspace-detail').title=workspace.root;
   $('welcome').hidden=false;$('zoom-controls').hidden=true;$('source-editor').value='';$('document-title').textContent='选择一份 Markdown';$('error-banner').hidden=true;
   setOutlineMode(false);renderOutline();await refreshTree();
@@ -858,7 +863,6 @@ async function loadDocument(path,method='OpenDocument'){
   map.collapsed.clear();map.selected=null;$('error-banner').hidden=true;
   state.selectedDir=path.includes('/')?path.slice(0,path.lastIndexOf('/')):'';
   applySnapshot(snapshot,{resetView:true});resetSourceInput();
-  recentFiles.record(snapshot);
 }
 async function openDocument(path,{fromLink=false}={}){
   if(paneHost?.focusOther(workspacePath(state.snapshot?.workspaceRoot,path)))return;
@@ -878,9 +882,9 @@ async function openDocument(path,{fromLink=false}={}){
   finally{state.navigating=false;updateDocumentView();$('source-editor').readOnly=preview||state.blocked||state.closing||!!state.editor}
 }
 
-const refreshRecentFiles=paneHost?()=>{}:bindRecentFiles({
-  toggle:$('toggle-recent-files'),list:$('recent-files'),history:recentFiles,
-  current:()=>workspacePath(state.workspace?.root,state.snapshot?.path),
+const refreshFavoriteFiles=bindFavoriteFiles({
+  toggle:$('toggle-favorite-files'),list:$('favorite-files'),star:$('remove-favorite'),favorites:favoriteFiles,
+  current:()=>workspacePath(state.snapshot?.workspaceRoot,state.snapshot?.path),
   open(path){
     if(path===workspacePath(state.workspace?.root,state.snapshot?.path)){focusDocument();return}
     if(path===split.fullPath){split.focus();return}
@@ -926,7 +930,6 @@ function processExternalFiles(){
         const parts=state.selectedDir.split('/').filter(Boolean);
         for(let i=1;i<=parts.length;i++)state.expanded.add(parts.slice(0,i).join('/'));
         applySnapshot(result.snapshot,{resetView:true});resetSourceInput();
-        recentFiles.record(result.snapshot);
         setOutlineMode(true);documentSearch.close(false);
         await refreshTree();await refreshRecentWorkspaces();
       }catch(error){banner('无法打开文件：'+errorText(error))}
@@ -1227,7 +1230,6 @@ if(paneHost){
   fileTree.setPreviewEntries(previewDocuments.map(snapshot=>({path:snapshot.path,name:snapshot.path,directory:false})));
   $('workspace-name').textContent='我的知识库';$('workspace-detail').textContent='界面预览 · 不读写磁盘';
   applySnapshot(previewSnapshot,{resetView:true});resetSourceInput();
-  recentFiles.record(previewSnapshot);
 }
 
 if(!paneHost)try{await refreshRecentWorkspaces()}catch(error){banner('读取快捷文件夹失败：'+errorText(error))}
