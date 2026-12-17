@@ -188,3 +188,15 @@
 
 #mermaid-type-dialog .dialog-actions button{border:0;outline:none;box-shadow:none;background:var(--color-surface);color:var(--color-gray-102);padding:12px 19px;border-radius:7px;transition:none}
 #mermaid-type-dialog .dialog-actions button:focus{background:var(--color-ink);color:var(--color-surface)}
+
+.toolbar .document-heading{gap:4px}
+#toggle-recent-files{flex:none;width:24px;height:24px;padding:5px;border-radius:6px;color:var(--color-gray-102)}
+#toggle-recent-files svg{display:block}
+#toggle-recent-files[aria-expanded=true] svg{transform:rotate(90deg)}
+#toggle-recent-files:hover,#toggle-recent-files[aria-expanded=true],#recent-files button:hover,#recent-files button:focus-visible{background:var(--color-gray-240);color:var(--color-ink)}
+.compact-window #toggle-recent-files,.right-pane #toggle-recent-files{display:none}
+#recent-files{--wails-draggable:no-drag;position:fixed;z-index:100;width:min(268px,100vw - 16px);padding:6px;border-radius:10px;background:var(--color-surface);box-shadow:0 3px 18px var(--color-shadow-38);color:var(--color-gray-102);font-size:13px;line-height:30px;text-align:center}
+#recent-files button,#recent-files small{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#recent-files button{width:100%;text-align:left;padding:0 10px;border-radius:6px}
+#recent-files button[aria-current=true]{color:var(--color-ink);font-weight:600}
+#recent-files small{direction:rtl;line-height:16px;margin:-4px 0 5px;color:var(--color-gray-102);font-weight:400}
