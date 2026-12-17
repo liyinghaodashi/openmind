@@ -16,6 +16,28 @@ try {
     root.dispatchEvent(new KeyboardEvent('keydown',{key,metaKey:true,bubbles:true,cancelable:true}));
     await new Promise(resolve=>setTimeout(resolve,100));
   };
+  load('1. 需求设计\n2. 计划实施\n3. 复盘审核\n4. 重复工作\n');
+  for(const title of ['需求设计','计划实施','复盘审核']){
+    const item=root.querySelector('ol > li');
+    selection.collapse(item,item.childNodes.length);
+    await key('2');
+    const heading=root.querySelector('h2:last-of-type');
+    check(heading?.textContent.includes(title)&&heading.contains(selection.anchorNode),'list heading '+title);
+  }
+  check(markdown.currentSource()==='## 1. 需求设计\n\n## 2. 计划实施\n\n## 3. 复盘审核\n\n4. 重复工作\n'&&writes.length===3,'numbered headings');
+  await key('z');
+  check(markdown.currentSource()==='## 1. 需求设计\n\n## 2. 计划实施\n\n3. 复盘审核\n4. 重复工作\n','undo list heading');
+  const ordered='1. 前文\n2. 中间**内容**\n3. 后文\n';
+  load(ordered);
+  selection.collapse(root.querySelector('li:nth-child(2)').firstChild,1);
+  await key('3');
+  check(markdown.currentSource()==='1. 前文\n\n### 2. 中间**内容**\n\n3. 后文\n','split list');
+  document.execCommand('insertText',false,'字');
+  check(markdown.currentSource().includes('中字间'),'list heading offset');
+  load('1. 前文\n2. 后文\n');
+  selection.collapse(root.querySelector('li:last-child').firstChild,2);
+  await key('2');
+  check(markdown.currentSource()==='1. 前文\n\n## 2. 后文\n'&&root.querySelector('h2')?.contains(selection.anchorNode),'last item');
   const source='通常，使用 npm run build\n压缩包就是一种 Raw tarball 制品。\nnpm Registry\n';
   const p=load(source);
   selection.collapse(p,p.childNodes.length);

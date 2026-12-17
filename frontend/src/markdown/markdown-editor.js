@@ -1,5 +1,5 @@
 import {ensureParagraphGaps,prepareBlankLineInput,paragraphBreakBefore,deleteParagraphBreak,joinExtendedGap} from './paragraph-input.js';
-import {prepareCommandLine,rememberLineCaret} from './command-line.js';
+import {prepareCommandLine,prepareOrderedHeading,rememberLineCaret} from './command-line.js';
 import {bindCodeHighlights} from './code-highlights.js';
 import {documentAssetBase} from '../document/document-mode.js';
 import {TableDialog} from './table-dialog.js';
@@ -301,6 +301,7 @@ export class MarkdownEditor {
     const toolbar=this.editor.vditor.toolbar.elements[command];
     if(toolbar.firstElementChild.classList.contains('vditor-menu--disabled'))return;
     prepareCommandLine(this.editable,range);
+    if(heading)prepareOrderedHeading(this.editable,range,start);
     const currentHeading=heading?start.closest('h'+key):null;
     const toggleOff=currentHeading&&currentHeading.contains(range.endContainer);
     const button=heading&&!toggleOff?toolbar.querySelector('[data-tag="h'+key+'"]'):toolbar.firstElementChild;

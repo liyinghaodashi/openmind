@@ -16,6 +16,33 @@ function* lineBreaks(paragraph) {
   }
 }
 
+export function prepareOrderedHeading(root,range,start) {
+  const item=start.closest('ol > li'),list=item?.parentElement;
+  if(list?.parentElement!==root||!item.contains(range.endContainer)||item.querySelector('ul,ol,pre,table,input,blockquote'))return;
+  const content=item.querySelector(':scope > p')||item;
+  if(content!==item&&item.children.length!==1)return;
+  const {startContainer,startOffset,collapsed}=range;
+  const number=list.start+Array.prototype.indexOf.call(list.children,item);
+  const delimiter=item.dataset.marker?.endsWith(')')?')':'.';
+  const line=document.createElement('p');
+  line.dataset.block='0';
+  line.append(number+delimiter+' ',...content.childNodes);
+  list.after(line);
+  if(item.nextElementSibling){
+    const tail=list.cloneNode(false);
+    tail.start=number+1;
+    tail.dataset.marker=tail.dataset.style=tail.start+delimiter;
+    while(item.nextSibling)tail.append(item.nextSibling);
+    line.after(tail);
+  }
+  item.remove();
+  if(!list.children.length)list.remove();
+  const selection=window.getSelection();
+  if(collapsed&&startContainer===content)selection.collapse(line,startOffset+1);
+  else if(collapsed&&line.contains(startContainer))selection.collapse(startContainer,startOffset);
+  else selection.collapse(line,line.childNodes.length);
+}
+
 export function prepareCommandLine(root,range) {
   const node=range.startContainer;
   const start=node.nodeType===Node.ELEMENT_NODE?node:node.parentElement;
