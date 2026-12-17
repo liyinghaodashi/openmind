@@ -1,3 +1,4 @@
+import {ensureParagraphGaps,prepareBlankLineInput,paragraphBreakBefore,deleteParagraphBreak,joinExtendedGap} from './paragraph-input.js';
 import {prepareCommandLine,rememberLineCaret} from './command-line.js';
 import {bindCodeHighlights} from './code-highlights.js';
 import {documentAssetBase} from '../document/document-mode.js';
@@ -9,32 +10,6 @@ const paragraphBreak='\n\u200B';
 function lastContent(node) {
   while(node?.nodeType===Node.TEXT_NODE&&!node.length)node=node.previousSibling;
   return node;
-}
-
-function paragraphBreakBefore(paragraph,caret) {
-  let node=caret.startContainer,offset=caret.startOffset;
-  if(node===paragraph){
-    node=paragraph.childNodes[offset-1];
-    offset=node?.length;
-  }
-  // WebKit can split the newline and the Enter placeholder across text nodes.
-  const range=caret.cloneRange();
-  let placeholder=false;
-  while(node?.nodeType===Node.TEXT_NODE){
-    while(offset>0){
-      const char=node.data[--offset];
-      if(char==='\n'){
-        range.setStart(node,offset);
-        return range;
-      }
-      if(char!=='\u200B'||placeholder)return null;
-      placeholder=true;
-    }
-    node=node.previousSibling;
-    offset=node?.length;
-  }
-  if(!node&&paragraph.previousElementSibling?.hasAttribute('data-paragraph-gap'))return paragraph.previousElementSibling;
-  return null;
 }
 
 function listTextBlock(item) {
@@ -91,6 +66,7 @@ export class MarkdownEditor {
       if(!text)return;
       const selection=window.getSelection();
       if(!selection?.rangeCount||!this.editable.contains(selection.anchorNode)||!this.editable.contains(selection.focusNode))return;
+      prepareBlankLineInput(this.editable);
       this.insertPlainText(selection,text.replace(/\r\n?/g,'\n'));
     },true);
     container.addEventListener('pointerdown',()=>{this.headingContinuation=null},true);
@@ -114,7 +90,7 @@ export class MarkdownEditor {
     this.editable.addEventListener('compositionend',()=>{this.composing=false;this.onComposition(false);this.flush()});
     this.editable.addEventListener('beforeinput',event=>{
       if(this.readOnly||!this.onBeforeInput(this.source,event)){event.preventDefault();return}
-      this.prepareBlankLineInput();
+      prepareBlankLineInput(this.editable);
       this.handleListCodeContinuation(event);
       this.handleHeadingContinuation(event);
       this.handleParagraphEnter(event);
@@ -149,24 +125,8 @@ export class MarkdownEditor {
       if(!line)return;
       event.preventDefault();event.stopImmediatePropagation();
       if(!this.onBeforeInput(this.currentSource(),event))return;
-      if(line instanceof Range){
-        line.deleteContents();
-        selection.collapse(line.startContainer,line.startOffset);
-      }else{
-        const previous=line.previousElementSibling;
-        const newline=document.createTextNode('\n');
-        previous.append(newline,...paragraph.childNodes);
-        line.remove();paragraph.remove();
-        selection.collapse(newline,1);
-      }
-      this.editor.vditor.undo.addToUndoStack(this.editor.vditor);
-      // Undo capture splits the text at the caret. WebKit measures a trailing newline on the preceding line.
-      const {anchorNode,anchorOffset}=selection;
-      let next=anchorNode?.childNodes[anchorOffset];
-      if(anchorNode?.nodeType===Node.TEXT_NODE&&anchorOffset===anchorNode.length)next=anchorNode.nextSibling;
-      while(next?.nodeType===Node.TEXT_NODE&&!next.length)next=next.nextSibling;
-      if(next?.nodeType===Node.TEXT_NODE)selection.collapse(next,0);
-      this.flush();
+      deleteParagraphBreak(selection,line);
+      this.commitTextEdit(selection);
       return;
     }
     const item=element.closest('li');
@@ -247,11 +207,7 @@ export class MarkdownEditor {
     const paragraph=(node.nodeType===Node.ELEMENT_NODE?node:node.parentElement)?.closest('p');
     if(paragraph?.parentElement!==this.editable)return;
     event.preventDefault();
-    const lineBreak=document.createTextNode(paragraphBreak);
-    selection.getRangeAt(0).insertNode(lineBreak);
-    selection.collapse(lineBreak,lineBreak.length);
-    this.editor.vditor.undo.addToUndoStack(this.editor.vditor);
-    this.flush();
+    this.insertPlainText(selection,paragraphBreak);
   }
   handleListCodeContinuation(event) {
     if(event.inputType!=='insertParagraph'||event.defaultPrevented||this.composing||event.isComposing||!this.loaded)return;
@@ -300,16 +256,26 @@ export class MarkdownEditor {
       this.editable.append(paragraph);
       selection.collapse(paragraph,0);
     }
+    prepareBlankLineInput(this.editable);
     this.insertPlainText(selection,'    ');
   }
   insertPlainText(selection,text) {
-    this.prepareBlankLineInput();
     const range=selection.getRangeAt(0);
     const node=document.createTextNode(text);
     range.deleteContents();
     range.insertNode(node);
+    if(text.includes('\n'))joinExtendedGap(this.editable,node);
     selection.collapse(node,node.length);
+    this.commitTextEdit(selection);
+  }
+  commitTextEdit(selection) {
     this.editor.vditor.undo.addToUndoStack(this.editor.vditor);
+    // Undo capture splits the text at the caret. WebKit measures a trailing newline on the preceding line.
+    const {anchorNode,anchorOffset}=selection;
+    let next=anchorNode?.childNodes[anchorOffset];
+    if(anchorNode?.nodeType===Node.TEXT_NODE&&anchorOffset===anchorNode.length)next=anchorNode.nextSibling;
+    while(next?.nodeType===Node.TEXT_NODE&&!next.length)next=next.nextSibling;
+    if(next?.nodeType===Node.TEXT_NODE)selection.collapse(next,0);
     this.flush();
   }
   handleShortcut(event) {
@@ -436,7 +402,7 @@ export class MarkdownEditor {
     this.editor.vditor.lute.SetLinkBase(documentAssetBase(session,path));
     this.source=source;this.session=session;this.path=path;this.bom=source.startsWith('\uFEFF');
     this.editor.setValue(this.bom?source.slice(1):source,true);
-    this.ensureParagraphGaps();
+    ensureParagraphGaps(this.editable);
     this.ensureEmptyHeadingLines();
     this.normalized=this.editor.getValue();this.loaded=true;
     if(reset)this.scrollElement.scrollTop=0;
@@ -444,41 +410,12 @@ export class MarkdownEditor {
   }
   flush() {
     if(!this.loaded||this.composing||this.readOnly)return;
-    this.ensureParagraphGaps();
+    ensureParagraphGaps(this.editable);
     this.ensureEmptyHeadingLines();
     const value=this.editor.getValue();
     if(value===this.normalized)return;
     this.normalized=value;this.source=(this.bom?'\uFEFF':'')+value;
     this.onInput(this.source);this.onOutline?.();
-  }
-  ensureParagraphGaps() {
-    for(const gap of this.editable.querySelectorAll(':scope > [data-paragraph-gap]')){
-      if(!gap.previousElementSibling?.matches('p')||!gap.nextElementSibling?.matches('p'))gap.remove();
-    }
-    for(const next of this.editable.querySelectorAll(':scope > p + p')){
-      if(!next.previousElementSibling.textContent.trim()||!next.textContent.trim())continue;
-      const gap=document.createElement('span');
-      gap.setAttribute('data-paragraph-gap','');
-      next.before(gap);
-    }
-  }
-  prepareBlankLineInput() {
-    const selection=window.getSelection();
-    if(!selection?.rangeCount)return;
-    const points=[[selection.anchorNode,selection.anchorOffset],[selection.focusNode,selection.focusOffset]];
-    const gaps=new Set(points.map(([node])=>(node.nodeType===Node.ELEMENT_NODE?node:node.parentElement)?.closest('[data-paragraph-gap]')));
-    for(const gap of gaps){
-      if(!gap||gap.parentElement!==this.editable)continue;
-      const previous=gap.previousElementSibling,next=gap.nextElementSibling;
-      previous.append('\n',gap,'\n');
-      gap.removeAttribute('data-paragraph-gap');
-      for(const point of points){
-        if(point[0]===next){point[0]=previous;point[1]+=previous.childNodes.length}
-      }
-      previous.append(...next.childNodes);
-      next.remove();
-      selection.setBaseAndExtent(...points[0],...points[1]);
-    }
   }
   ensureEmptyHeadingLines() {
     for(const heading of this.editable.querySelectorAll('h1,h2,h3,h4,h5,h6')){
