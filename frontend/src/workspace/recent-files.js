@@ -34,11 +34,28 @@ export function createRecentFiles(storage,onChange=()=>{}){
   };
 }
 
+export function recentFileOrder(previous,recent){
+  return [
+    ...recent.filter(path=>!previous.includes(path)),
+    ...previous.filter(path=>recent.includes(path))
+  ];
+}
+
 export function bindRecentFiles({toggle,list,history,current,open}){
   function render(fade=false){
     if(list.hidden)return;
     list.classList.toggle('fade',fade);
-    const files=history.read();
+    const buttons=Array.from(list.children);
+    const previous=buttons.map(button=>button.title);
+    const files=recentFileOrder(previous,history.read());
+    const active=current();
+    if(files.length&&files.length===previous.length&&files.every((path,i)=>path===previous[i])){
+      for(const button of buttons){
+        if(button.title===active)button.setAttribute('aria-current','true');
+        else button.removeAttribute('aria-current');
+      }
+      return;
+    }
     const names=files.map(path=>path.split('/').pop());
     const focused=list.contains(document.activeElement)?document.activeElement.title:null;
     list.replaceChildren(...files.map((path,index)=>{
@@ -48,7 +65,7 @@ export function bindRecentFiles({toggle,list,history,current,open}){
       const name=names[index];
       const duplicate=names.indexOf(name)!==names.lastIndexOf(name);
       button.textContent=duplicate?path.split('/').slice(-2).join('/'):name;
-      if(path===current())button.setAttribute('aria-current','true');
+      if(path===active)button.setAttribute('aria-current','true');
       button.onclick=()=>open(path);
       return button;
     }));
