@@ -16,6 +16,14 @@ try{
   const available=markdown.editable.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight);
   assert(Math.abs(bounds.width-available)<1,'Table must fill available body width');
   assert(!tableActions.element.hidden,'Focused table must show edit/delete toolbar');
+  const [resize,remove]=[...tableActions.element.children].map(button=>button.getBoundingClientRect());
+  assert(getComputedStyle(table).marginTop==='0px','Table must not reserve toolbar space above it');
+  assert(resize.left>bounds.right&&resize.top===bounds.top&&remove.left===resize.left&&remove.top>resize.bottom,'Stack actions outside the top right edge');
+  assert(remove.right<=markdown.editable.getBoundingClientRect().left+markdown.editable.clientWidth,'Keep actions inside the editor gutter');
+  document.body.classList.add('compact-window');tableActions.position();
+  const compact=tableActions.element.getBoundingClientRect();
+  assert(compact.left>table.getBoundingClientRect().right&&compact.right<=markdown.editable.getBoundingClientRect().left+markdown.editable.clientWidth,'Compact toolbar must fit beside the table');
+  document.body.classList.remove('compact-window');tableActions.position();
   const source=markdown.currentSource(),before=table.rows[0].cells[0].getBoundingClientRect().width;
   const handle=tableActions.handles.firstChild;handle.focus();key('ArrowRight',handle);await settle();
   assert(table.rows[0].cells[0].getBoundingClientRect().width>before,'Column separator keyboard adjustment must change width');

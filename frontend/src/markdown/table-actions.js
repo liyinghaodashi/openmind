@@ -4,14 +4,14 @@ export class TableActions {
     this.widthStyle=document.createElement('style');document.head.append(this.widthStyle);
     this.handles=document.createElement('div');this.handles.className='markdown-table-columns';this.host.append(this.handles);
     this.element=document.createElement('div');this.element.className='markdown-table-actions';
-    this.element.setAttribute('role','toolbar');this.element.setAttribute('aria-label','表格操作');this.element.hidden=true;
+    this.element.setAttribute('role','toolbar');this.element.setAttribute('aria-orientation','vertical');this.element.setAttribute('aria-label','表格操作');this.element.hidden=true;
     this.element.innerHTML='<button type="button" data-resize title="调整表格" aria-label="调整表格"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3" width="14" height="14" rx="1"/><path d="M3 8h14M3 12h14M8 3v14M12 3v14"/></svg></button><button type="button" data-delete title="删除表格" aria-label="删除表格"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 5h12M8 3h4M6 5l1 12h6l1-12M9 8v6M11 8v6"/></svg></button>';
     this.host.append(this.element);
     this.element.addEventListener('pointerdown',event=>event.preventDefault());
     this.element.querySelector('[data-resize]').addEventListener('click',()=>{if(this.table)void markdown.resizeTable(this.table)});
     this.element.querySelector('[data-delete]').addEventListener('click',()=>{if(this.table)markdown.replaceTable(this.table,'<p data-block="0"><br></p>')});
     this.element.addEventListener('keydown',event=>{
-      if(event.isComposing||event.metaKey||event.ctrlKey||event.altKey||event.shiftKey||!['ArrowLeft','ArrowRight'].includes(event.key))return;
+      if(event.isComposing||event.metaKey||event.ctrlKey||event.altKey||event.shiftKey||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key))return;
       const buttons=[...this.element.querySelectorAll('button')],index=buttons.indexOf(document.activeElement);
       event.preventDefault();buttons[(index+1)%buttons.length].focus();
     });
@@ -112,7 +112,11 @@ export class TableActions {
     const bounds=table.getBoundingClientRect(),host=this.host.getBoundingClientRect(),clip=markdown.editable.getBoundingClientRect();
     this.handles.hidden=bounds.bottom<clip.top||bounds.top>clip.bottom;
     if(!this.handles.hidden)this.renderHandles(table,bounds,host,clip);
-    this.element.hidden=bounds.top<clip.top+28||bounds.top>clip.bottom;
-    this.element.style.left=bounds.left-host.left+'px';this.element.style.top=bounds.top-host.top-30+'px';this.element.style.width=bounds.width+'px';
+    this.element.hidden=this.handles.hidden;
+    if(this.element.hidden)return;
+    const height=this.element.offsetHeight;
+    const top=Math.max(clip.top,Math.min(bounds.top,clip.bottom-height));
+    this.element.style.left=bounds.right-host.left+6+'px';
+    this.element.style.top=top-host.top+'px';
   }
 }
