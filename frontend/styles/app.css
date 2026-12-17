@@ -191,7 +191,7 @@
 
 #workspace-page>.toolbar{position:relative}
 .compact-window .recent-files-control,.right-pane .recent-files-control{display:none}
-#toggle-recent-files{margin-right:-6px;display:grid;place-items:center;width:26px;height:32px;padding:0;color:var(--color-gray-119)}
+#toggle-recent-files{margin-right:-6px;display:grid;place-items:center;width:26px;height:32px;padding:0;border-radius:7px;color:var(--color-gray-119)}
 #toggle-recent-files svg{transform:rotate(90deg)}
 #toggle-recent-files[aria-expanded=true] svg{transform:rotate(-90deg)}
 #toggle-recent-files:hover,#toggle-recent-files[aria-expanded=true]{color:var(--color-ink)}
