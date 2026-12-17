@@ -35,7 +35,7 @@ const fileTreeHover=mountFileTreeHover($('file-tree'));
 const paneHost=window.frameElement?.attachPane?window.frameElement:null;
 const native=(paneHost?parent:window).go?.desktop?.App;
 const preview=!native;
-const recentFiles=createRecentFiles(()=>window.localStorage);
+const recentFiles=createRecentFiles(()=>window.localStorage,()=>refreshRecentFiles());
 let sourceViewEnabled=true;
 let mindZoomControlsEnabled=true;
 let alwaysOnTop=false;
@@ -836,6 +836,7 @@ async function setWorkspace(workspace){
   mindHistory.clear();
   fileTree.closeSearch();
   state.workspace=workspace;state.snapshot=null;state.selectedDir='';state.expanded=new Set(['']);fileTree.invalidate();state.queue.reset();state.draft=null;state.sourceOpen=false;map.clear();markdown.clear();updateDocumentView();
+  refreshRecentFiles();
   $('workspace-name').textContent=workspace.name;$('workspace-detail').textContent=workspace.root;$('workspace-detail').title=workspace.root;
   $('welcome').hidden=false;$('zoom-controls').hidden=true;$('source-editor').value='';$('document-title').textContent='选择一份 Markdown';$('error-banner').hidden=true;
   setOutlineMode(false);renderOutline();await refreshTree();
@@ -877,7 +878,7 @@ async function openDocument(path,{fromLink=false}={}){
   finally{state.navigating=false;updateDocumentView();$('source-editor').readOnly=preview||state.blocked||state.closing||!!state.editor}
 }
 
-if(!paneHost)bindRecentFiles({
+const refreshRecentFiles=paneHost?()=>{}:bindRecentFiles({
   toggle:$('toggle-recent-files'),list:$('recent-files'),history:recentFiles,
   current:()=>workspacePath(state.workspace?.root,state.snapshot?.path),
   open(path){

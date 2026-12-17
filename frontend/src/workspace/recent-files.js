@@ -1,7 +1,8 @@
 import {workspacePath} from './split-view.js';
 
-export function createRecentFiles(storage){
-  const key='openmind.recentFiles';
+const key='openmind.recentFiles';
+
+export function createRecentFiles(storage,onChange=()=>{}){
   let files=[],memoryOnly=false;
   function read(){
     if(memoryOnly)return files;
@@ -14,6 +15,7 @@ export function createRecentFiles(storage){
   function save(paths){
     files=[...new Set(paths)].slice(0,4);
     try{storage().setItem(key,JSON.stringify(files))}catch{memoryOnly=true}
+    queueMicrotask(onChange);
   }
   return {
     read,
@@ -33,54 +35,48 @@ export function createRecentFiles(storage){
 }
 
 export function bindRecentFiles({toggle,list,history,current,open}){
-  function close(){
-    list.hidden=true;
-    toggle.setAttribute('aria-expanded','false');
-  }
-  function show(){
+  function render(){
+    if(list.hidden)return;
     const files=history.read();
     const names=files.map(path=>path.split('/').pop());
+    const focused=list.contains(document.activeElement)?document.activeElement.title:null;
     list.replaceChildren(...files.map((path,index)=>{
-      const row=document.createElement('button');
-      row.type='button';
-      row.title=path;
-      row.textContent=names[index];
-      if(names.indexOf(names[index])!==names.lastIndexOf(names[index])){
-        const folder=document.createElement('small');
-        folder.textContent=path.slice(0,path.lastIndexOf('/'))||'/';
-        row.append(folder);
-      }
-      if(path===current())row.setAttribute('aria-current','true');
-      row.onclick=()=>{close();open(path)};
-      return row;
+      const button=document.createElement('button');
+      button.type='button';
+      button.title=path;
+      const name=names[index];
+      const duplicate=names.indexOf(name)!==names.lastIndexOf(name);
+      button.textContent=duplicate?path.split('/').slice(-2).join('/'):name;
+      if(path===current())button.setAttribute('aria-current','true');
+      button.onclick=()=>open(path);
+      return button;
     }));
     if(!files.length)list.textContent='暂无最近打开的文件';
-    list.hidden=false;
-    toggle.setAttribute('aria-expanded','true');
-    const rect=toggle.getBoundingClientRect();
-    list.style.left=Math.min(rect.left,window.innerWidth-list.offsetWidth-8)+'px';
-    list.style.top=rect.bottom+5+'px';
+    list.scrollLeft=0;
+    if(focused)Array.from(list.children).find(button=>button.title===focused)?.focus();
   }
-  toggle.onclick=()=>list.hidden?show():close();
-  function outside(event){
-    if(!list.hidden&&!toggle.contains(event.target)&&!list.contains(event.target))close();
-  }
-  document.addEventListener('pointerdown',outside,true);
-  document.addEventListener('focusin',outside);
-  window.addEventListener('blur',close);
-  window.addEventListener('resize',close);
-  document.addEventListener('keydown',event=>{
+  toggle.onclick=()=>{
+    list.hidden=!list.hidden;
+    toggle.setAttribute('aria-expanded',String(!list.hidden));
+    render();
+  };
+  window.addEventListener('storage',event=>{
+    if(event.key===key)render();
+  });
+  toggle.parentElement.addEventListener('keydown',event=>{
     if(list.hidden)return;
     if(event.key==='Escape'){
-      event.preventDefault();event.stopPropagation();close();toggle.focus();
-      return;
-    }
-    if(!['ArrowDown','ArrowUp','ArrowLeft','ArrowRight'].includes(event.key))return;
-    event.preventDefault();event.stopPropagation();
-    const rows=[...list.children];
-    if(!rows.length)return;
-    const index=rows.indexOf(document.activeElement);
-    const next=['ArrowDown','ArrowRight'].includes(event.key)?index+1:(index<0?rows.length:index)-1;
-    rows[(next+rows.length)%rows.length]?.focus();
-  },true);
+      toggle.click();
+      toggle.focus();
+    }else if(event.key==='ArrowRight'||event.key==='ArrowLeft'){
+      const buttons=Array.from(list.children);
+      if(!buttons.length)return;
+      const index=buttons.indexOf(event.target);
+      const next=event.key==='ArrowRight'?index+1:(index<0?buttons.length:index)-1;
+      buttons[(next+buttons.length)%buttons.length].focus();
+    }else return;
+    event.preventDefault();
+    event.stopPropagation();
+  });
+  return render;
 }

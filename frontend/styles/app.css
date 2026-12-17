@@ -190,13 +190,14 @@
 #mermaid-type-dialog .dialog-actions button:focus{background:var(--color-ink);color:var(--color-surface)}
 
 .toolbar .document-heading{gap:4px}
+body:not(.compact-window) .document-heading:has(#toggle-recent-files[aria-expanded=true]) #document-title{flex-shrink:0;max-width:40%}
 #toggle-recent-files{flex:none;width:24px;height:24px;padding:5px;border-radius:6px;color:var(--color-gray-102)}
 #toggle-recent-files svg{display:block}
-#toggle-recent-files[aria-expanded=true] svg{transform:rotate(90deg)}
-#toggle-recent-files:hover,#toggle-recent-files[aria-expanded=true],#recent-files button:hover,#recent-files button:focus-visible{background:var(--color-gray-240);color:var(--color-ink)}
-.compact-window #toggle-recent-files,.right-pane #toggle-recent-files{display:none}
-#recent-files{--wails-draggable:no-drag;position:fixed;z-index:100;width:min(268px,100vw - 16px);padding:6px;border-radius:10px;background:var(--color-surface);box-shadow:0 3px 18px var(--color-shadow-38);color:var(--color-gray-102);font-size:13px;line-height:30px;text-align:center}
-#recent-files button,#recent-files small{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
-#recent-files button{width:100%;text-align:left;padding:0 10px;border-radius:6px}
-#recent-files button[aria-current=true]{color:var(--color-ink);font-weight:600}
-#recent-files small{direction:rtl;line-height:16px;margin:-4px 0 5px;color:var(--color-gray-102);font-weight:400}
+#toggle-recent-files[aria-expanded=true] svg{transform:rotate(180deg)}
+#toggle-recent-files:hover,#toggle-recent-files[aria-expanded=true]{background:var(--color-gray-240);color:var(--color-ink)}
+#recent-files:not([hidden]){--wails-draggable:no-drag;display:flex;align-items:center;gap:6px;min-width:0;overflow-x:auto;scrollbar-width:none;margin-left:4px;white-space:nowrap;color:var(--color-gray-102);font-size:12px}
+#recent-files::-webkit-scrollbar{display:none}
+#recent-files button{flex:0 1 auto;min-width:76px;max-width:176px;height:28px;padding:0 12px;overflow:hidden;text-overflow:ellipsis;border-radius:8px;background:var(--color-gray-241);outline-offset:-2px}
+#recent-files button:hover{background:var(--color-gray-230);color:var(--color-ink)}
+#recent-files button[aria-current=true]{background:var(--color-ink);color:var(--color-surface)}
+.compact-window #toggle-recent-files,.right-pane #toggle-recent-files,.compact-window #recent-files:not([hidden]),.right-pane #recent-files:not([hidden]){display:none}
