@@ -35,8 +35,9 @@ export function createRecentFiles(storage,onChange=()=>{}){
 }
 
 export function bindRecentFiles({toggle,list,history,current,open}){
-  function render(){
+  function render(fade=false){
     if(list.hidden)return;
+    list.classList.toggle('fade',fade);
     const files=history.read();
     const names=files.map(path=>path.split('/').pop());
     const focused=list.contains(document.activeElement)?document.activeElement.title:null;
@@ -48,30 +49,18 @@ export function bindRecentFiles({toggle,list,history,current,open}){
       const duplicate=names.indexOf(name)!==names.lastIndexOf(name);
       button.textContent=duplicate?path.split('/').slice(-2).join('/'):name;
       if(path===current())button.setAttribute('aria-current','true');
-      button.onclick=()=>{close();open(path)};
+      button.onclick=()=>open(path);
       return button;
     }));
     if(!files.length)list.textContent='暂无最近打开的文件';
     if(focused)Array.from(list.children).find(button=>button.title===focused)?.focus();
   }
   const control=toggle.parentElement;
-  function close(){
-    list.hidden=true;
-    toggle.setAttribute('aria-expanded','false');
-  }
-  function outside(event){
-    if(!list.hidden&&!control.contains(event.target))close();
-  }
-  document.addEventListener('pointerdown',outside,true);
-  document.addEventListener('focusin',outside);
-  window.addEventListener('blur',close);
   toggle.onclick=event=>{
-    if(!list.hidden){close();return}
-    list.classList.toggle('fade',event.detail>0);
-    list.hidden=false;
-    toggle.setAttribute('aria-expanded','true');
+    list.hidden=!list.hidden;
+    toggle.setAttribute('aria-expanded',String(!list.hidden));
     toggle.focus({preventScroll:true});
-    render();
+    render(event.detail>0);
   };
   window.addEventListener('storage',event=>{
     if(event.key===key)render();
@@ -79,7 +68,6 @@ export function bindRecentFiles({toggle,list,history,current,open}){
   control.addEventListener('keydown',event=>{
     if(list.hidden)return;
     if(event.key==='Escape'){
-      close();
       toggle.focus();
     }else if(['ArrowDown','ArrowUp','ArrowRight','ArrowLeft'].includes(event.key)){
       const buttons=Array.from(list.children);
