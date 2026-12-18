@@ -19,8 +19,9 @@
 #markdown-editor .vditor-ir__node[data-type="html-block"]>.vditor-ir__preview h1{font-size:2em}
 #markdown-editor .vditor-ir__node[data-type="html-block"]>.vditor-ir__preview h2{font-size:1.5em}
 #markdown-editor .vditor-ir__node[data-type="html-block"]>.vditor-ir__preview h3{font-size:1.25em}
-#markdown-editor .vditor-ir__node[data-type="html-block"]>.vditor-ir__preview h4{font-size:1em}
-#markdown-editor .vditor-ir__node[data-type="html-block"]>.vditor-ir__preview h5,#markdown-editor .vditor-ir__node[data-type="html-block"]>.vditor-ir__preview h6{font-size:.875em}
+#markdown-editor .vditor-ir__node[data-type="html-block"]>.vditor-ir__preview h4{font-size:1.125em}
+#markdown-editor .vditor-ir__node[data-type="html-block"]>.vditor-ir__preview h5{font-size:1em}
+#markdown-editor .vditor-ir__node[data-type="html-block"]>.vditor-ir__preview h6{font-size:.875em}
 #markdown-editor .vditor-ir__node[data-type="html-block"]>.vditor-ir__preview p{margin:0 0 16px}
 #markdown-editor .vditor-ir__node[data-type="html-block"]>.vditor-ir__preview ul,#markdown-editor .vditor-ir__node[data-type="html-block"]>.vditor-ir__preview ol{margin:0 0 16px;padding-left:2em}
 #markdown-editor .vditor-ir__node[data-type="html-block"]>.vditor-ir__preview li+li{margin-top:.25em}
@@ -44,8 +45,9 @@
 #markdown-editor .vditor-reset h1{font-size:2em}
 #markdown-editor .vditor-reset h2{font-size:1.5em}
 #markdown-editor .vditor-reset h3{font-size:1.25em}
-#markdown-editor .vditor-reset h4{font-size:1em}
-#markdown-editor .vditor-reset h5,#markdown-editor .vditor-reset h6{font-size:.875em}
+#markdown-editor .vditor-reset h4{font-size:1.125em}
+#markdown-editor .vditor-reset h5{font-size:1em}
+#markdown-editor .vditor-reset h6{font-size:.875em}
 #markdown-editor .vditor-reset :is(h1,h2,h3,h4,h5),
 #markdown-editor .vditor-ir__node[data-type="html-block"]>.vditor-ir__preview :is(h1,h2,h3,h4,h5){border-bottom:1px solid var(--markdown-border);padding-bottom:.3em}
 #markdown-editor .vditor-reset>:first-child{margin-top:0}
