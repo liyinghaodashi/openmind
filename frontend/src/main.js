@@ -883,7 +883,7 @@ async function openDocument(path,{fromLink=false}={}){
 }
 
 const refreshFavoriteFiles=bindFavoriteFiles({
-  toggle:$('toggle-favorite-files'),list:$('favorite-files'),star:$('remove-favorite'),favorites:favoriteFiles,
+  toggle:$('toggle-favorite-files'),list:$('favorite-files'),menu:$('favorite-context-menu'),star:$('remove-favorite'),favorites:favoriteFiles,
   current:()=>workspacePath(state.snapshot?.workspaceRoot,state.snapshot?.path),
   open(path){
     if(path===workspacePath(state.workspace?.root,state.snapshot?.path)){focusDocument();return}

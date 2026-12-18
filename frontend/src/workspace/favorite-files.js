@@ -44,7 +44,58 @@ export function createFavoriteFiles(storage,onChange=()=>{},onStorageError=()=>{
   };
 }
 
-export function bindFavoriteFiles({toggle,list,star,favorites,current,open}){
+function bindFavoriteMenu({menu,list,toggle,favorites}){
+  const remove=menu.querySelector('button');
+  let target=null;
+  function close(){
+    menu.hidden=true;
+    target=null;
+  }
+  function show(event){
+    const button=event.target.closest('button');
+    if(!button)return;
+    event.preventDefault();
+    event.stopPropagation();
+    target=button;
+    const rect=button.getBoundingClientRect();
+    const keyboard=event.type==='keydown'||(!event.clientX&&!event.clientY);
+    menu.hidden=false;
+    menu.style.left=Math.max(8,Math.min(keyboard?rect.left:event.clientX,window.innerWidth-menu.offsetWidth-8))+'px';
+    menu.style.top=Math.max(8,Math.min(keyboard?rect.bottom:event.clientY,window.innerHeight-menu.offsetHeight-8))+'px';
+    remove.focus({preventScroll:true});
+  }
+  list.addEventListener('contextmenu',show);
+  list.addEventListener('keydown',event=>{
+    if(event.key==='ContextMenu'||event.shiftKey&&event.key==='F10')show(event);
+  });
+  remove.onclick=()=>{
+    if(!target)return;
+    const path=target.title;
+    close();
+    toggle.focus({preventScroll:true});
+    favorites.remove(path);
+  };
+  menu.addEventListener('keydown',event=>{
+    if(event.key!=='Escape'&&event.key!=='Tab')return;
+    event.preventDefault();
+    event.stopPropagation();
+    const origin=target;
+    close();
+    origin?.focus({preventScroll:true});
+  });
+  function dismiss(event){
+    if(target&&!menu.contains(event.target))close();
+  }
+  document.addEventListener('pointerdown',dismiss,true);
+  document.addEventListener('focusin',dismiss);
+  list.addEventListener('scroll',close);
+  window.addEventListener('blur',close);
+  window.addEventListener('resize',close);
+  return close;
+}
+
+export function bindFavoriteFiles({toggle,list,menu,star,favorites,current,open}){
+  const closeMenu=bindFavoriteMenu({menu,list,toggle,favorites});
   star.onclick=()=>favorites.remove(current());
   function render(){
     const active=current();
@@ -59,6 +110,7 @@ export function bindFavoriteFiles({toggle,list,star,favorites,current,open}){
       }
       return;
     }
+    closeMenu();
     const names=files.map(path=>path.split('/').pop());
     const counts=new Map();
     for(const name of names)counts.set(name,(counts.get(name)||0)+1);

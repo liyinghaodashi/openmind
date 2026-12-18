@@ -197,6 +197,7 @@
 #toggle-favorite-files svg{transform:rotate(90deg)}
 #toggle-favorite-files[aria-expanded=true] svg{transform:rotate(-90deg)}
 #toggle-favorite-files:hover,#toggle-favorite-files[aria-expanded=true]{color:var(--color-ink)}
+#favorite-context-menu{z-index:101;min-width:112px}
 #favorite-files{--wails-draggable:no-drag;position:absolute;right:18px;top:calc(100% + 8px);z-index:100;width:132px;max-height:calc(100vh - 80px);overflow-y:auto;overscroll-behavior:contain;text-align:right;font-size:13px;color:var(--color-gray-102)}
 #favorite-files:not([hidden]){display:flex;flex-direction:column;align-items:flex-end}
 #favorite-files button{flex:none;position:relative;max-width:100%;padding:0;line-height:36px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:none}
