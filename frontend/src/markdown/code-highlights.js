@@ -7,7 +7,7 @@ const styles=new Map(Object.entries({
   comment:'comment',prolog:'comment',doctype:'comment'
 }));
 
-function tokenRanges(code,grammar,language){
+export function tokenRanges(code,grammar,language){
   const walker=document.createTreeWalker(code,NodeFilter.SHOW_TEXT);
   const ranges=[];
   let node=walker.nextNode(),offset=0;

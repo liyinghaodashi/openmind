@@ -637,3 +637,7 @@ WebKit 在弹窗输入时仍会更新后台正文的 CSS 高亮位置。由 `bin
 Vditor 在中文输入法确认时会单独重排当前块。若新增换行留在段首或段尾，单块解析会裁掉这些换行，即使整篇文档此前序列化正确。paragraph-input.js 统一维护顶层普通段落边界。编辑扩大已有段间空行时，先把两段和换行放进同一正文块，与载入连续空行时一致。单个段间空行仍可点击编辑。
 
 正文回车、退格、Tab 和纯文本粘贴共用 commitTextEdit，依次记录撤销、恢复插入位置和同步正文。输入法组合期间仍由 WebKit 管理候选文字。修改输入路径后运行 markdown-input-spacing、markdown-backspace-caret、markdown-paragraph-backspace，检查候选与上屏位置、保存次数、撤销重做和重载。
+
+## MD 只读 HTML 导出（0.11.200）
+
+从 MD 正文工具栏导出当前文档，复用 SaveHTML 保存单文件。导出时复制正文，内嵌样式、本地图片和 Pele 渲染的 SVG，将代码高亮转为静态标记，大纲用页内链接跳转。页面不加载脚本、编辑器或 Mermaid 工作台。远程图片仍使用原链接。调整 Vditor 结构或图表预览时运行 `node tests/macos/test-mind-rules.mjs markdown-html-export`。

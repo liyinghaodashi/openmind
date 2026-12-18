@@ -48,7 +48,7 @@ function cropInlineBlock(root){
   }finally{host.remove()}
 }
 
-export function createMermaidPreview({render, parse, detectType}, source, {dragPreview=false}={}) {
+export function createMermaidPreview({render, parse, detectType}, source, {dragPreview=false,exportInline=false}={}) {
   try {
     const layoutSource=recoverSwimlaneOrder(source);
     const options={links:false, images:false, fontFamily:'system-ui, sans-serif'};
@@ -186,6 +186,8 @@ export function createMermaidPreview({render, parse, detectType}, source, {dragP
         .replace(/<svg\b[^>]*>/, tag => tag + '<style>' + palette + '</style>');
       return new Blob([themed], {type:'image/svg+xml'});
     }
+    const diagramHeight=geometry?Number(geometry.viewBox.split(/\s+/)[3]):height;
+    if(exportInline)return {blob:imageBlob(cropped?.svg??diagram),height:cropped?.height??diagramHeight};
     const blob=imageBlob(diagram);
     if(dragPreview)return {geometry,blob};
     const url=URL.createObjectURL(blob);
@@ -198,7 +200,7 @@ export function createMermaidPreview({render, parse, detectType}, source, {dragP
       const style='<style><![CDATA['+css+']]></style></svg>';
       return URL.createObjectURL(new Blob([blob.slice(0,-'</svg>'.length),style],{type:blob.type}));
     }
-    return {source, url, inline, tree, cards, cardViewBox, deletionPreview, height:geometry?Number(geometry.viewBox.split(/\s+/)[3]):height, geometry};
+    return {source, url, inline, tree, cards, cardViewBox, deletionPreview, height:diagramHeight, geometry};
   } catch (error) {
     return {source, error:error.message || '请检查 Mermaid 语法'};
   }

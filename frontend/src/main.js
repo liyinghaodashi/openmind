@@ -17,6 +17,7 @@ import {mountSettings} from './ui/settings.js';
 import {bindToolbarMaximise} from './ui/toolbar-maximise.js';
 import {mountFileActions} from './workspace/file-actions.js';
 import {sourceSelection,restoreBodySelection,restoreSourceSelection} from './markdown/source-selection.js';
+import {createMarkdownHtml} from './markdown/export-html.js';
 import {MarkdownEditor} from './markdown/markdown-editor.js';
 import {isMindMapPath,documentTitle,documentAssetBase,markdownLinkTarget,newDocumentName} from './document/document-mode.js';
 import {mountDocumentKind} from './ui/document-kind.js';
@@ -338,6 +339,20 @@ async function exportMindMapPng(){
     toast('已导出 PNG。');
   }catch(error){toast(errorText(error))}
 }
+let exportingMarkdown=false;
+$('export-markdown-html').onclick=async()=>{
+  if(exportingMarkdown||state.composing||state.navigating||state.closing)return;
+  if(preview){toast('请在 macOS 应用中导出 HTML。');return}
+  if(markdown.imageTask){toast('图片处理中，请稍后再导出。');return}
+  exportingMarkdown=true;
+  syncMarkdownView();
+  try{
+    const title=documentTitle(state.snapshot.path);
+    const html=await createMarkdownHtml(markdown,title);
+    if(await call('SaveHTML',title+'.html',html))toast('已导出 HTML。');
+  }catch(error){toast(errorText(error))}
+  finally{exportingMarkdown=false;syncMarkdownView()}
+};
 async function exportMindMapHtml(){
   if(preview){toast('请在 macOS 应用中导出 HTML。');return}
   if(!state.snapshot||!isMindMapPath(state.snapshot.path)||!await finishNode())return;
@@ -408,6 +423,8 @@ function updateDocumentView(){
 function syncMarkdownView(){
   const button=$('toggle-source'),viewer=markdown.codeViewer;
   const opened=!!state.snapshot,isMarkdown=opened&&!isMindMapPath(state.snapshot.path);
+  $('export-markdown-html').hidden=!isMarkdown||state.sourceOpen||compactWindow||!!viewer?.isOpen;
+  $('export-markdown-html').disabled=exportingMarkdown;
   markdown.setHighlightsVisible?.(isMarkdown&&!state.sourceOpen&&!viewer?.isOpen);
   const sourceOpen=viewer?.isOpen?viewer.sourceOpen:opened&&state.sourceOpen;
   button.hidden=!sourceViewEnabled;
