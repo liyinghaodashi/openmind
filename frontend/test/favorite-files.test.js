@@ -37,3 +37,22 @@ test('移动、重命名和删除只更新对应路径及其子项',()=>{
   favorites.relocate('/notes','docs',null);
   assert.deepEqual(favorites.read(),['/notes/abc/a.md','/notes/new.md']);
 });
+
+test('手动排序按完整路径保存，重新载入后新增收藏追加在末尾',()=>{
+  const storage=testStorage();
+  const favorites=createFavoriteFiles(storage);
+  const paths=['/a/同名.md','/b/同名.md','/c.mind.md'];
+  paths.forEach(path=>favorites.toggle(path));
+  favorites.reorder([paths[2],paths[1],paths[0]]);
+  const restored=createFavoriteFiles(storage);
+  restored.toggle('/d.md');
+  assert.deepEqual(restored.read(),[paths[2],paths[1],paths[0],'/d.md']);
+});
+
+test('过期或重复的排序不能覆盖当前收藏',()=>{
+  const favorites=createFavoriteFiles(testStorage());
+  favorites.toggle('/a.md');
+  favorites.toggle('/b.md');
+  for(const paths of [['/a.md'],['/a.md','/a.md'],['/a.md','/c.md']])favorites.reorder(paths);
+  assert.deepEqual(favorites.read(),['/a.md','/b.md']);
+});

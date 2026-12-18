@@ -1,3 +1,4 @@
+import {bindListReorder} from './reorder.js';
 import {workspacePath} from './split-view.js';
 
 const key='openmind.favoriteFiles';
@@ -29,6 +30,11 @@ export function createFavoriteFiles(storage,onChange=()=>{},onStorageError=()=>{
     remove(path){
       const paths=read();
       if(paths.includes(path))save(paths.filter(item=>item!==path));
+    },
+    reorder(paths){
+      const existing=new Set(read());
+      if(paths.length!==existing.size||!paths.every(path=>existing.delete(path)))return;
+      save(paths);
     },
     relocate(root,from,to){
       const oldPath=workspacePath(root,from);
@@ -96,6 +102,10 @@ function bindFavoriteMenu({menu,list,toggle,favorites}){
 
 export function bindFavoriteFiles({toggle,list,menu,star,favorites,current,open}){
   const closeMenu=bindFavoriteMenu({menu,list,toggle,favorites});
+  const cancelReorder=bindListReorder(list,favorites.reorder,{
+    rowFor:target=>target.closest('button'),
+    keyFor:row=>row.title
+  });
   star.onclick=()=>favorites.remove(current());
   function render(){
     const active=current();
@@ -110,6 +120,7 @@ export function bindFavoriteFiles({toggle,list,menu,star,favorites,current,open}
       }
       return;
     }
+    cancelReorder();
     closeMenu();
     const names=files.map(path=>path.split('/').pop());
     const counts=new Map();
@@ -132,6 +143,7 @@ export function bindFavoriteFiles({toggle,list,menu,star,favorites,current,open}
   const control=toggle.parentElement;
   let animations=[];
   toggle.onclick=async event=>{
+    cancelReorder();
     const opening=list.hidden||list.inert;
     const wasHidden=list.hidden;
     list.hidden=false;

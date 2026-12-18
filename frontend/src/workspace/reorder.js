@@ -1,4 +1,12 @@
 export function bindWorkspaceReorder(list,save){
+  return bindListReorder(list,save,{
+    rowFor:target=>target.closest('.recent-workspace-finder')?null:target.closest('.recent-workspace-row'),
+    keyFor:row=>row.dataset.workspaceKey,
+    holdMs:300
+  });
+}
+
+export function bindListReorder(list,save,{rowFor,keyFor,holdMs=0}){
   let press=null,blockClick=false,saving=false;
   function cancel(){
     if(!press)return;
@@ -21,19 +29,22 @@ export function bindWorkspaceReorder(list,save){
   list.addEventListener('pointerdown',event=>{
     if(press)return;
     blockClick=false;
-    const row=event.target.closest('.recent-workspace-row');
-    if(!row||saving||event.button!==0||event.ctrlKey||event.target.closest('.recent-workspace-finder')||list.children.length<2)return;
+    const row=rowFor(event.target);
+    if(!row||saving||event.button!==0||event.ctrlKey||list.children.length<2)return;
     const rows=[...list.children],from=rows.indexOf(row);
     const {pointerId:id,clientX:x,clientY:y}=event;
     press={rows,id,x,y,from,to:from,scroll:list.scrollTop};
-    press.timer=setTimeout(()=>{
-      list.setPointerCapture(id);
-      press.height=row.getBoundingClientRect().height;
-      blockClick=true;
-      list.classList.add('reordering');
-      row.classList.add('dragging');
-    },300);
+    if(holdMs)press.timer=setTimeout(start,holdMs);
   });
+  function start(){
+    const {rows,from,id}=press;
+    const row=rows[from];
+    list.setPointerCapture(id);
+    press.height=row.getBoundingClientRect().height;
+    blockClick=true;
+    list.classList.add('reordering');
+    row.classList.add('dragging');
+  }
   function preview(y){
     const {rows,height,from}=press;
     const delta=y-press.y+list.scrollTop-press.scroll;
@@ -55,8 +66,12 @@ export function bindWorkspaceReorder(list,save){
   window.addEventListener('pointermove',event=>{
     if(press?.id!==event.pointerId)return;
     if(!press.height){
-      if(Math.hypot(event.clientX-press.x,event.clientY-press.y)>6)cancel();
-      return;
+      if(holdMs){
+        if(Math.hypot(event.clientX-press.x,event.clientY-press.y)>6)cancel();
+        return;
+      }
+      if(Math.abs(event.clientY-press.y)<5)return;
+      start();
     }
     press.pointerY=event.clientY;
     cancelAnimationFrame(press.frame);
@@ -70,7 +85,7 @@ export function bindWorkspaceReorder(list,save){
     if(from===to)return;
     rows.splice(to,0,...rows.splice(from,1));
     saving=true;
-    try{await save(rows.map(row=>row.dataset.workspaceKey))}
+    try{await save(rows.map(keyFor))}
     finally{saving=false}
   });
   window.addEventListener('pointercancel',cancel);

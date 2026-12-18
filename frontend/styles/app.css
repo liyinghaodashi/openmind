@@ -201,6 +201,9 @@
 #favorite-files{--wails-draggable:no-drag;position:absolute;right:18px;top:calc(100% + 8px);z-index:100;width:132px;max-height:calc(100vh - 80px);overflow-y:auto;overscroll-behavior:contain;text-align:right;font-size:13px;color:var(--color-gray-102)}
 #favorite-files:not([hidden]){display:flex;flex-direction:column;align-items:flex-end}
 #favorite-files button{flex:none;position:relative;max-width:100%;padding:0;line-height:36px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:none}
+#favorite-files.reordering,#favorite-files.reordering button{cursor:grabbing}
+#favorite-files.reordering button.dragging{z-index:1;color:var(--color-ink)}
+#favorite-files.reordering button:not(.dragging){opacity:.55}
 #favorite-files button[aria-current=true]{font-weight:600;color:var(--color-ink)}
 #favorite-files button::after{content:"";position:absolute;inset:auto 0 6px;height:1px;background:currentColor;transform:scaleX(0);transform-origin:left}
 #favorite-files button:focus-visible::after{transform:scaleX(1)}
