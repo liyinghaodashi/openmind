@@ -1,0 +1,30 @@
+try{
+  const snapshot=await call('OpenDocument','颜色.mind.md');
+  snapshot.path='行首.md';
+  snapshot.source='普通！文字\n！重点 **加粗** [链接](https://example.com)\n普通\n！第二行\n!英文\n ！空格\n\n！单段\n\n- ！列表\n\n> ！引用\n\n```text\n！代码\n```\n';
+  applySnapshot(snapshot,{resetView:true});
+  const settle=()=>new Promise(resolve=>setTimeout(resolve,150));
+  const assert=(ok,message)=>{if(!ok)throw Error(message)};
+  const highlighted=()=>Array.from(CSS.highlights.get('md-alert')||[]).sort((a,b)=>a.compareBoundaryPoints(Range.START_TO_START,b)).join('');
+  await settle();
+  const original=markdown.editor.getValue();
+  const expected='！重点 **加粗** [链接](https://example.com)！第二行！单段！列表！引用';
+  assert(highlighted()===expected,'行首识别、行内格式或代码块范围错误 '+highlighted());
+  let html;
+  native.SaveHTML=async(name,content)=>{html=content;return true};
+  await $('export-markdown-html').onclick();
+  const doc=new DOMParser().parseFromString(html,'text/html');
+  assert([...doc.querySelectorAll('.md-alert')].map(node=>node.textContent).join('')===expected,'导出高亮范围错误');
+  assert(!markdown.editable.querySelector('.md-alert')&&markdown.editor.getValue()===original,'渲染或导出修改了正文');
+  const text=markdown.editable.firstChild.firstChild;
+  const offset=text.data.indexOf('！重点');
+  text.deleteData(offset,1);
+  await settle();
+  assert(highlighted()==='！第二行！单段！列表！引用','删除行首符号后未取消高亮 '+highlighted());
+  text.insertData(offset,'！');
+  await settle();
+  assert(highlighted()===expected&&markdown.editor.getValue()===original,'插入行首符号后未恢复高亮或原文变化');
+  markdown.setHighlightsVisible(false);
+  assert(!highlighted(),'隐藏正文后残留高亮');
+  window.webkit.messageHandlers.result.postMessage({passed:true,message:'PASS: MD 行首中文感叹号高亮、编辑及 HTML 导出'});
+}catch(error){window.webkit.messageHandlers.result.postMessage({passed:false,message:'FAIL: '+error.message})}

@@ -1,5 +1,5 @@
 import {stylesheetText} from '../ui/colors.js';
-import {tokenRanges} from './code-highlights.js';
+import {tokenRanges,alertLineRanges,textBlocks} from './code-highlights.js';
 import {createMermaidPreview} from './mermaid-preview.js';
 
 function dataUrl(blob){
@@ -44,8 +44,12 @@ async function renderCode(block){
   }
   const grammar=Object.hasOwn(Prism.languages,language)&&Prism.languages[language];
   if(!grammar||typeof grammar!=='object')return;
-  for(const [style,range] of tokenRanges(code,grammar,language).reverse()){
-    const span=document.createElement('span');
+  wrapHighlights(tokenRanges(code,grammar,language));
+}
+
+function wrapHighlights(ranges){
+  for(const [style,range] of ranges.reverse()){
+    const span=range.startContainer.ownerDocument.createElement('span');
     span.className='md-'+style;
     range.surroundContents(span);
   }
@@ -105,6 +109,7 @@ export async function createMarkdownHtml(markdown,title){
   const copy=markdown.editable.cloneNode(true);
   while(copy.firstChild)root.append(copy.firstChild);
   makeReadOnly(root);
+  for(const block of root.querySelectorAll(textBlocks))wrapHighlights(alertLineRanges(block));
   root.querySelectorAll('[data-type="img"]>.vditor-ir__marker').forEach(marker=>marker.remove());
   const nav=doc.getElementById('document-outline');
   const headings=markdown.headings();

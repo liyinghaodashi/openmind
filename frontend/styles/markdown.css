@@ -84,6 +84,7 @@
 #markdown-editor [data-code-caret]:not([data-mermaid-preview])>pre>code{display:block;margin-right:calc(var(--language-width) + 8px);overflow-x:auto}
 #markdown-editor [data-mermaid-preview]{padding-bottom:29px;--mermaid-language-width:min(180px,45%)}
 #markdown-editor [data-mermaid-preview]>[data-type="code-block-info"]{display:block;top:auto;right:0;bottom:0;width:var(--mermaid-language-width);font-size:11px}
+#markdown-editor ::highlight(md-alert){color:var(--color-destructive)}
 #markdown-editor ::highlight(md-keyword){color:var(--color-syntax-keyword)}
 #markdown-editor ::highlight(md-type){color:var(--color-syntax-type)}
 #markdown-editor ::highlight(md-function){color:var(--color-syntax-function)}

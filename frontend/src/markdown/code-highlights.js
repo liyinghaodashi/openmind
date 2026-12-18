@@ -34,9 +34,53 @@ export function tokenRanges(code,grammar,language){
   return ranges;
 }
 
+export const textBlocks='p,li';
+
+export function alertLineRanges(block){
+  const ranges=[];
+  if(block.closest('[data-type="code-block"],[data-type="html-block"],.vditor-ir__preview')||!block.textContent.includes('！'))return ranges;
+  let atStart=true,alert=false;
+  function visit(element){
+    for(const node of element.childNodes){
+      if(node.nodeType===Node.TEXT_NODE){
+        for(const match of node.data.matchAll(/[^\n]+|\n/g)){
+          const text=match[0];
+          if(text==='\n'){atStart=true;alert=false;continue}
+          if(atStart){
+            const first=text.replace(/^\u200b+/,'')[0];
+            if(!first)continue;
+            alert=first==='！';
+            atStart=false;
+          }
+          if(alert){
+            const range=node.ownerDocument.createRange();
+            range.setStart(node,match.index);
+            range.setEnd(node,match.index+text.length);
+            ranges.push(['alert',range]);
+          }
+        }
+      }else if(node.nodeName==='BR'){
+        atStart=true;alert=false;
+      }else if(node.nodeType===Node.ELEMENT_NODE&&!node.matches('p,ul,ol,pre,blockquote,[data-block]')){
+        visit(node);
+      }
+    }
+  }
+  visit(block);
+  return ranges;
+}
+
+function blockRanges(block){
+  if(block.matches(textBlocks))return alertLineRanges(block);
+  const language=block.querySelector('[data-type="code-block-info"]')?.textContent.replaceAll('\u200b','').trim().toLowerCase();
+  const grammar=Object.hasOwn(Prism.languages,language)&&Prism.languages[language];
+  const code=block.querySelector('pre code');
+  return code&&grammar&&typeof grammar==='object'?tokenRanges(code,grammar,language):[];
+}
+
 export function bindCodeHighlights(editable){
   if(!window.CSS?.highlights||!window.Highlight)return;
-  const selector='[data-type="code-block"]';
+  const selector=textBlocks+',[data-type="code-block"]';
   const painted=new Map(),dirty=new Set();
   let frame,viewVisible=false,visible=false;
   function removeBlock(block){
@@ -49,11 +93,8 @@ export function bindCodeHighlights(editable){
     for(const block of dirty){
       removeBlock(block);
       if(!editable.contains(block))continue;
-      const language=block.querySelector('[data-type="code-block-info"]')?.textContent.replaceAll('\u200b','').trim().toLowerCase();
-      const grammar=Object.hasOwn(Prism.languages,language)&&Prism.languages[language];
-      const code=block.querySelector('pre code');
-      if(!code||!grammar||typeof grammar!=='object')continue;
-      const ranges=tokenRanges(code,grammar,language);
+      const ranges=blockRanges(block);
+      if(!ranges.length)continue;
       for(const [style,range] of ranges){
         const name='md-'+style;
         if(!CSS.highlights.has(name))CSS.highlights.set(name,new Highlight());
