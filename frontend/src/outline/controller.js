@@ -9,7 +9,7 @@ export function createOutline({state,map,markdown,preview,$,readyToNavigate,togg
     const outline=$('document-outline'),fragment=document.createDocumentFragment();
     if(state.snapshot&&!isMindMapPath(state.snapshot.path)){
       for(const heading of markdown.headings()){
-        const row=document.createElement('button');row.className='outline-row level-'+heading.level;row.textContent=heading.label||'空标题';row.title=heading.label;row.dataset.id=heading.id;
+        const row=document.createElement('button');row.className='outline-row level-'+heading.level;row.textContent=heading.label||'空标题';row.dataset.id=heading.id;
         row.onclick=()=>void focusMarkdownOutline(heading);fragment.append(row);
       }
       if(!fragment.childNodes.length){const hint=document.createElement('p');hint.className='tree-placeholder';hint.textContent='当前文档没有标题。';fragment.append(hint)}
@@ -19,7 +19,7 @@ export function createOutline({state,map,markdown,preview,$,readyToNavigate,togg
       if(depth>2)return;
       const level=depth;
       if(node.kind!=='file'){
-        const row=document.createElement('button');row.className='outline-row level-'+level;row.textContent=node.label||'空标题';row.title=node.label;row.dataset.id=node.id;
+        const row=document.createElement('button');row.className='outline-row level-'+level;row.textContent=node.label||'空标题';row.dataset.id=node.id;
         const item=document.createElement('div');item.className='outline-item';
         const focus=document.createElement('button');focus.type='button';focus.className='outline-focus';focus.dataset.id=node.id;focus.setAttribute('aria-pressed',String(map.focusedId===node.id));focus.setAttribute('aria-label',(map.focusedId===node.id?'退出':'进入')+'“'+(node.label||'空标题')+'”聚焦模式');focus.innerHTML='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 10 7-7"/><path d="M20 10h-6V4"/><path d="m3 21 7-7"/><path d="M4 14h6v6"/></svg>';
         focus.onclick=()=>void toggleFocusMode(node.id,{fromOutline:true});
