@@ -1,5 +1,5 @@
 import {createBlockDrag} from './block-drag.js';
-import {positionControl} from './flowchart-position.js';
+import {compactNodeLabel,positionControl} from './flowchart-position.js';
 import {createFlowchartControls} from './flowchart-controls.js';
 import {createBlockControls} from './block-controls.js';
 import {removeSwimlaneItem} from './remove-swimlane-item.js';
@@ -88,6 +88,12 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover,prepareMove){
   let panelOpen=false;
   const heading=document.createElement('h2');
   heading.textContent='节点连线';
+  function setConnectionLabel(element,label){
+    const text=diagram.type==='flowchart'?compactNodeLabel(label):label;
+    element.textContent=text;
+    if(text===label)element.removeAttribute('title');
+    else element.title=label;
+  }
   function select(item,pointer=false){
     onEdgeHover();
     if(item?.kind==='node'||item?.kind==='group'){
@@ -114,13 +120,13 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover,prepareMove){
       if(panelOpen)showStatus('当前图表暂无可用操作');
     }else if(inspected){
       const startId=inspected.id;
-      from.textContent=inspected.label;
+      setConnectionLabel(from,inspected.label);
       const rows=[];
       for(const edge of inspected.targets.values()){
         const target=edge.target;
         const label=document.createElement('span');
         label.className='markdown-connected-target';
-        label.textContent=target.label;
+        setConnectionLabel(label,target.label);
         const remove=document.createElement('button');
         remove.type='button';
         remove.className='markdown-remove-connection';

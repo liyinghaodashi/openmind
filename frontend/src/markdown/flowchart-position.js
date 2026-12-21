@@ -64,7 +64,7 @@ export function flowchartPositions(source, model) {
 
 const graphemes = new Intl.Segmenter('zh', {granularity:'grapheme'});
 
-export function positionNodeLabel(label) {
+export function compactNodeLabel(label) {
   const chars = Array.from(graphemes.segment(label), part => part.segment);
   return chars.length > 10 ? chars[0] + chars[1] + '...' + chars.at(-1) : label;
 }
@@ -81,7 +81,7 @@ export function positionControl(diagram, item, onEdit, readOnly) {
   const current = placement ? placement.side + ':' + placement.anchor : '';
   const choices = [{value:'', label:'自动布局'}];
   for (const anchor of diagram.nodes) {
-    const nodeLabel = positionNodeLabel(anchor.label);
+    const nodeLabel = compactNodeLabel(anchor.label);
     for (const side of ['before', 'after']) {
       if (!positions.canPlace(item.id, anchor.id, side)) continue;
       const suffix = side === 'before' ? (horizontal ? '上方' : '左侧') : (horizontal ? '下方' : '右侧');
