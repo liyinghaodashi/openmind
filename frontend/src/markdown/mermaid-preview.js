@@ -129,8 +129,10 @@ export function createMermaidPreview({render, parse, detectType}, source, {dragP
           const attributes={rx:9};
           for(const key of ['x','y','width','height'])attributes[key]=rect.getAttribute(key);
           const group=model.byId.get(id);
+          const cells=group.children.reduce((sum,child)=>sum+(child.widthInColumns||1),0);
+          const orientation=group.vertical?'vertical':group.columns>0&&cells>group.columns?null:'horizontal';
           groups.push({kind:'group',tag:'rect',id,label:group.label||'分组',parent:parents.get(id),attributes,
-            childCount:group.children.filter(child=>child.type!=='space').length});
+            orientation,childCount:group.children.filter(child=>child.type!=='space').length});
         }
       }
       const nodes = [];

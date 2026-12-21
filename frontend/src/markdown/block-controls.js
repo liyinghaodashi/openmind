@@ -43,6 +43,37 @@ export function createBlockControls(onEdit){
       layout.append(group);
       return group;
     }
+    const directions=document.createElement('div');
+    directions.className='markdown-block-directions';
+    directions.addEventListener('keydown',event=>{
+      if(!['ArrowLeft','ArrowRight'].includes(event.key))return;
+      event.preventDefault();
+      const buttons=[...directions.children],step=event.key==='ArrowRight'?1:-1;
+      buttons[(buttons.indexOf(event.target)+step+buttons.length)%buttons.length].focus();
+    });
+    if(item.kind==='group'){
+      const current=item.orientation;
+      directions.classList.add('block-orientation');
+      directions.setAttribute('role','group');
+      directions.setAttribute('aria-label','子块排列');
+      for(const [value,label] of [['horizontal','左右排列'],['vertical','上下排列']]){
+        const button=document.createElement('button');
+        button.type='button';
+        button.value=value;
+        button.textContent=label;
+        button.setAttribute('aria-pressed',String(value===current));
+        button.addEventListener('click',()=>{
+          if(value!==current)edit({type:'orientation',id:item.id,value});
+        });
+        directions.append(button);
+      }
+      section('子块排列').append(directions);
+      layout.setReadOnly=value=>{
+        for(const button of directions.children)button.disabled=value;
+      };
+      layout.setReadOnly(readOnly);
+      return layout;
+    }
     const sort=section('节点排序'),group=section('节点分组');
     const choices=nodes.filter(node=>node.id!==item.id).map(node=>{
       const label=node.label.replace(/\s+/g,' ').trim();
@@ -50,8 +81,6 @@ export function createBlockControls(onEdit){
       return {value:node.id,label:name,title:name,parent:node.parent};
     });
     const peers=choices.filter(choice=>choice.parent===item.parent);
-    const directions=document.createElement('div');
-    directions.className='markdown-block-directions';
     let anchor=peers.length===1?peers[0].value:'';
     if(referenceFor?.id===item.id&&peers.some(peer=>peer.value===referenceFor.anchor))anchor=referenceFor.anchor;
     const reference=createDiagramPicker('选择参照节点','block-sort-options',peers,value=>{
@@ -70,12 +99,6 @@ export function createBlockControls(onEdit){
       button.addEventListener('click',()=>edit({type:'sort',side,id:item.id,anchor}));
       directions.append(button);
     }
-    directions.addEventListener('keydown',event=>{
-      if(!['ArrowLeft','ArrowRight'].includes(event.key))return;
-      event.preventDefault();
-      const buttons=[...directions.children],step=event.key==='ArrowRight'?1:-1;
-      buttons[(buttons.indexOf(event.target)+step+buttons.length)%buttons.length].focus();
-    });
     const picker=createDiagramPicker('选择分组节点','block-column-options',choices,value=>edit({type:'stack',id:item.id,anchor:value}));
     picker.setValue('');
     group.append(picker.element);

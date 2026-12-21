@@ -15,6 +15,7 @@ function readScope(lines,header,root,id,newline){
       const child=stack.pop();
       if(!stack.length)return;
       child.end=i;
+      if(child.model.id===id)scope=child;
       const outer=stack.at(-1);
       outer.items.push({node:child.model,end:i,columns:child.columns,raw:lines.slice(child.start,i+1).join(newline).trimStart()});
       for(let j=child.start;j<=i;j++)outer.slots.push(j);
@@ -133,7 +134,7 @@ function nestBlock(lines,scope,newline,{id,anchor}){
   const delta=gap.length-from.raw.length;
   lines[from.line]=(line.slice(0,from.start)+gap+line.slice(from.start+from.raw.length)).trimEnd();
   if(to.node.type==='composite'){
-    if(to.node.label&&to.node.columns===1&&to.node.children.length===1&&to.columns!==undefined){
+    if(!to.node.vertical&&to.node.label&&to.node.columns===1&&to.node.children.length===1&&to.columns!==undefined){
       lines[to.columns]=lines[to.columns].replace(/columns\s+1/,'columns auto');
     }
     const indent=lines[to.end].match(/^\s*/)[0];
@@ -152,9 +153,26 @@ function nestBlock(lines,scope,newline,{id,anchor}){
   return true;
 }
 
+function orientGroup(lines,scope,newline,parse,{id,value}){
+  if(scope.end===undefined||scope.model.id!==id||!['vertical','horizontal'].includes(value))return null;
+  const vertical=value==='vertical';
+  const marker='%% openmind-vertical '+id;
+  const indent=lines[scope.start].match(/^\s*/)[0]+'  ';
+  const columns=vertical?'1':'auto';
+  if(scope.columns===undefined)lines.splice(scope.start+1,0,indent+'columns '+columns);
+  else lines[scope.columns]=lines[scope.columns].replace(/columns\s+(?:auto|\d+)/,'columns '+columns);
+  const output=lines.filter((line,i)=>i<=scope.start||i>scope.end||line.trim()!==marker);
+  if(vertical)output.splice(scope.start+1,0,indent+marker);
+  const next=output.join(newline);
+  const group=parse(next).byId.get(id);
+  if(group?.columns!==(vertical?1:-1)||Boolean(group.vertical)!==vertical)return null;
+  return next;
+}
+
 export function layoutBlock(lines,header,newline,model,parse,action){
   const scope=readScope(lines,header,model.root,action.id,newline);
   if(!scope)return null;
+  if(action.type==='orientation')return orientGroup(lines,scope,newline,parse,action);
   const indent=lines[scope.slots[0]].match(/^\s*/)[0];
   const slots=new Set(scope.slots);
   let removed,converted;
@@ -198,6 +216,9 @@ export function layoutBlock(lines,header,newline,model,parse,action){
     else lines[scope.columns]=lines[scope.columns].replace(/columns\s+(?:auto|\d+)/,declaration);
     lines[first]=layout.rows.map(row=>indent+row).join(newline);
     slots.delete(first);
+  }
+  if(scope.model.vertical&&(converted===scope.model.id||removed===scope.model.id)){
+    slots.add(lines.findIndex(line=>line.trim()==='%% openmind-vertical '+scope.model.id));
   }
   const next=lines.filter((_,i)=>!slots.has(i)).join(newline);
   const result=parse(next);

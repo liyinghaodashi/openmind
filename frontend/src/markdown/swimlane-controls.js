@@ -103,7 +103,10 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover,prepareMove){
     actions.replaceChildren();
     if(diagram?.type==='block'){
       panel.replaceChildren();
-      if(inspected?.kind==='group')showStatus(inspected.label+' · '+inspected.childCount+' 个子块');
+      if(inspected?.kind==='group'){
+        showStatus(inspected.label+' · '+inspected.childCount+' 个子块');
+        panel.append(block.layoutControls(diagram.nodes,inspected,add.disabled));
+      }
       else if(inspected)panel.append(block.layoutControls(diagram.nodes,inspected,add.disabled));
       else if(panelOpen)showStatus('选择节点以调整布局');
     }else if(!diagram){

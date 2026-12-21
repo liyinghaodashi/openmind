@@ -135,10 +135,10 @@ export function editBlock(source,parse,action){
     const empty=lines.slice(header+1).every(line=>!line.trim()||line.trimStart().startsWith('%%'));
     const model=parse(empty?source+newline+'columns auto':source);
     if(model.type!=='block')return null;
-    if(['sort','ungroup','stack','swap','nest','rename'].includes(type)&&!joinQuotedLines(lines,header,newline))return null;
+    if(['orientation','sort','ungroup','stack','swap','nest','rename'].includes(type)&&!joinQuotedLines(lines,header,newline))return null;
     if(type==='swap'&&model.byId.get(action.anchor)?.type==='composite')return layoutBlock(lines,header,newline,model,parse,action);
     if(type==='swap')return swapNodes(lines,header,newline,model,parse,id,action.anchor);
-    if(type==='sort'||type==='ungroup'||type==='nest')return layoutBlock(lines,header,newline,model,parse,action);
+    if(type==='orientation'||type==='sort'||type==='ungroup'||type==='nest')return layoutBlock(lines,header,newline,model,parse,action);
     if(type==='stack')return stackBelow(lines,header,newline,model,parse,id,action.anchor);
     if((type==='add'||type==='shape')&&!shapes.has(shape))return null;
     if(type==='span'||(type==='columns'&&value!=='auto')){

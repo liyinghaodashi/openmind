@@ -124,3 +124,30 @@ test('带标题容器左侧放标题，右侧并排放置新拖入的子块，�
     assert.equal(Number(y),b.y+Number(svg.match(/class="pele-label" x="0" y="([^"]+)"/)[1]));
   }
 });
+
+test('子块纵排只改变选中容器，标题居中置顶，横排恢复原文',()=>{
+  const source=['block-beta','columns 5','space','block:L3["业务层"]:3','  columns 4',
+    '  block:Infra["基础设施"]','    columns auto','    A["api"] B["biz"]','  end',
+    '  block:System["系统管理"]','    columns 1','    C D','  end','end','space','A --> B'].join('\r\n');
+  const orient=(text,value)=>editBlock(text,parse,{type:'orientation',id:'Infra',value});
+  const vertical=orient(source,'vertical');
+  assert.equal(vertical,source.replace('    columns auto','    %% openmind-vertical Infra\r\n    columns 1'));
+  const {svg}=render(vertical);
+  const [x,y,width,tx,ty]=svg.match(/data-id="Infra"><rect x="([^"]+)" y="([^"]+)" width="([^"]+)"[^>]*><text [^>]*x="([^"]+)" y="([^"]+)"/).slice(1).map(Number);
+  assert.ok(Math.abs(tx-x-width/2)<.02);
+  assert.ok(ty>y&&ty<box(svg,'A').y-box(svg,'A').height/2);
+  assert.ok(box(svg,'A').y<box(svg,'B').y);
+  assert.equal(parse(vertical).byId.get('System').vertical,undefined);
+  assert.equal(orient(vertical,'horizontal'),source);
+  assert.equal(box(render(source).svg,'A').y,box(render(source).svg,'B').y);
+});
+
+test('单子块纵排后追加节点仍纵排，移出最后一个时清理排列标记',()=>{
+  const source='block\nblock:G["组"]\n  A\nend\nB';
+  const vertical=editBlock(source,parse,{type:'orientation',id:'G',value:'vertical'});
+  const appended=editBlock(vertical,parse,{type:'nest',id:'B',anchor:'G'});
+  assert.equal(parse(appended).byId.get('G').vertical,true);
+  assert.ok(box(render(appended).svg,'B').y>box(render(appended).svg,'A').y);
+  const ungrouped=editBlock(vertical,parse,{type:'ungroup',id:'A'});
+  assert.ok(ungrouped&&!ungrouped.includes('openmind-vertical'));
+});
