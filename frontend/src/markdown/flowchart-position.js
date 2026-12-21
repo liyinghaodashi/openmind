@@ -62,6 +62,13 @@ export function flowchartPositions(source, model) {
   return {roots, after, placements, canPlace};
 }
 
+const graphemes = new Intl.Segmenter('zh', {granularity:'grapheme'});
+
+export function positionNodeLabel(label) {
+  const chars = Array.from(graphemes.segment(label), part => part.segment);
+  return chars.length > 10 ? chars[0] + chars[1] + '...' + chars.at(-1) : label;
+}
+
 export function positionControl(diagram, item, onEdit, readOnly) {
   const {positions} = diagram;
   if (!positions?.roots.has(item.id)) return;
@@ -74,10 +81,15 @@ export function positionControl(diagram, item, onEdit, readOnly) {
   const current = placement ? placement.side + ':' + placement.anchor : '';
   const choices = [{value:'', label:'自动布局'}];
   for (const anchor of diagram.nodes) {
+    const nodeLabel = positionNodeLabel(anchor.label);
     for (const side of ['before', 'after']) {
       if (!positions.canPlace(item.id, anchor.id, side)) continue;
       const suffix = side === 'before' ? (horizontal ? '上方' : '左侧') : (horizontal ? '下方' : '右侧');
-      choices.push({value:side + ':' + anchor.id, anchor:anchor.id, side, label:'排在 ' + anchor.label + ' ' + suffix});
+      choices.push({
+        value:side + ':' + anchor.id, anchor:anchor.id, side,
+        label:'排在 ' + nodeLabel + ' ' + suffix,
+        title:nodeLabel === anchor.label ? undefined : '排在 ' + anchor.label + ' ' + suffix
+      });
     }
   }
   const picker = createDiagramPicker('节点位置', 'mermaid-position-options', choices, value => {
