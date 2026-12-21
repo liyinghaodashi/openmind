@@ -1,7 +1,8 @@
 import {isMindMapPath} from '../document/document-mode.js';
+import {focusSourceHeading} from '../markdown/source-selection.js';
 import {nodePath,nodeAtPath} from '../mind/tree-navigation.js';
 
-export function createOutline({state,map,markdown,preview,$,readyToNavigate,toggleSource,toggleFocusMode,updateDocumentView,banner,errorText}) {
+export function createOutline({state,map,markdown,preview,$,readyToNavigate,toggleFocusMode,updateDocumentView,banner,errorText}) {
   const actions={focus:true,collapse:true};
   function renderOutline(){
     if(map.menuFromOutline)map.closeNodeMenu();
@@ -9,7 +10,7 @@ export function createOutline({state,map,markdown,preview,$,readyToNavigate,togg
     if(state.snapshot&&!isMindMapPath(state.snapshot.path)){
       for(const heading of markdown.headings()){
         const row=document.createElement('button');row.className='outline-row level-'+heading.level;row.textContent=heading.label||'空标题';row.title=heading.label;row.dataset.id=heading.id;
-        row.onclick=()=>void focusMarkdownOutline(heading.id);fragment.append(row);
+        row.onclick=()=>void focusMarkdownOutline(heading);fragment.append(row);
       }
       if(!fragment.childNodes.length){const hint=document.createElement('p');hint.className='tree-placeholder';hint.textContent='当前文档没有标题。';fragment.append(hint)}
       outline.replaceChildren(fragment);return;
@@ -53,10 +54,11 @@ export function createOutline({state,map,markdown,preview,$,readyToNavigate,togg
       button.setAttribute('aria-expanded',String(!children.every(child=>map.collapsed.has(child.id))));
     }
   }
-  async function focusMarkdownOutline(id){
+  function focusMarkdownOutline({id,element}){
     if(state.navigating||!state.snapshot)return;
-    if(state.sourceOpen&&!await toggleSource(false))return;
-    if(!markdown.focusHeading(id))return;
+    if(state.sourceOpen){
+      focusSourceHeading(markdown,$('source-editor'),element);
+    }else if(!markdown.focusHeading(id))return;
     for(const row of $('document-outline').querySelectorAll('.outline-row')){const selected=row.dataset.id===id;row.classList.toggle('selected',selected);if(selected)row.setAttribute('aria-current','true');else row.removeAttribute('aria-current')}
   }
   async function focusOutline(id,{collapseChildren=false}={}){

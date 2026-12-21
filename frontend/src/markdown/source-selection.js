@@ -55,6 +55,16 @@ export function sourceSelection(editor){
   return {anchor:dmp.diff_xIndex(diffs,body.anchor),focus:dmp.diff_xIndex(diffs,body.focus)};
 }
 
+export function focusSourceHeading(editor,source,heading){
+  const body=indexBody(editor.editable,{anchorNode:heading,anchorOffset:0});
+  const dmp=editor.editor.vditor.undo.dmp;
+  const offset=dmp.diff_xIndex(dmp.diff_main(body.text,source.value),body.anchor);
+  const start=offset+source.value.slice(offset).match(/^\s*/)[0].length;
+  const position=source.value.lastIndexOf('\n',start-1)+1;
+  source.focus({preventScroll:true});
+  restoreSourceSelection(source,{anchor:position,focus:position},{alignStart:true});
+}
+
 export function restoreBodySelection(editor,source,selectionStart,selectionEnd,selectionDirection){
   const body=indexBody(editor.editable);
   const dmp=editor.editor.vditor.undo.dmp;
@@ -90,7 +100,7 @@ function revealCaret(element,rect){
   else if(rect.bottom>view.bottom)element.scrollTop+=Math.ceil(rect.bottom-view.bottom);
 }
 
-export function restoreSourceSelection(source,{anchor,focus}){
+export function restoreSourceSelection(source,{anchor,focus},{alignStart=false}={}){
   source.setSelectionRange(Math.min(anchor,focus),Math.max(anchor,focus),anchor>focus?'backward':'forward');
   if(source.scrollHeight<=source.clientHeight)return;
   if(focus===source.value.length){source.scrollTop=source.scrollHeight;return}
@@ -98,6 +108,8 @@ export function restoreSourceSelection(source,{anchor,focus}){
   mirror.className='document-search-mirror';
   document.body.append(mirror);
   try{
-    revealCaret(source,textareaMatchRect(source,{start:focus,end:focus+1},mirror)[0]);
+    const rect=textareaMatchRect(source,{start:focus,end:focus+1},mirror)[0];
+    if(alignStart&&rect)source.scrollTop+=rect.top-source.getBoundingClientRect().top-parseFloat(getComputedStyle(source).paddingTop);
+    else revealCaret(source,rect);
   }finally{mirror.remove()}
 }

@@ -864,7 +864,7 @@ async function setWorkspace(workspace){
   setOutlineMode(false);renderOutline();await refreshTree();
 }
 let outlineMode=false;
-const outline=createOutline({state,map,markdown,preview,$,readyToNavigate,toggleSource,toggleFocusMode,updateDocumentView,banner,errorText});
+const outline=createOutline({state,map,markdown,preview,$,readyToNavigate,toggleFocusMode,updateDocumentView,banner,errorText});
 const mindOutlineActions=outline.actions;
 function renderOutline(){outline.render()}
 function updateOutlineCollapseButtons(){outline.syncCollapse()}
