@@ -1,4 +1,4 @@
-import {blockCells,layoutBlock} from './block-layout.js';
+import {appendBlockChild,blockCells,layoutBlock} from './block-layout.js';
 
 const shapes=new Map([['square',['[',']']],['round',['(',')']],['diamond',['{','}']],['circle',['((', '))']]]);
 
@@ -135,7 +135,7 @@ export function editBlock(source,parse,action){
     const empty=lines.slice(header+1).every(line=>!line.trim()||line.trimStart().startsWith('%%'));
     const model=parse(empty?source+newline+'columns auto':source);
     if(model.type!=='block')return null;
-    if(['orientation','sort','ungroup','stack','swap','nest','rename'].includes(type)&&!joinQuotedLines(lines,header,newline))return null;
+    if(['add','orientation','sort','ungroup','stack','swap','nest','rename'].includes(type)&&!joinQuotedLines(lines,header,newline))return null;
     if(type==='swap'&&model.byId.get(action.anchor)?.type==='composite')return layoutBlock(lines,header,newline,model,parse,action);
     if(type==='swap')return swapNodes(lines,header,newline,model,parse,id,action.anchor);
     if(type==='orientation'||type==='sort'||type==='ungroup'||type==='nest')return layoutBlock(lines,header,newline,model,parse,action);
@@ -150,8 +150,14 @@ export function editBlock(source,parse,action){
     if(type==='add'){
       let n=1;
       while(model.byId.has('B'+n))n++;
+      const node=declaration('B'+n,shape,'新节点');
+      if(action.parentId!==undefined){
+        if(!appendBlockChild(lines,header,model.root,action.parentId,newline,node))return null;
+        const next=lines.join(newline);
+        return parse(next).byId.get(action.parentId)?.children?.at(-1)?.id==='B'+n?next:null;
+      }
       const indent=lines.slice(header+1).find(line=>line.trim())?.match(/^\s*/)[0]??'  ';
-      lines.splice(lines.length-Number(source.endsWith('\n')),0,indent+declaration('B'+n,shape,'新节点'));
+      lines.splice(lines.length-Number(source.endsWith('\n')),0,indent+node);
     }else if(type==='columns'){
       if(columns===undefined)lines.splice(header+1,0,'  columns '+value);
       else lines[columns]=lines[columns].replace(/auto|\d+/,String(value));

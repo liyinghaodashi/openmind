@@ -124,6 +124,19 @@ function arrange(scope,{id,anchor,side,type}){
   return {width,rows};
 }
 
+export function appendBlockChild(lines,header,root,id,newline,node){
+  const scope=readScope(lines,header,root,id,newline);
+  if(scope?.end===undefined||scope.model.id!==id)return false;
+  const group=scope.model;
+  const cells=group.children.reduce((sum,child)=>sum+(child.widthInColumns||1),0);
+  if(!group.vertical&&group.columns>0&&cells===group.columns&&scope.columns!==undefined){
+    lines[scope.columns]=lines[scope.columns].replace(/columns\s+\d+/,'columns auto');
+  }
+  const indent=lines[scope.end].match(/^\s*/)[0];
+  lines.splice(scope.end,0,indent+'  '+node);
+  return true;
+}
+
 function nestBlock(lines,scope,newline,{id,anchor}){
   const from=scope.items.find(item=>item.node.id===id);
   const to=scope.items.find(item=>item.node.id===anchor);

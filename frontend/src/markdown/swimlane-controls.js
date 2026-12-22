@@ -164,7 +164,7 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover,prepareMove){
   }
   function addNode(fromTab=false){
     if(add.disabled)return;
-    if(diagram?.type==='block')return block.edit({type:'add'});
+    if(diagram?.type==='block')return block.edit({type:'add',parentId:fromTab&&selected?.kind==='group'?selected.id:undefined});
     const parentId=fromTab&&selected?.kind==='node'?selected.id:undefined;
     if(diagram?.type==='flowchart'){
       onInsert((source,parse)=>flow.insert(source,parse,parentId));

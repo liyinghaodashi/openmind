@@ -151,3 +151,16 @@ test('单子块纵排后追加节点仍纵排，移出最后一个时清理排�
   const ungrouped=editBlock(vertical,parse,{type:'ungroup',id:'A'});
   assert.ok(ungrouped&&!ungrouped.includes('openmind-vertical'));
 });
+
+test('块图在选中分组内追加节点，保留跨行标签、占位和外层列数',()=>{
+  const source='block\ncolumns 5\nspace\nblock:L1["依赖"]:3\n  columns 1\n  B1["dependencies\n（BOM）"]\nend\nspace';
+  const add=parentId=>editBlock(source,parse,{type:'add',parentId});
+  assert.equal(add('L1'),source.replace('columns 1','columns auto').replace('\nend','\n  B2["新节点"]\nend'));
+  assert.equal(add(),source+'\nB2["新节点"]');
+  for(const id of ['B1','missing'])assert.equal(add(id),null);
+});
+
+test('嵌套竖排分组追加时保留单列及 CRLF',()=>{
+  const source=['block-beta','block:G','  block:X["模块"]','    %% openmind-vertical X','    columns 1','    A','  end','end'].join('\r\n');
+  assert.equal(editBlock(source,parse,{type:'add',parentId:'X'}),source.replace('  end','    B1["新节点"]\r\n  end'));
+});
