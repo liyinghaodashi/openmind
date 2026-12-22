@@ -19,3 +19,18 @@ for (const direction of ['LR', 'RL', 'TD', 'BT']) {
     assert.ok(blocked.split('L').length > 2, '直连会穿过 M，应保留绕行');
   });
 }
+
+test('import 标签移开后，先处理的跨层连线也能直连', () => {
+  const graph = `home-BOM --> server-jar
+server-jar --> product-BOM
+server-jar --> dependencies-BOM
+product-BOM --> infra
+product-BOM --> system
+product-BOM --> 业务-1
+product-BOM --> 业务二
+product-BOM -->|import| dependencies-BOM
+dependencies-BOM --> spring
+dependencies-BOM --> mybatis
+dependencies-BOM --> x[......]`;
+  assert.match(edgePath('TD', graph, 'L_server-jar_dependencies-BOM_0'), /^M[^A-Z]+L[^A-Z]+$/);
+});

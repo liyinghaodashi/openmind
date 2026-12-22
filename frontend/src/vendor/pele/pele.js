@@ -161,6 +161,14 @@ but found: '${nn(He)}'`);(xr[ct[He]]&Cp)!==0;)He++;return In.slice(gn[e],kn[He-1
 // between nodes the same ports can be joined directly, before marker clipping.
 function straightenFlowchartRoutes(nodes, edges, definitions) {
   if (nodes.some(node => node.isGroup)) return;
+  // 标签移位可能让先前被挡住的连线获得直连空间，最多复查一次。
+  if (straightenRoutePass(nodes, edges, definitions)) {
+    straightenRoutePass(nodes, edges, definitions);
+  }
+}
+
+function straightenRoutePass(nodes, edges, definitions) {
+  let labelMoved = false;
   const overlaps = (x, y, width, height, cx, cy, w, h) =>
     Math.abs(x - cx) * 2 < width + w && Math.abs(y - cy) * 2 < height + h;
   for (const [index, edge] of edges.entries()) {
@@ -197,10 +205,12 @@ function straightenFlowchartRoutes(nodes, edges, definitions) {
     });
     if (!blocked) {
       edge.route = [x1, y1, side, x2, y2, endSide];
+      if (edge.labelW && (edge.labelX !== x || edge.labelY !== y)) labelMoved = true;
       edge.labelX = x;
       edge.labelY = y;
     }
   }
+  return labelMoved;
 }
 
 function layoutPositionedFlowchart(nodes, edges, direction, options, indices, placements) {
