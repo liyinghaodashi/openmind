@@ -86,7 +86,7 @@ export class MarkdownEditor {
     });
   }
   bindTextInput() {
-    this.editable.addEventListener('compositionstart',()=>{this.headingContinuation=null;this.ensureEmptyHeadingLines();this.composing=true;this.onComposition(true)},true);
+    this.editable.addEventListener('compositionstart',()=>{this.headingContinuation=null;this.ensureEmptyHeadingLines();this.prepareHeadingComposition();this.composing=true;this.onComposition(true)},true);
     this.editable.addEventListener('compositionend',()=>{this.composing=false;this.onComposition(false);this.flush()});
     this.editable.addEventListener('beforeinput',event=>{
       if(this.readOnly||!this.onBeforeInput(this.source,event)){event.preventDefault();return}
@@ -190,6 +190,22 @@ export class MarkdownEditor {
     range.setStart(paragraph,0);range.collapse(true);
     selection.removeAllRanges();selection.addRange(range);
     this.editor.insertValue('<wbr>\n');
+    this.placeHeadingStart(heading,selection,range);
+    this.flush();
+  }
+  prepareHeadingComposition() {
+    const selection=window.getSelection();
+    if(!selection?.rangeCount||!selection.isCollapsed)return;
+    const range=selection.getRangeAt(0),node=range.startContainer;
+    const heading=(node.nodeType===Node.ELEMENT_NODE?node:node.parentElement)?.closest('h1,h2,h3,h4,h5,h6');
+    if(!heading||!this.editable.contains(heading))return;
+    const marker=heading.querySelector('.vditor-ir__marker--heading');
+    if(!marker)return;
+    const prefix=range.cloneRange();prefix.setStartAfter(marker);
+    if(prefix.toString()||prefix.cloneContents().querySelector('img,br'))return;
+    this.placeHeadingStart(heading,selection,range);
+  }
+  placeHeadingStart(heading,selection,range) {
     const marker=heading.querySelector('.vditor-ir__marker--heading');
     const walker=document.createTreeWalker(heading,NodeFilter.SHOW_TEXT,{acceptNode:node=>node.textContent&&!node.parentElement.closest('.vditor-ir__marker')?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT});
     const text=walker.nextNode()||document.createTextNode('');
@@ -197,7 +213,6 @@ export class MarkdownEditor {
     if(!text.data.startsWith('\u200B'))text.insertData(0,'\u200B');
     range.setStart(text,1);
     range.collapse(true);selection.removeAllRanges();selection.addRange(range);
-    this.flush();
   }
   handleParagraphEnter(event) {
     if(event.inputType!=='insertParagraph'||event.defaultPrevented||this.composing||event.isComposing||!this.loaded)return;

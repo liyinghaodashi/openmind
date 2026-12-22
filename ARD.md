@@ -645,3 +645,7 @@ Vditor 在中文输入法确认时会单独重排当前块。若新增换行留�
 ## MD 只读 HTML 导出（0.11.200）
 
 从 MD 正文工具栏导出当前文档，复用 SaveHTML 保存单文件。导出时复制正文，内嵌样式、本地图片和 Pele 渲染的 SVG，将代码高亮转为静态标记，大纲用页内链接跳转。页面不加载脚本、编辑器或 Mermaid 工作台。远程图片仍使用原链接。调整 Vditor 结构或图表预览时运行 `node tests/macos/test-mind-rules.mjs markdown-html-export`。
+
+## 2026-12-22：已有标题行首的输入法定位
+
+在 macOS WebKit 中点击已有标题的首字前，组合文字可能进入零字号的标题标记，光标矩形变为零。组词开始时，若折叠光标位于标题可见行首，则复用标题行首回车的零宽占位逻辑，将输入位置放到标记外。保留零字号标记，避免提交后丢失标题层级。用 `node tests/macos/test-markdown-shortcuts.mjs markdown-heading-start-ime` 验证 H1–H6 的点击、组词位置与提交内容。

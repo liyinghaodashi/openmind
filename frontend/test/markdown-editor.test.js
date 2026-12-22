@@ -18,7 +18,7 @@ class Editor {
   focus(){}
 }
 async function setup(){
-  globalThis.window={Vditor:Editor};
+  globalThis.window={Vditor:Editor,getSelection:()=>null};
   const container=new Element(),editable=new Element(),scroll=new Element(),writes=[],composition=[];
   container.querySelector=selector=>selector.includes('contenteditable')?editable:scroll;
   const adapter=new MarkdownEditor({container,onInput:value=>writes.push(value),onComposition:value=>composition.push(value),onBeforeInput:()=>true});
