@@ -21,6 +21,8 @@ try {
   const diagram=doc.querySelector('[data-mermaid-preview="ready"]');
   const url=frame.contentWindow.getComputedStyle(diagram,'::before').backgroundImage;
   assert(url.includes('data:image/svg+xml')&&!diagram.querySelector('code'),'图表未内嵌');
+  assert(!diagram.querySelector('[data-type="code-block-open-marker"],[data-type="code-block-info"],[data-type="code-block-close-marker"]'),'图表残留代码围栏或语言标签');
+  assert(frame.contentWindow.getComputedStyle(diagram).paddingBottom==='0px','图表残留语言标签占位');
   const image=new Image();
   image.src=url.slice(4,-1).replace(/^"|"$/g,'');
   await image.decode();

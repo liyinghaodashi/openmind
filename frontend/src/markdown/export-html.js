@@ -34,7 +34,7 @@ async function renderCode(block){
       block.dataset.mermaidPreview='error';
       return;
     }
-    code.parentElement.remove();
+    block.replaceChildren();
     block.dataset.mermaidPreview='ready';
     block.setAttribute('role','img');
     block.setAttribute('aria-label','Mermaid 图表');
@@ -91,6 +91,7 @@ export async function createMarkdownHtml(markdown,title){
     #document-outline a:hover{background:var(--color-gray-238)}
     #markdown-editor .vditor-reset{overflow:auto;-webkit-user-modify:read-only}
     #markdown-editor [data-mermaid-preview]>[data-type="code-block-info"]{cursor:default}
+    #markdown-editor [data-mermaid-preview="ready"]{padding-bottom:0}
     @media(max-width:720px){.sidebar{max-width:32vw;padding-inline:8px}#markdown-editor .vditor-reset{padding:24px 16px 80px!important}}`;
   doc.head.append(style);
   doc.body.className='markdown-mode';
