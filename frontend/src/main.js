@@ -423,6 +423,7 @@ function updateDocumentView(){
 function syncMarkdownView(){
   const button=$('toggle-source'),viewer=markdown.codeViewer;
   const opened=!!state.snapshot,isMarkdown=opened&&!isMindMapPath(state.snapshot.path);
+  syncFavoriteViewer(!!viewer?.isOpen);
   $('export-markdown-html').hidden=!isMarkdown||state.sourceOpen||compactWindow||!!viewer?.isOpen;
   $('export-markdown-html').disabled=exportingMarkdown;
   markdown.setHighlightsVisible?.(isMarkdown&&!state.sourceOpen&&!viewer?.isOpen);
@@ -899,7 +900,7 @@ async function openDocument(path,{fromLink=false}={}){
   finally{state.navigating=false;updateDocumentView();$('source-editor').readOnly=preview||state.blocked||state.closing||!!state.editor}
 }
 
-const refreshFavoriteFiles=bindFavoriteFiles({
+const {render:refreshFavoriteFiles,syncViewer:syncFavoriteViewer}=bindFavoriteFiles({
   toggle:$('toggle-favorite-files'),list:$('favorite-files'),menu:$('favorite-context-menu'),star:$('remove-favorite'),favorites:favoriteFiles,
   current:()=>workspacePath(state.snapshot?.workspaceRoot,state.snapshot?.path),
   open(path){

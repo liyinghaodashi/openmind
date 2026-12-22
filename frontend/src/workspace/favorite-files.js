@@ -142,15 +142,32 @@ export function bindFavoriteFiles({toggle,list,menu,star,favorites,current,open}
   }
   const control=toggle.parentElement;
   let animations=[];
-  toggle.onclick=async event=>{
+  let viewerOpen=false,restoreExpanded=false;
+  function syncViewer(opened){
+    if(viewerOpen===opened)return;
+    viewerOpen=opened;
+    if(opened)restoreExpanded=!list.hidden&&!list.inert;
+    if(restoreExpanded) setExpanded(!opened);
+  }
+  toggle.onclick=event=>{
+    restoreExpanded=false;
+    toggle.focus({preventScroll:true});
+    return setExpanded(list.hidden||list.inert,event.detail>0);
+  };
+  async function setExpanded(opening,animate=false){
     cancelReorder();
-    const opening=list.hidden||list.inert;
+    closeMenu();
     const wasHidden=list.hidden;
     list.hidden=false;
     list.inert=!opening;
     toggle.setAttribute('aria-expanded',String(opening));
-    toggle.focus({preventScroll:true});
     if(opening)render();
+    if(!animate){
+      animations.forEach(animation=>animation.cancel());
+      animations=[];
+      list.hidden=!opening;
+      return;
+    }
 
     const items=Array.from(list.children).filter(item=>
       item.offsetTop+item.offsetHeight>list.scrollTop&&item.offsetTop<list.scrollTop+list.clientHeight);
@@ -160,7 +177,7 @@ export function bindFavoriteFiles({toggle,list,menu,star,favorites,current,open}
     const interrupted=animations.length>0;
     animations.forEach(animation=>animation.cancel());
     const running=animations=[];
-    if(event.detail>0&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+    if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
       items.forEach((item,index)=>{
         running.push(item.animate([{opacity:opacity[index]},{opacity:opening?1:0}],{
           duration:opening?240:180,delay:interrupted?0:Math.min(index,3)*(opening?40:30),
@@ -173,7 +190,7 @@ export function bindFavoriteFiles({toggle,list,menu,star,favorites,current,open}
     list.hidden=!opening;
     running.forEach(animation=>animation.cancel());
     animations=[];
-  };
+  }
   window.addEventListener('storage',event=>{
     if(event.key===key||event.key===null)render();
   });
@@ -191,5 +208,5 @@ export function bindFavoriteFiles({toggle,list,menu,star,favorites,current,open}
     event.preventDefault();
     event.stopPropagation();
   });
-  return render;
+  return {render,syncViewer};
 }

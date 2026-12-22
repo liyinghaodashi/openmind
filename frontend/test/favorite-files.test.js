@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createFavoriteFiles} from '../src/workspace/favorite-files.js';
+import {bindFavoriteFiles,createFavoriteFiles} from '../src/workspace/favorite-files.js';
 
 function testStorage(){
   const data=new Map([['openmind.recentFiles','["/old.md"]']]);
@@ -55,4 +55,34 @@ test('过期或重复的排序不能覆盖当前收藏',()=>{
   favorites.toggle('/b.md');
   for(const paths of [['/a.md'],['/a.md','/a.md'],['/a.md','/c.md']])favorites.reorder(paths);
   assert.deepEqual(favorites.read(),['/a.md','/b.md']);
+});
+
+test('工作台只恢复自动收起的收藏，保留期间的手动选择',async t=>{
+  globalThis.window=new EventTarget();
+  globalThis.document=new EventTarget();
+  t.after(()=>{delete globalThis.window;delete globalThis.document});
+  let expanded,focusCount=0;
+  const toggle={parentElement:new EventTarget(),focus(){focusCount++},setAttribute(_,value){expanded=value}};
+  const list=Object.assign(new EventTarget(),{hidden:true,children:[],contains:()=>false,replaceChildren(){}});
+  const menu=Object.assign(new EventTarget(),{querySelector:()=>({})});
+  const {syncViewer}=bindFavoriteFiles({toggle,list,menu,star:{},favorites:createFavoriteFiles(testStorage()),current:()=>null});
+  syncViewer(true);
+  syncViewer(false);
+  assert.equal(list.hidden,true);
+  await toggle.onclick({detail:0});
+  syncViewer(true);
+  assert.equal(list.hidden,true);
+  assert.equal(expanded,'false');
+  syncViewer(true);
+  syncViewer(false);
+  assert.equal(list.hidden,false);
+  assert.equal(expanded,'true');
+  assert.equal(focusCount,1);
+  syncViewer(true);
+  await toggle.onclick({detail:0});
+  syncViewer(true);
+  assert.equal(list.hidden,false);
+  await toggle.onclick({detail:0});
+  syncViewer(false);
+  assert.equal(list.hidden,true);
 });
