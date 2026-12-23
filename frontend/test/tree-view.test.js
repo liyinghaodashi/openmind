@@ -45,3 +45,19 @@ test('拒绝非法字段、跨行写入和不安全的目录转换',()=>{
   assert.equal(treeRows(box,parse(box)),null);
   assert.throws(()=>editTree(box,parse,{...file,index:1}));
 });
+test('同级新增紧跟所选子树，保留后续同级节点和注释',()=>{
+  const text='treeView-beta\n  a/\n    src/\n      file\n    next\n%% keep\n  b/';
+  const nested=editTree(text,parse,{...file,parentIndex:0,afterIndex:1});
+  assert.equal(nested.selected,3);
+  assert.equal(nested.next,text.replace('    next','    新增.js\n    next'));
+  const top=editTree(text,parse,{...file,afterIndex:0});
+  assert.equal(top.selected,4);
+  assert.equal(top.next,text.replace('%% keep','  新增.js\n%% keep'));
+  assert.throws(()=>editTree(text,parse,{...file,afterIndex:1}));
+});
+test('在文件下新增时一次转为目录并保留已有标记',()=>{
+  const result=editTree(source,parse,{...file,parentIndex:2,promoteParent:true});
+  assert.equal(result.selected,3);
+  assert.equal(result.next,source.replace('App.tsx','App.tsx/').replace('main component\n','main component\n        新增.js\n'));
+  assert.throws(()=>editTree(source,parse,{...file,name:'',parentIndex:2,promoteParent:true}));
+});

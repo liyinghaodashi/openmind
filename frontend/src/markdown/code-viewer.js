@@ -523,7 +523,13 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
       if(!event.repeat&&tree.canLeave())undoEdit();
       return;
     }
-    if(event.metaKey||sourceOpen||event.key!=='Tab'||!previews.get(active)?.geometry||event.target.closest('.markdown-lane-actions .markdown-mermaid-type,.markdown-flow-position')||!type.element.querySelector('[role=listbox]').hidden)return;
+    if(event.metaKey||sourceOpen||!type.element.querySelector('[role=listbox]').hidden)return;
+    const preview=previews.get(active);
+    if(preview?.tree&&tree.isShowing(preview)){
+      if(event.target===viewer||event.target===document.body||viewport.contains(event.target))tree.handleShortcut(event);
+      return;
+    }
+    if(event.key!=='Tab'||!preview?.geometry||event.target.closest('.markdown-lane-actions .markdown-mermaid-type,.markdown-flow-position'))return;
     event.preventDefault();
     if(!event.repeat)lanes.addNode(true);
   });

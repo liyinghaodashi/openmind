@@ -38,7 +38,7 @@ function formatEntry({name,nodeType,cssClass,icon,description}){
   return label+(cssClass?' :::'+cssClass:'')+(icon?' icon('+icon+')':'')+(description?' ## '+description:'');
 }
 
-export function editTree(source,parse,{index,parentIndex,remove,...fields}){
+export function editTree(source,parse,{index,parentIndex,afterIndex,promoteParent=false,remove,...fields}){
   const rows=treeRows(source,parse(source));
   if(!rows)throw Error('请在原文中使用缩进格式编辑目录树。');
   const row=rows[index],parent=rows[parentIndex];
@@ -56,11 +56,16 @@ export function editTree(source,parse,{index,parentIndex,remove,...fields}){
     fields.cssClass??=row.node.cssClass;
     lines[row.line]=row.indent+formatEntry(fields);
   }else{
-    if(parent&&parent.node.nodeType!=='directory')throw Error('只能在目录下新增节点。');
-    selected=parent?.end??rows.length;
+    const after=rows[afterIndex];
+    if(afterIndex!=null&&(!after||after.parent!==parent))throw Error('同级节点已变化，请重新选择。');
+    if(parent&&parent.node.nodeType!=='directory'){
+      if(!promoteParent)throw Error('只能在目录下新增节点。');
+      lines[parent.line]=parent.indent+formatEntry({...parent.node,nodeType:'directory'});
+    }
+    selected=after?.end??parent?.end??rows.length;
     const last=rows[selected-1];
-    let indent=rows[0]?.indent??'  ';
-    if(parent){
+    let indent=after?.indent??rows[0]?.indent??'  ';
+    if(parent&&!after){
       const step=parent.indent.slice(parent.parent?.indent.length??0)||'  ';
       indent=parent.node.children.length?rows[parent.index+1].indent:parent.indent+step;
     }

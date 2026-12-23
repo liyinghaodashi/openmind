@@ -15,7 +15,8 @@ export function createTreeControls(panel,commit){
     <footer><button type="button" name="removeEntry">删除</button></footer>`;
   const {entry,folder,kind,labelText,description,removeEntry,add}=form.elements;
   const error=form.querySelector('[role=alert]');
-  let current,editing,previous,composing=false,confirming=false,readOnly=false;
+  const pendingFolder=new Option();
+  let current,editing,previous,afterIndex,composing=false,confirming=false,readOnly=false;
   function changed(){
     const node=editing?.node;
     return labelText.value.trim()!==(node?.name??'')||description.value.trim()!==(node?.description??'')||
@@ -32,6 +33,8 @@ export function createTreeControls(panel,commit){
     error.textContent='';
   }
   function open(row,keepInput=false){
+    pendingFolder.remove();
+    afterIndex=undefined;
     if(row)previous=row;
     editing=row;
     const node=row?.node;
@@ -50,15 +53,38 @@ export function createTreeControls(panel,commit){
     for(const hit of overlay.children)hit.setAttribute('aria-pressed',String(hit.dataset.id===String(row?.index)));
   }
   function choose(row){
-    if(canLeave())open(row);
-    else entry.value=editing?.index??'';
+    if(!row||!canLeave()){entry.value=editing?.index??'';return}
+    open(row);
+    overlay.children[row.index]?.focus({preventScroll:true});
+  }
+  function startAdd(placement){
+    if(!editing||readOnly||!canLeave())return;
+    const row=editing;
+    open();
+    if(placement==='sibling'){
+      folder.value=row.parent?.index??'';
+      afterIndex=row.index;
+    }else if(placement==='child'&&row.node.nodeType==='file'){
+      pendingFolder.text=row.path+'/';
+      pendingFolder.value=row.index;
+      folder.add(pendingFolder);
+      folder.value=row.index;
+    }
+    labelText.focus();
+  }
+  function handleShortcut(event){
+    if(!editing||readOnly||!['Tab','Enter'].includes(event.key))return;
+    if(overlay.contains(event.target)&&event.target!==overlay.children[editing.index])return;
+    event.preventDefault();
+    if(!event.repeat)startAdd(event.key==='Tab'?'child':'sibling');
   }
   function save(remove=false){
     if(readOnly||!current||composing)return false;
     try{
       const result=commit(current,{
         name:labelText.value.trim(),description:description.value.trim(),nodeType:kind.value,
-        parentIndex:folder.value===''?undefined:Number(folder.value),index:editing?.index,remove
+        parentIndex:folder.value===''?undefined:Number(folder.value),index:editing?.index,remove,
+        afterIndex,promoteParent:folder.selectedOptions[0]===pendingFolder
       });
       if(result)show(result.preview,result.selected,!remove);
       return true;
@@ -68,7 +94,7 @@ export function createTreeControls(panel,commit){
     }
   }
   entry.onchange=()=>choose(current.tree.rows[entry.value]);
-  add.onclick=()=>{choose();if(!editing)labelText.focus()};
+  add.onclick=()=>startAdd();
   function autosave(){
     resetDelete();
     if(!editing&&!labelText.value.trim())return;
@@ -80,7 +106,7 @@ export function createTreeControls(panel,commit){
     if(!composing&&!event.isComposing&&(event.target===labelText||event.target===description))autosave();
   };
   kind.onchange=autosave;
-  folder.onchange=autosave;
+  folder.onchange=()=>{afterIndex=undefined;autosave()};
   removeEntry.onclick=()=>{
     if(!confirming&&editing.node.children.length){
       confirming=true;
@@ -92,7 +118,9 @@ export function createTreeControls(panel,commit){
   form.onkeydown=event=>{
     if(event.isComposing||event.keyCode===229)return;
     if(event.key==='Escape'&&(confirming||!editing||changed())){
-      event.preventDefault();event.stopPropagation();open(previous);
+      event.preventDefault();event.stopPropagation();
+      if(!editing&&previous&&!changed())choose(previous);
+      else open(previous);
     }
   };
   function show(preview,index=editing?.index,keepInput=false){
@@ -127,7 +155,11 @@ export function createTreeControls(panel,commit){
       hit.setAttribute('aria-label','编辑 '+row.path);
       hit.onclick=()=>choose(row);
       hit.onkeydown=event=>{
-        if(event.key==='Enter'||event.key===' '){event.preventDefault();choose(row)}
+        if(event.isComposing||event.keyCode===229||event.metaKey||event.ctrlKey||event.altKey||event.shiftKey)return;
+        if(event.key===' '||(event.key==='Enter'&&editing!==row)){
+          event.preventDefault();
+          if(!event.repeat)choose(row);
+        }
       };
       overlay.append(hit);
     }
@@ -137,5 +169,5 @@ export function createTreeControls(panel,commit){
     readOnly=value;
     for(const control of form.elements)control.disabled=value&&control!==entry;
   }
-  return {overlay,show,setReadOnly,canLeave,isShowing:preview=>current===preview};
+  return {overlay,show,setReadOnly,canLeave,handleShortcut,isShowing:preview=>current===preview};
 }
