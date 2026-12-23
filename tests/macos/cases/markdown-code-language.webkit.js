@@ -15,27 +15,46 @@ try{
   };
   const code=markdown.editable.querySelector('pre code');
   if(markdown.editable.querySelector('[data-type="code-block-info"]').getClientRects().length)throw new Error("Idle language field visible");
+  code.closest('[data-type="code-block"]').style.maxWidth='580px';
+  const layout=()=>{
+    const range=document.createRange();
+    range.selectNodeContents(code);
+    return JSON.stringify([code.parentElement.clientHeight,...Array.from(range.getClientRects(),r=>[r.x,r.y,r.width])]);
+  };
+  const idle=layout();
   select(code);
   code.dispatchEvent(new MouseEvent('click',{bubbles:true}));
   await new Promise(resolve=>setTimeout(resolve,200));
   const info=markdown.editable.querySelector('[data-type="code-block-info"]');
   if(info.getBoundingClientRect().width<1)throw new Error('Empty language field is hidden');
   if(getComputedStyle(info).color!==getComputedStyle(code).color)throw new Error('Focused language name must match the code text color');
+  if(layout()!==idle)throw new Error('Language field moved code: '+idle+' -> '+layout());
   select(info);
   document.execCommand('insertText',false,'java');
   const saved=markdown.currentSource();
   if(saved.trimEnd()!==source.replace('```\n','```java\n').trimEnd())throw new Error(JSON.stringify(saved));
   await new Promise(resolve=>setTimeout(resolve,180));
   if(![...(CSS.highlights.get('md-function')||[])].some(range=>range.toString()==='pushAccessRefreshData'))throw new Error('Typing the language must immediately color the code');
-  markdown.load(saved,options);
+  markdown.load('上文\n\n'.repeat(5)+saved+'\n下文\n'.repeat(80),options);
   if(markdown.editable.querySelector('[data-type="code-block-info"]').textContent.trim().replaceAll('\u200b','')!=='java')throw new Error('Language lost on reload');
   await new Promise(resolve=>setTimeout(resolve,180));
   const block=markdown.editable.querySelector('[data-type="code-block"]');
   select(block.querySelector('pre code'));
   await new Promise(resolve=>setTimeout(resolve,80));
-  const field=block.querySelector('[data-type="code-block-info"]').getBoundingClientRect();
+  const language=block.querySelector('[data-type="code-block-info"]');
+  const field=language.getBoundingClientRect();
   const body=block.querySelector('pre').getBoundingClientRect();
-  if(!field.width||field.top<body.top||field.bottom>body.bottom||Math.abs(body.right-field.right-8)>1||block.getBoundingClientRect().bottom!==body.bottom)throw new Error('Language field must fit inside the block at the right');
+  const firstLine=document.createRange();
+  firstLine.selectNodeContents(block.querySelector('pre code'));
+  if(!field.width||field.bottom>firstLine.getClientRects()[0].top||Math.abs(body.right-field.right-8)>1)throw new Error('Language field should float above the first line at the right');
+  const scroll=markdown.scrollElement;
+  const start=scroll.scrollTop;
+  for(const delta of [24,64,32,0]){
+    scroll.scrollTop=start+delta;
+    await new Promise(requestAnimationFrame);
+    const top=language.getBoundingClientRect().top;
+    if(scroll.scrollTop!==start+delta||Math.abs(top-field.top+delta)>1||Math.abs(block.getBoundingClientRect().top-body.top+delta)>1)throw new Error('Language and code must scroll together');
+  }
   markdown.editable.blur();
   if(block.querySelector('[data-type="code-block-info"]').getClientRects().length)throw new Error('Language field visible after blur');
   select(block.querySelector('pre code'));
@@ -45,7 +64,6 @@ try{
     const ranges=CSS.highlights.get('md-'+style);
     if(!ranges||![...ranges].some(range=>range.toString()===word))throw new Error('Missing '+style+' color on '+word);
   }
-  const language=block.querySelector('[data-type="code-block-info"]');
   if(getComputedStyle(language).color!==getComputedStyle(block.querySelector('pre code')).color)throw new Error('Language name must match the code text color: '+getComputedStyle(language).color+' vs '+getComputedStyle(block.querySelector('pre code')).color);
   select(language);
   document.execCommand('insertText',false,'unknown');
