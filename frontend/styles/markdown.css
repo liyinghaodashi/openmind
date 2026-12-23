@@ -135,17 +135,20 @@
 .markdown-code-viewer{position:absolute;inset:0;z-index:10;background:var(--markdown-background);color:var(--markdown-text)}
 #markdown-editor .markdown-code-viewer>div{height:100%;box-sizing:border-box;margin:0;padding:0}
 
-#markdown-editor [data-mermaid-preview="ready"]::before,.markdown-diagram-viewport{
+#markdown-editor [data-mermaid-preview="ready"]>pre,.markdown-diagram-viewport{
   background-color:var(--markdown-block-background);
   display:block;box-sizing:border-box;border-radius:12px;
   box-shadow:inset 0 1px 1px var(--color-glass-highlight),inset 0 0 0 1px var(--color-diagram-inset);
 }
-#markdown-editor [data-mermaid-preview="ready"]::before{
-  background-image:var(--mermaid-image,none);border-radius:4px;
-  background-position:center;background-size:contain;background-repeat:no-repeat;
+#markdown-editor [data-mermaid-preview="ready"]>pre{
+  display:block!important;margin:0;padding:12px 0;border:0;border-radius:4px;overflow-x:auto;
 }
-#markdown-editor [data-mermaid-preview="ready"]::before{content:"";position:static;width:100%;height:var(--mermaid-height)}
-#markdown-editor [data-mermaid-preview="ready"]>pre{display:none!important}
+#markdown-editor [data-mermaid-preview="ready"]>pre>code{display:none!important}
+#markdown-editor [data-mermaid-preview="ready"]>pre::before{
+  content:"";display:block;margin:auto;width:min(100%,var(--mermaid-width));
+  min-width:var(--mermaid-min-width);aspect-ratio:var(--mermaid-ratio);
+  background:var(--mermaid-image) center/contain no-repeat;
+}
 #markdown-editor [data-mermaid-preview="error"]::after{content:"Mermaid 语法有误，请检查上方源码";position:absolute;left:0;right:calc(var(--mermaid-language-width) + 36px);bottom:0;display:block;line-height:24px;color:var(--markdown-muted-text);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .markdown-mermaid-panes{
   --left-pane-share:75;--divider-width:12px;display:grid;

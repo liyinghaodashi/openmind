@@ -15,7 +15,7 @@ try{
   for(let i=0;i<60&&ready().length<diagrams.length;i++)await settle();
   const blocks=[...ready()];
   assert(blocks.length===diagrams.length,'块图预览未加载');
-  const height=block=>parseFloat(getComputedStyle(block,'::before').height);
+  const height=block=>parseFloat(getComputedStyle(block.querySelector('pre'),'::before').height);
   const svg=async block=>{
     const url=block.style.getPropertyValue('--mermaid-image').match(/blob:[^"')]+/)[0];
     return new DOMParser().parseFromString(await (await fetch(url)).text(),'image/svg+xml').documentElement;

@@ -19,7 +19,7 @@ try {
   assert(!doc.querySelector('[contenteditable],button,script,input:enabled,textarea,[part=expand-button]'),'存在编辑控件');
   assert(doc.querySelector('input:checked:disabled')&&doc.querySelector('.md-keyword'),'任务列表和高亮');
   const diagram=doc.querySelector('[data-mermaid-preview="ready"]');
-  const url=frame.contentWindow.getComputedStyle(diagram,'::before').backgroundImage;
+  const url=frame.contentWindow.getComputedStyle(diagram.querySelector('pre'),'::before').backgroundImage;
   assert(url.includes('data:image/svg+xml')&&!diagram.querySelector('code'),'图表未内嵌');
   assert(!diagram.querySelector('[data-type="code-block-open-marker"],[data-type="code-block-info"],[data-type="code-block-close-marker"]'),'图表残留代码围栏或语言标签');
   assert(frame.contentWindow.getComputedStyle(diagram).paddingBottom==='0px','图表残留语言标签占位');

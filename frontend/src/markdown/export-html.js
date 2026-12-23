@@ -1,7 +1,7 @@
 import {markdownWordCount} from './word-count.js';
 import {stylesheetText} from '../ui/colors.js';
 import {tokenRanges,alertLineRanges,textBlocks} from './code-highlights.js';
-import {createMermaidPreview} from './mermaid-preview.js';
+import {createMermaidPreview,setInlineDiagram} from './mermaid-preview.js';
 
 function dataUrl(blob){
   return new Promise((resolve,reject)=>{
@@ -35,12 +35,11 @@ async function renderCode(block){
       block.dataset.mermaidPreview='error';
       return;
     }
-    block.replaceChildren();
+    block.replaceChildren(block.ownerDocument.createElement('pre'));
     block.dataset.mermaidPreview='ready';
     block.setAttribute('role','img');
     block.setAttribute('aria-label','Mermaid 图表');
-    block.style.setProperty('--mermaid-image','url("'+await dataUrl(preview.blob)+'")');
-    block.style.setProperty('--mermaid-height',Math.min(360,preview.height+24)+'px');
+    setInlineDiagram(block,await dataUrl(preview.blob),preview.size);
     return;
   }
   const grammar=Object.hasOwn(Prism.languages,language)&&Prism.languages[language];

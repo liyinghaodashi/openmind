@@ -44,8 +44,27 @@ function cropInlineBlock(root){
     root.setAttribute('viewBox',[x,y,width,height].join(' '));
     root.setAttribute('width',width);
     root.setAttribute('height',height);
-    return {svg:new XMLSerializer().serializeToString(root),height};
+    return new XMLSerializer().serializeToString(root);
   }finally{host.remove()}
+}
+
+const minInlineFontSize=14;
+
+function inlineSize(root){
+  const {width,height}=root.viewBox.baseVal;
+  let smallest=parseFloat(root.style.fontSize)||16;
+  for(const element of root.querySelectorAll('[font-size]')){
+    const size=parseFloat(element.getAttribute('font-size'));
+    if(size>0)smallest=Math.min(smallest,size);
+  }
+  return {width,height,minWidth:Math.ceil(width*minInlineFontSize/smallest)};
+}
+
+export function setInlineDiagram(block,url,{width,height,minWidth}){
+  block.style.setProperty('--mermaid-image','url("'+url+'")');
+  block.style.setProperty('--mermaid-width',width+'px');
+  block.style.setProperty('--mermaid-min-width',minWidth+'px');
+  block.style.setProperty('--mermaid-ratio',width+' / '+height);
 }
 
 export function createMermaidPreview({render, parse, detectType}, source, {dragPreview=false,exportInline=false}={}) {
@@ -61,11 +80,11 @@ export function createMermaidPreview({render, parse, detectType}, source, {dragP
       const horizontal=model.direction==='LR'||model.direction==='RL';
       options.config={flowchart:{curve:'linear',openMindAfter:[...positions.after],rankSpacing:horizontal?68:64,nodeSpacing:horizontal?30:36}};
     }
-    const {svg, height} = render(eventModel??layoutSource, options);
+    const {svg} = render(eventModel??layoutSource, options);
+    const root=new DOMParser().parseFromString(svg,'image/svg+xml').documentElement;
     let diagram = svg;
     let geometry,cards,cardViewBox,cropped,tree;
     if(type==='treeView'){
-      const root=new DOMParser().parseFromString(svg,'image/svg+xml').documentElement;
       const viewBox=root.getAttribute('viewBox');
       const [, ,width,height]=viewBox.split(/\s+/).map(Number);
       const rows=treeRows(source,parse(source));
@@ -77,7 +96,6 @@ export function createMermaidPreview({render, parse, detectType}, source, {dragP
       tree={viewBox,boxes,rows:rows?.length===boxes.length?rows:null};
     }
     if(svg.includes('class="pele pele-eventmodeling"')){
-      const root=new DOMParser().parseFromString(svg,'image/svg+xml').documentElement;
       if(eventModel){
         const bounds=root.getAttribute('viewBox').split(/\s+/).map(Number);
         const extra=Math.max(0,560-bounds[2]);
@@ -109,7 +127,6 @@ export function createMermaidPreview({render, parse, detectType}, source, {dragP
     const swimlane=svg.includes('class="pele pele-swimlane"');
     const block=svg.includes('class="pele pele-block"');
     if (block || swimlane || svg.includes('class="pele pele-flowchart"')) {
-      const root = new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement;
       model??=parse(source);
       if(swimlane)ensureSwimlaneLength(root,model.direction);
       const headers = [...root.querySelectorAll('.pele-cluster.pele-lane')].map(lane => {
@@ -188,12 +205,11 @@ export function createMermaidPreview({render, parse, detectType}, source, {dragP
         .replace(/<svg\b[^>]*>/, tag => tag + '<style>' + palette + '</style>');
       return new Blob([themed], {type:'image/svg+xml'});
     }
-    const diagramHeight=geometry?Number(geometry.viewBox.split(/\s+/)[3]):height;
-    if(exportInline)return {blob:imageBlob(cropped?.svg??diagram),height:cropped?.height??diagramHeight};
+    if(exportInline)return {blob:imageBlob(cropped??diagram),size:inlineSize(root)};
     const blob=imageBlob(diagram);
     if(dragPreview)return {geometry,blob};
     const url=URL.createObjectURL(blob);
-    const inline=cropped&&{url:URL.createObjectURL(imageBlob(cropped.svg)),height:cropped.height};
+    const inlineUrl=cropped&&URL.createObjectURL(imageBlob(cropped));
     function deletionPreview(edgeIds){
       const edges=edgeIds.map(id=>'.pele-edge[data-id="'+CSS.escape(id)+'"]').join(',');
       const selector=':is('+edges+')';
@@ -202,7 +218,7 @@ export function createMermaidPreview({render, parse, detectType}, source, {dragP
       const style='<style><![CDATA['+css+']]></style></svg>';
       return URL.createObjectURL(new Blob([blob.slice(0,-'</svg>'.length),style],{type:blob.type}));
     }
-    return {source, url, inline, tree, cards, cardViewBox, deletionPreview, height:diagramHeight, geometry};
+    return {source, url, inlineUrl, tree, cards, cardViewBox, deletionPreview, size:inlineSize(root), geometry};
   } catch (error) {
     return {source, error:error.message || '请检查 Mermaid 语法'};
   }

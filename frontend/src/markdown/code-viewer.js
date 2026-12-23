@@ -7,7 +7,7 @@ import {bindDiagramPan} from './diagram-pan.js';
 import {createSwimlaneControls} from './swimlane-controls.js';
 import {createMermaidTypePicker} from './mermaid-type-picker.js';
 import {bindSplitDivider} from '../workspace/split-view.js';
-import {createMermaidPreview} from './mermaid-preview.js';
+import {createMermaidPreview,setInlineDiagram} from './mermaid-preview.js';
 
 const blockSelector='[data-type="code-block"]';
 
@@ -219,11 +219,13 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
   function clearPreview(block){
     const preview=previews.get(block);
     if(preview?.url)URL.revokeObjectURL(preview.url);
-    if(preview?.inline)URL.revokeObjectURL(preview.inline.url);
+    if(preview?.inlineUrl)URL.revokeObjectURL(preview.inlineUrl);
     previews.delete(block);
     block.removeAttribute('data-mermaid-preview');
     block.style.removeProperty('--mermaid-image');
-    block.style.removeProperty('--mermaid-height');
+    block.style.removeProperty('--mermaid-width');
+    block.style.removeProperty('--mermaid-min-width');
+    block.style.removeProperty('--mermaid-ratio');
   }
   function updatePreview(block){
     if(!renderer){
@@ -235,11 +237,7 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
     clearPreview(block);
     const preview=createMermaidPreview(renderer,source);
     previews.set(block,preview);
-    if(preview.url){
-      const inline=preview.inline??preview;
-      block.style.setProperty('--mermaid-image','url("'+inline.url+'")');
-      block.style.setProperty('--mermaid-height',Math.min(360,inline.height+24)+'px');
-    }
+    if(preview.url)setInlineDiagram(block,preview.inlineUrl??preview.url,preview.size);
     block.dataset.mermaidPreview=preview.url?'ready':'error';
     if(block===active)refreshDiagram(block,preview);
   }
