@@ -167,13 +167,13 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
   });
   const tree=createTreeControls(panel,(preview,change)=>{
     const body=active?.querySelector('pre code');
-    if(!body||sourceOpen||pendingImage||editable.getAttribute('aria-readonly')==='true'||
+    if(!body||sourceOpen||editable.getAttribute('aria-readonly')==='true'||
       previews.get(active)!==preview||preview.source!==blockSource())throw Error('图表已变化，请重新选择节点。');
     const {next,selected}=editTree(preview.source,renderer.parse,change);
     if(next===preview.source)return;
     applyEdit(body,next);
     if(blockSource()!==next)throw Error('节点未写入，请重试。');
-    return selected;
+    return {preview:previews.get(active),selected};
   });
   diagram.append(lanes.overlay,events.overlay,tree.overlay);
   const viewControls=document.createElement('div');
@@ -340,9 +340,11 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
     panel.inert=sourceOpen;
   }
   function showDiagram(preview){
-    lanes.show(preview.geometry,panel.hasChildNodes());
-    events.show(preview);
-    tree.show(preview);
+    if(!tree.isShowing(preview)){
+      lanes.show(preview.geometry,panel.hasChildNodes());
+      events.show(preview);
+      tree.show(preview);
+    }
     sizeDiagram(preview);
     type.setValue(currentType(preview.source));
     type.trigger.disabled=editable.getAttribute('aria-readonly')==='true';

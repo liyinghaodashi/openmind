@@ -52,6 +52,8 @@ export function editTree(source,parse,{index,parentIndex,remove,...fields}){
     selected=row.parent?.index??Math.min(index,rows.length+delta-1);
   }else if(row){
     if(row.node.children.length&&fields.nodeType!==row.node.nodeType&&fields.nodeType==='file')throw Error('含有子项的目录不能改为文件。');
+    fields.icon??=row.node.icon;
+    fields.cssClass??=row.node.cssClass;
     lines[row.line]=row.indent+formatEntry(fields);
   }else{
     if(parent&&parent.node.nodeType!=='directory')throw Error('只能在目录下新增节点。');
