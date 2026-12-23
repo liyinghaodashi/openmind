@@ -1,3 +1,4 @@
+import {markdownWordCount} from './markdown/word-count.js';
 import {bindFavoriteFiles,createFavoriteFiles} from './workspace/favorite-files.js';
 import {colorValue} from './ui/colors.js';
 import {createMindHtml} from './mind/export-html.js';
@@ -43,6 +44,7 @@ let mindZoomControlsEnabled=true;
 let alwaysOnTop=false;
 let compactWindow=false;
 let mdCompactWindowEnabled=false;
+let mdWordCountEnabled=true;
 let switchingCompactWindow=false;
 let compactSourceOpen=false;
 let mainCanvasView=null;
@@ -348,7 +350,7 @@ $('export-markdown-html').onclick=async()=>{
   syncMarkdownView();
   try{
     const title=documentTitle(state.snapshot.path);
-    const html=await createMarkdownHtml(markdown,title);
+    const html=await createMarkdownHtml(markdown,title,mdWordCountEnabled);
     if(await call('SaveHTML',title+'.html',html))toast('已导出 HTML。');
   }catch(error){toast(errorText(error))}
   finally{exportingMarkdown=false;syncMarkdownView()}
@@ -363,7 +365,12 @@ async function exportMindMapHtml(){
 }
 const map=new MindMap({canvas:$('canvas'),scene:$('scene'),nodes:$('nodes'),edges:$('edges'),onEdit:editNode,onSelect:selectNode,onCreateMain:()=>addNode({main:true}),onFocus:toggleFocusMode,onFold:toggleNodeFold,onFoldKid:id=>toggleNodeFold(id,'node-fold-kid'),onFoldGrandchildren:id=>toggleNodeFold(id,'node-fold-grandchildren'),onColor:setNodeColor,onCopyTree:id=>copyNode(id,{tree:true}),onExport:exportMindMapPng,onExportHtml:exportMindMapHtml,onLayout:updateOutlineCollapseButtons,onZoom:scale=>$('zoom-value').textContent=Math.round(scale*100)+'%',canDrag:canDragNode,onMove:relocateNode,onDragState:active=>{state.nodeDragging=active;if(state.editor)state.editor.readOnly=active||state.blocked||state.closing;$('source-editor').readOnly=active||preview||state.blocked||state.closing||!!state.editor}});
 let mdImageStorageMode='base64';
-const markdown=new MarkdownEditor({container:$('markdown-editor'),onInput:text=>enqueue('source',text),onComposition:composing=>state.composing=composing,onBeforeInput:canInputMarkdown,onOutline:()=>{if(state.snapshot&&!isMindMapPath(state.snapshot.path))renderOutline()},images:{importImage:(session,data)=>call('ImportImage',session,data),convertImage:(session,data)=>call('ConvertImageAVIF',session,data),discardImages:(session,paths)=>call('DiscardImages',session,paths),getImageStorageMode:()=>mdImageStorageMode,onError:error=>toast(errorText(error))}});
+function updateMarkdownWordCount(){
+  const counter=$('markdown-word-count');
+  counter.hidden=!mdWordCountEnabled||!markdown.loaded;
+  if(!counter.hidden)counter.textContent=markdownWordCount(markdown.editable);
+}
+const markdown=new MarkdownEditor({container:$('markdown-editor'),onInput:text=>enqueue('source',text),onComposition:composing=>state.composing=composing,onBeforeInput:canInputMarkdown,onOutline:()=>{if(state.snapshot&&!isMindMapPath(state.snapshot.path)){renderOutline();updateMarkdownWordCount()}},images:{importImage:(session,data)=>call('ImportImage',session,data),convertImage:(session,data)=>call('ConvertImageAVIF',session,data),discardImages:(session,paths)=>call('DiscardImages',session,paths),getImageStorageMode:()=>mdImageStorageMode,onError:error=>toast(errorText(error))}});
 const documentSearch=mountDocumentSearch({
   bar:$('document-search'),input:$('document-search-input'),count:$('document-search-count'),
   previous:$('document-search-previous'),next:$('document-search-next'),closeButton:$('document-search-close'),
@@ -1035,10 +1042,11 @@ const settings=mountSettings({
     setSidebarFontSize,setSidebarWidth,setSidebarResizeEnabled,
     setPastePlainText(value){markdown.pastePlainText=value},
     setImageStorageMode(value){mdImageStorageMode=value},
+    setWordCountEnabled(enabled){mdWordCountEnabled=enabled;updateMarkdownWordCount()},
     setCompactWindowEnabled(enabled){mdCompactWindowEnabled=enabled;updateDocumentView()}
   }),
   storage:preview
-    ?{load:async()=>({mdCompactWindow:true,mdImageStorage:'base64',hideFileExtensions:false,mindNodeMaxWidth:340,sidebarFontSize:12,sidebarWidth:244,sidebarResize:false,mindMainNodeMark:true,mindSecondNodeMark:true,sidebarCollapse:true,mindOutlineFocus:true,mindOutlineCollapse:true,mindDoubleClickCreateMain:true,sourceView:true,mindZoomControls:true,mindCopyTree:true,mindExportPng:true}),save:async()=>{}}
+    ?{load:async()=>({expandFileNameOnHover:false,mdCompactWindow:true,mdImageStorage:'base64',hideFileExtensions:false,mindNodeMaxWidth:340,sidebarFontSize:12,sidebarWidth:244,sidebarResize:false,mindMainNodeMark:true,mindSecondNodeMark:true,sidebarCollapse:true,mindOutlineFocus:true,mindOutlineCollapse:true,mindDoubleClickCreateMain:true,sourceView:true,mindZoomControls:true,mindCopyTree:true,mindExportPng:true}),save:async()=>{}}
     :{load:()=>call('GetSettings'),save:value=>call('SaveSettings',value)}
 });
 bindSidebarResize({

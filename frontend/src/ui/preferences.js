@@ -1,5 +1,5 @@
 export function preferenceFields({sidebarCollapse,map,fileTreeHover,mindOutlineActions,renderOutline,
-  setFileActionVisible,setHideExtensions,setSourceViewEnabled,setZoomControls,setCompactWindowEnabled,setSidebarFontSize,setSidebarWidth,setSidebarResizeEnabled,setImageStorageMode,setPastePlainText}) {
+  setFileActionVisible,setHideExtensions,setSourceViewEnabled,setZoomControls,setCompactWindowEnabled,setWordCountEnabled,setSidebarFontSize,setSidebarWidth,setSidebarResizeEnabled,setImageStorageMode,setPastePlainText}) {
   const fileActionSettings = [
     ['showFileSearchButton', 'toggle-file-search', '搜索文件名'],
     ['showNewFolderButton', 'new-folder', '新建文件夹'],
@@ -61,6 +61,9 @@ export function preferenceFields({sidebarCollapse,map,fileTreeHover,mindOutlineA
       {value:'base64',label:'内嵌 Base64'},
       {value:'assets',label:'.assets 文件夹'}
     ],select:value=>setImageStorageMode(value)
+  },{
+    id:'mdWordCount',group:'md模式',label:'显示字数',default:true,description:'在正文和导出的 HTML 右下角显示字数，按文字和数字逐字统计，忽略标点和空白。',
+    enable:()=>setWordCountEnabled(true),disable:()=>setWordCountEnabled(false)
   },{
     id:'mdCompactWindow',group:'md模式',label:'启用便签小窗',description:'在 md 模式中显示便签小窗入口，可在置顶小窗中编辑文档。',
     enable:()=>setCompactWindowEnabled(true),disable:()=>setCompactWindowEnabled(false)

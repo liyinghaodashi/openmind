@@ -16,6 +16,7 @@ type AppSettings struct {
 	SidebarWidth              int    `json:"sidebarWidth"`
 	MindMainNodeMark          bool   `json:"mindMainNodeMark"`
 	MindSecondNodeMark        bool   `json:"mindSecondNodeMark"`
+	MDWordCount               bool   `json:"mdWordCount"`
 	MDCompactWindow           bool   `json:"mdCompactWindow"`
 	MDPastePlainText          bool   `json:"mdPastePlainText"`
 	MDImageStorage            string `json:"mdImageStorage"`
@@ -38,7 +39,7 @@ func (a *App) GetSettings() (AppSettings, error) {
 }
 
 func (a *App) readSettings() (AppSettings, error) {
-	settings := &AppSettings{MindNodeMaxWidth: 340, SidebarFontSize: 12, SidebarWidth: 244, MindMainNodeMark: true, MindSecondNodeMark: true, MDCompactWindow: true, MDPastePlainText: true, MDImageStorage: "base64", SidebarCollapse: true, MindOutlineFocus: true, MindOutlineCollapse: true, MindDoubleClickCreateMain: true, SourceView: true, MindZoomControls: true, MindCopyTree: true, MindExportPng: true}
+	settings := &AppSettings{MindNodeMaxWidth: 340, SidebarFontSize: 12, SidebarWidth: 244, MindMainNodeMark: true, MindSecondNodeMark: true, MDCompactWindow: true, MDWordCount: true, MDPastePlainText: true, MDImageStorage: "base64", SidebarCollapse: true, MindOutlineFocus: true, MindOutlineCollapse: true, MindDoubleClickCreateMain: true, SourceView: true, MindZoomControls: true, MindCopyTree: true, MindExportPng: true}
 	data, err := os.ReadFile(filepath.Join(a.stateDir, "settings.json"))
 	if os.IsNotExist(err) {
 		return *settings, nil

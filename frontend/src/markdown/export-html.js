@@ -1,3 +1,4 @@
+import {markdownWordCount} from './word-count.js';
 import {stylesheetText} from '../ui/colors.js';
 import {tokenRanges,alertLineRanges,textBlocks} from './code-highlights.js';
 import {createMermaidPreview} from './mermaid-preview.js';
@@ -78,7 +79,7 @@ function makeReadOnly(root){
   }
 }
 
-export async function createMarkdownHtml(markdown,title){
+export async function createMarkdownHtml(markdown,title,showWordCount=true){
   const doc=document.implementation.createHTMLDocument();
   doc.documentElement.lang='zh-CN';
   doc.head.innerHTML=`<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -107,6 +108,12 @@ export async function createMarkdownHtml(markdown,title){
     doc.getElementById('sidebar').style.setProperty(property,document.getElementById('sidebar').style.getPropertyValue(property));
   }
   const root=doc.querySelector('.vditor-reset');
+  if(showWordCount){
+    const counter=doc.createElement('span');
+    counter.className='markdown-word-count';
+    counter.textContent=markdownWordCount(markdown.editable);
+    doc.getElementById('markdown-page').append(counter);
+  }
   const copy=markdown.editable.cloneNode(true);
   while(copy.firstChild)root.append(copy.firstChild);
   makeReadOnly(root);
