@@ -97,12 +97,10 @@ export function createMermaidPreview({render, parse, detectType}, source, {dragP
       if(tree.rows?.some(row=>row.color)){
         for(const {index,color} of tree.rows){
           if(!color)continue;
-          const rect=root.ownerDocument.createElementNS(root.namespaceURI,'rect');
-          for(const [key,value] of Object.entries(boxes[index]))rect.setAttribute(key,value);
-          rect.setAttribute('fill',color);
-          rect.setAttribute('fill-opacity','0.21');
-          labels[index].parentElement.querySelector('.pele-tree-highlight')?.remove();
-          root.prepend(rect);
+          for(const text of labels[index].parentElement.querySelectorAll('.pele-label,.pele-tree-description')){
+            text.setAttribute('fill',color);
+            text.style.fill='color-mix(in srgb, '+color+' 70%, black)';
+          }
         }
         diagram=new XMLSerializer().serializeToString(root);
       }

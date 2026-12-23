@@ -13,7 +13,7 @@ export function createTreeControls(panel,commit){
     <label>类型<select name="kind"><option value="directory">目录</option><option value="file">文件</option></select></label>
     <label>名称<input name="labelText" required autocomplete="off"></label>
     <label>说明<input name="description" placeholder="可选"></label>
-    <div class="node-color-row"><span>行颜色</span><div class="node-color-options" role="group" aria-label="行颜色"></div></div>
+    <div class="node-color-row"><span>文字颜色</span><div class="node-color-options" role="group" aria-label="文字颜色"></div></div>
     <p role="alert"></p>
     <footer><button type="button" name="removeEntry">删除</button></footer>`;
   const {entry,folder,kind,labelText,description,removeEntry,add}=form.elements;
