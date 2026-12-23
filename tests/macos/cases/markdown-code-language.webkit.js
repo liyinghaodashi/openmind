@@ -44,9 +44,10 @@ try{
   const language=block.querySelector('[data-type="code-block-info"]');
   const field=language.getBoundingClientRect();
   const body=block.querySelector('pre').getBoundingClientRect();
-  const firstLine=document.createRange();
-  firstLine.selectNodeContents(block.querySelector('pre code'));
-  if(!field.width||field.bottom>firstLine.getClientRects()[0].top||Math.abs(body.right-field.right-8)>1)throw new Error('Language field should float above the first line at the right');
+  const lines=document.createRange();
+  lines.selectNodeContents(block.querySelector('pre code'));
+  const lastLine=Array.from(lines.getClientRects()).filter(rect=>rect.width>0).at(-1);
+  if(!field.width||field.top<lastLine.bottom||field.top>=body.bottom||field.bottom<=body.bottom||Math.abs(body.right-field.right-8)>1)throw new Error('Language field should straddle the lower right edge below the last line: '+JSON.stringify({field,body,lastLine}));
   const scroll=markdown.scrollElement;
   const start=scroll.scrollTop;
   for(const delta of [24,64,32,0]){
