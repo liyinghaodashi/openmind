@@ -75,7 +75,7 @@
 #markdown-editor .vditor-ir__node>span[data-type="yaml-front-matter-close-marker"]{display:block}
 #markdown-editor .vditor-ir__node[data-type="yaml-front-matter"]>pre{margin:0;padding:0;border:0;background:var(--color-transparent);font:inherit;white-space:pre-wrap;overflow:visible}
 #markdown-editor code[data-type="yaml-front-matter"]{font:inherit;color:inherit;white-space:inherit}
-#markdown-editor [data-type="code-block"]{position:relative;--language-width:min(76px,30%);margin:1em 0}
+#markdown-editor [data-type="code-block"]{position:relative;--language-width:min(180px,45%);margin:1em 0}
 #markdown-editor [data-type="code-block"]::before,#markdown-editor [data-type="code-block"]::after{content:none}
 #markdown-editor [data-type="code-block"]>pre{margin:0;padding:9px 12px;border-color:var(--color-code-border);border-radius:4px}
 #markdown-editor [data-type="code-block"]>pre>code{font-family:Menlo,ui-monospace,SFMono-Regular,"SF Mono","PingFang SC",monospace}
