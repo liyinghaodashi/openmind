@@ -224,8 +224,7 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
     block.removeAttribute('data-mermaid-preview');
     block.style.removeProperty('--mermaid-image');
     block.style.removeProperty('--mermaid-width');
-    block.style.removeProperty('--mermaid-min-width');
-    block.style.removeProperty('--mermaid-ratio');
+    block.style.removeProperty('--mermaid-height');
   }
   function updatePreview(block){
     if(!renderer){

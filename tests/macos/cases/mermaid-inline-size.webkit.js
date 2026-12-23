@@ -20,18 +20,18 @@ try{
   const style=getComputedStyle(pre,'::before');
   const size=()=>parseFloat(svg.style.fontSize)*Math.min(parseFloat(style.width)/width,parseFloat(style.height)/height);
   const full=size(),fullHeight=style.height;
-  assert(full>=16,'目录树原高 '+height+'px，预览高 '+style.height+'，字号 '+full+'px');
+  assert(Math.abs(full-12)<0.01,'目录树原高 '+height+'px，预览高 '+style.height+'，字号 '+full+'px');
   assert(pre.scrollWidth===pre.clientWidth,'可容纳的目录树不应横向滚动');
   block.style.width='140px';
   await settle();
   const narrow=size();
-  assert(narrow>=14&&pre.scrollWidth>pre.clientWidth,'窄窗口应保留可读字号并允许横向滚动');
+  assert(Math.abs(narrow-12)<0.01&&pre.scrollWidth>pre.clientWidth,'窄窗口应保留可读字号并允许横向滚动');
   pre.scrollLeft=pre.scrollWidth;
   assert(pre.scrollLeft>0&&block.scrollWidth===block.clientWidth,'超宽图只能在图内滚动');
   const planSvg=await readSvg(plan);
   const planStyle=getComputedStyle(plan.querySelector('pre'),'::before');
   const smallest=Math.min(...[...planSvg.querySelectorAll('[font-size]')].map(node=>Number(node.getAttribute('font-size'))));
-  assert(smallest<14&&smallest*parseFloat(planStyle.width)/planSvg.viewBox.baseVal.width>=14,'甘特图小号标注应放大到至少 14px');
+  assert(Math.abs(smallest*parseFloat(planStyle.width)/planSvg.viewBox.baseVal.width-12)<0.01,'甘特图最小标注应为 12px');
   assert(markdown.currentSource()===original,'预览不应改写文档');
   window.webkit.messageHandlers.result.postMessage({passed:true,message:'PASS: 目录树预览文字 '+full.toFixed(2)+'px，预览高 '+fullHeight+'，窄窗口 '+narrow.toFixed(2)+'px'});
 }catch(error){window.webkit.messageHandlers.result.postMessage({passed:false,message:error.message+' '+error.stack})}
