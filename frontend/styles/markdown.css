@@ -327,5 +327,9 @@ textarea.markdown-node-label-input{display:block;min-width:0;min-height:0;paddin
 :is(.markdown-event-editor,.markdown-tree-editor) :is([name=removeCard],[name=removeEntry]){margin-right:auto;color:var(--color-danger)}
 :is(.markdown-event-editor,.markdown-tree-editor) button[type=submit],:is(.markdown-event-editor,.markdown-tree-editor) button:focus-visible{color:var(--color-surface);background:var(--color-ink)}
 
+.markdown-tree-editor .node-color-row{padding:0;color:var(--markdown-muted-text);font:500 12px system-ui}
+.markdown-tree-editor .node-color-options button{padding:5px;background:transparent}
+.markdown-tree-editor .node-color-options button:hover{background:var(--color-gray-238)}
+.markdown-tree-editor .node-color-options button:is([aria-pressed=true],:focus-visible){background:var(--color-ink)}
 .markdown-tree-editor [hidden]{display:none}
 .markdown-tree-editor button:disabled{opacity:.5}

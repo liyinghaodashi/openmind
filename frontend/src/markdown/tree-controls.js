@@ -1,3 +1,5 @@
+import {nodeColors} from '../mind/node-colors.js';
+
 export function createTreeControls(panel,commit){
   const overlay=document.createElementNS('http://www.w3.org/2000/svg','g');
   overlay.classList.add('markdown-swimlane-headers');
@@ -11,12 +13,35 @@ export function createTreeControls(panel,commit){
     <label>类型<select name="kind"><option value="directory">目录</option><option value="file">文件</option></select></label>
     <label>名称<input name="labelText" required autocomplete="off"></label>
     <label>说明<input name="description" placeholder="可选"></label>
+    <div class="node-color-row"><span>行颜色</span><div class="node-color-options" role="group" aria-label="行颜色"></div></div>
     <p role="alert"></p>
     <footer><button type="button" name="removeEntry">删除</button></footer>`;
   const {entry,folder,kind,labelText,description,removeEntry,add}=form.elements;
   const error=form.querySelector('[role=alert]');
   const pendingFolder=new Option();
   let current,editing,previous,afterIndex,composing=false,confirming=false,readOnly=false;
+  const colors=form.querySelector('.node-color-options');
+  for(const {name,hex} of nodeColors()){
+    const button=document.createElement('button');
+    button.type='button';
+    button.value=hex;
+    button.title=name+'色 · 再次点击清除';
+    button.setAttribute('aria-label',name+'色');
+    const dot=document.createElement('span');
+    dot.style.backgroundColor=hex;
+    button.append(dot);
+    button.onclick=()=>{
+      if(editing&&canLeave())save(false,editing.color===hex?'':hex);
+    };
+    colors.append(button);
+  }
+  colors.onkeydown=event=>{
+    if(!['ArrowLeft','ArrowRight'].includes(event.key))return;
+    event.preventDefault();
+    const buttons=[...colors.children];
+    const step=event.key==='ArrowLeft'?-1:1;
+    buttons[(buttons.indexOf(event.target)+step+buttons.length)%buttons.length].focus();
+  };
   function changed(){
     const node=editing?.node;
     return labelText.value.trim()!==(node?.name??'')||description.value.trim()!==(node?.description??'')||
@@ -48,7 +73,8 @@ export function createTreeControls(panel,commit){
       labelText.value=node?.name??'';
       description.value=node?.description??'';
     }
-    removeEntry.hidden=add.hidden=!row;
+    colors.parentElement.hidden=removeEntry.hidden=add.hidden=!row;
+    for(const button of colors.children)button.setAttribute('aria-pressed',String(button.value===row?.color));
     resetDelete();
     for(const hit of overlay.children)hit.setAttribute('aria-pressed',String(hit.dataset.id===String(row?.index)));
   }
@@ -78,13 +104,13 @@ export function createTreeControls(panel,commit){
     event.preventDefault();
     if(!event.repeat)startAdd(event.key==='Tab'?'child':'sibling');
   }
-  function save(remove=false){
+  function save(remove=false,color){
     if(readOnly||!current||composing)return false;
     try{
       const result=commit(current,{
         name:labelText.value.trim(),description:description.value.trim(),nodeType:kind.value,
         parentIndex:folder.value===''?undefined:Number(folder.value),index:editing?.index,remove,
-        afterIndex,promoteParent:folder.selectedOptions[0]===pendingFolder
+        color,afterIndex,promoteParent:folder.selectedOptions[0]===pendingFolder
       });
       if(result)show(result.preview,result.selected,!remove);
       return true;

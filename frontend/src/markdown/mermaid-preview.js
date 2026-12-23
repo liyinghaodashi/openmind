@@ -94,6 +94,18 @@ export function createMermaidPreview({render, parse, detectType}, source, {dragP
         x:4,y:height-8-(labels.length-index)*step+1,width:width-8,height:step-2,rx:5
       }));
       tree={viewBox,boxes,rows:rows?.length===boxes.length?rows:null};
+      if(tree.rows?.some(row=>row.color)){
+        for(const {index,color} of tree.rows){
+          if(!color)continue;
+          const rect=root.ownerDocument.createElementNS(root.namespaceURI,'rect');
+          for(const [key,value] of Object.entries(boxes[index]))rect.setAttribute(key,value);
+          rect.setAttribute('fill',color);
+          rect.setAttribute('fill-opacity','0.21');
+          labels[index].parentElement.querySelector('.pele-tree-highlight')?.remove();
+          root.prepend(rect);
+        }
+        diagram=new XMLSerializer().serializeToString(root);
+      }
     }
     if(svg.includes('class="pele pele-eventmodeling"')){
       if(eventModel){

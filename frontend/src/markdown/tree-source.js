@@ -15,6 +15,7 @@ export function treeRows(source,model){
     while(line&&/^\s*(?:%%.*)?$/.test(lines[line-1]))line--;
     const row=rows[i],{name,nodeType,level}=row.node;
     row.line=--line;
+    row.color=lines[line-1]?.match(/^\s*%% openmind-tree-color (#[\da-f]{6})\s*$/i)?.[1].toUpperCase();
     const raw=lines[line]??'';
     row.indent=raw.match(/^[ \t]*/)[0];
     const token=name+(nodeType==='directory'?'/':'');
@@ -38,7 +39,7 @@ function formatEntry({name,nodeType,cssClass,icon,description}){
   return label+(cssClass?' :::'+cssClass:'')+(icon?' icon('+icon+')':'')+(description?' ## '+description:'');
 }
 
-export function editTree(source,parse,{index,parentIndex,afterIndex,promoteParent=false,remove,...fields}){
+export function editTree(source,parse,{index,parentIndex,afterIndex,promoteParent=false,remove,color,...fields}){
   const rows=treeRows(source,parse(source));
   if(!rows)throw Error('请在原文中使用缩进格式编辑目录树。');
   const row=rows[index],parent=rows[parentIndex];
@@ -48,8 +49,16 @@ export function editTree(source,parse,{index,parentIndex,afterIndex,promoteParen
   let selected=index,delta=0;
   if(remove){
     delta=index-row.end;
-    for(let i=row.end-1;i>=index;i--)lines.splice(rows[i].line,1);
+    for(let i=row.end-1;i>=index;i--){
+      const marker=rows[i].color?1:0;
+      lines.splice(rows[i].line-marker,1+marker);
+    }
     selected=row.parent?.index??Math.min(index,rows.length+delta-1);
+  }else if(color!==undefined){
+    if(!row||(color!==''&&!/^#[\da-f]{6}$/i.test(color)))throw Error('行颜色无效。');
+    fields=row.node;
+    const marker=row.color?1:0;
+    lines.splice(row.line-marker,marker,...(color?[row.indent+'%% openmind-tree-color '+color]:[]));
   }else if(row){
     if(row.node.children.length&&fields.nodeType!==row.node.nodeType&&fields.nodeType==='file')throw Error('含有子项的目录不能改为文件。');
     fields.icon??=row.node.icon;
