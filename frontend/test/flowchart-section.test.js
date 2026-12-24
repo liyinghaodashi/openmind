@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {parse,render} from '../src/vendor/pele/pele.js';
 import {createSection,moveToSection,removeSection} from '../src/markdown/flowchart-section.js';
+import {flowchartPositions,setPosition} from '../src/markdown/flowchart-position.js';
 import {renameSwimlane} from '../src/markdown/swimlane-label.js';
 
 test('新建空分区避开已用编号，可以重命名并保持分区 ID',()=>{
@@ -50,4 +51,24 @@ test('删除外层分区保留内层分区及方向，删除内层则节点归�
 test('可移除空分区，直接连接分区的复杂语法保持原文',()=>{
   assert.equal(removeSection('flowchart TD\nsubgraph G\nend\n','G',parse),'flowchart TD\n');
   assert.equal(removeSection('flowchart TD\nsubgraph G\nA\nend\nG --> B','G',parse),undefined);
+});
+
+test('同级分区可围绕共同目标排序，删除参照分区清理排序',()=>{
+  const source='flowchart LR\nsubgraph S\nA\nend\nsubgraph T\nB\nend\nA --> C\nB --> C\n';
+  const next=setPosition(source,'S','T');
+  const positions=flowchartPositions(next,parse(next));
+  assert.equal(positions.after.get('S'),'T');
+  assert.equal(positions.canPlace('T','S','after'),false);
+  assert.equal(positions.canPlace('S','C','after'),false);
+  assert.equal(removeSection(next,'T',parse),removeSection(source,'T',parse));
+  const linked=source+'A --> B\n';
+  assert.equal(flowchartPositions(linked,parse(linked)).canPlace('S','T','after'),false);
+});
+
+test('嵌套分区使用父分区方向，不允许跨层排序',()=>{
+  const source='flowchart TD\nsubgraph P\ndirection LR\nsubgraph S\nA\nend\nsubgraph T\nB\nend\nend';
+  const positions=flowchartPositions(source,parse(source));
+  assert.equal(positions.layoutDirection('S'),'LR');
+  assert.equal(positions.canPlace('S','T','before'),true);
+  assert.equal(positions.canPlace('S','P','after'),false);
 });

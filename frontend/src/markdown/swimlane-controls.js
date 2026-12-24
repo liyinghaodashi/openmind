@@ -121,6 +121,8 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover,prepareMove){
       if(panelOpen)showStatus('当前图表暂无可用操作');
     }else if(diagram.type==='flowchart'&&inspected?.kind==='group'){
       panel.replaceChildren(...sectionEditor(inspected,add.disabled,onInsert));
+      const position=positionControl(diagram,inspected,onInsert,add.disabled);
+      if(position)panel.append(position);
     }else if(inspected){
       const startId=inspected.id;
       setConnectionLabel(from,inspected.label);

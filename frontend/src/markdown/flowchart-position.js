@@ -25,17 +25,43 @@ export function removePositions(source, removed) {
 }
 
 export function flowchartPositions(source, model) {
-  const members = new Set(model.subgraphs.flatMap(group => group.nodes));
-  const roots = new Set([...model.nodes.keys()].filter(id => !members.has(id) && !model.subgraphLookup.has(id)));
+  const parents = new Map();
+  for (const group of model.subgraphs) {
+    for (const id of group.nodes) parents.set(id, group.id);
+  }
+  function layoutDirection(id) {
+    const seen = new Set();
+    while (parents.has(id) && !seen.has(id)) {
+      seen.add(id);
+      id = parents.get(id);
+      const direction = model.subgraphLookup.get(id)?.dir;
+      if (direction) return direction;
+    }
+    return model.direction;
+  }
+  const roots = new Set([...model.nodes.keys()].filter(id => !parents.has(id) && !model.subgraphLookup.has(id)));
   const after = new Map(), next = new Map();
-  const neighbors = new Map([...roots].map(id => [id, new Set()]));
+  const neighbors = new Map([...roots, ...model.subgraphLookup.keys()].map(id => [id, new Set()]));
+  function ancestors(id) {
+    const chain = new Set();
+    while (id !== undefined && !chain.has(id)) {
+      chain.add(id);
+      id = parents.get(id);
+    }
+    return [...chain].reverse();
+  }
   for (const edge of model.edges) {
-    neighbors.get(edge.start)?.add(edge.end);
-    neighbors.get(edge.end)?.add(edge.start);
+    const from = ancestors(edge.start), to = ancestors(edge.end);
+    const index = from.findIndex((id, i) => id !== to[i]);
+    if (index < 0 || index >= to.length) continue;
+    neighbors.get(from[index])?.add(to[index]);
+    neighbors.get(to[index])?.add(from[index]);
   }
   const placements = new Map();
   function canPlace(id, anchor, side) {
-    if (!roots.has(id) || !roots.has(anchor)) return false;
+    if (model.subgraphLookup.has(id)) {
+      if (!model.subgraphLookup.has(anchor) || parents.get(id) !== parents.get(anchor)) return false;
+    } else if (!roots.has(id) || !roots.has(anchor)) return false;
     const current = placements.get(id);
     const oldLater = current && (current.side === 'before' ? current.anchor : id);
     const oldEarlier = current && (current.side === 'before' ? id : current.anchor);
@@ -59,7 +85,7 @@ export function flowchartPositions(source, model) {
     after.set(later, earlier);
     next.set(earlier, later);
   }
-  return {roots, after, placements, canPlace};
+  return {roots, after, placements, canPlace, layoutDirection};
 }
 
 const graphemes = new Intl.Segmenter('zh', {granularity:'grapheme'});
@@ -71,16 +97,17 @@ export function compactNodeLabel(label) {
 
 export function positionControl(diagram, item, onEdit, readOnly) {
   const {positions} = diagram;
-  if (!positions?.roots.has(item.id)) return;
+  const section = item.kind === 'group';
+  if (!positions || (!section && !positions.roots.has(item.id))) return;
   const group = document.createElement('section');
   group.className = 'markdown-flow-position';
   const title = document.createElement('h2');
-  title.textContent = '节点位置';
-  const horizontal = ['LR', 'RL'].includes(diagram.direction);
+  title.textContent = section ? '分区位置' : '节点位置';
+  const horizontal = ['LR', 'RL'].includes(positions.layoutDirection(item.id));
   const placement = positions.placements.get(item.id);
   const current = placement ? placement.side + ':' + placement.anchor : '';
   const choices = [{value:'', label:'自动布局'}];
-  for (const anchor of diagram.nodes) {
+  for (const anchor of section ? diagram.groups : diagram.nodes) {
     const nodeLabel = compactNodeLabel(anchor.label);
     for (const side of ['before', 'after']) {
       if (!positions.canPlace(item.id, anchor.id, side)) continue;
@@ -92,7 +119,7 @@ export function positionControl(diagram, item, onEdit, readOnly) {
       });
     }
   }
-  const picker = createDiagramPicker('节点位置', 'mermaid-position-options', choices, value => {
+  const picker = createDiagramPicker(title.textContent, 'mermaid-position-options', choices, value => {
     if (current === value) return;
     const choice = choices.find(option => option.value === value);
     onEdit(source => setPosition(source, item.id, choice.anchor, choice.side));

@@ -1,3 +1,4 @@
+import {removePositions} from './flowchart-position.js';
 import {renameSwimlane} from './swimlane-label.js';
 
 export function createSection(source,parse){
@@ -38,7 +39,7 @@ export function removeSection(source,id,parse){
     body.push(line);
   }
   lines.splice(start,end-start+1,...body);
-  const next=lines.join('\n');
+  const next=removePositions(lines.join('\n'),new Set([id]));
   let result;
   try{result=parse(next)}catch{return}
   if(result.subgraphLookup.has(id)||result.subgraphs.length!==model.subgraphs.length-1)return;

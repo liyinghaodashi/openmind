@@ -220,7 +220,7 @@ function layoutPositionedFlowchart(nodes, edges, direction, options, indices, pl
     if (!Array.isArray(pair)) continue;
     const [child, anchor] = pair.map(id => indices.get(id));
     if (child === undefined || anchor === undefined || child === anchor ||
-        nodes[child].isGroup || nodes[anchor].isGroup || nodes[child].parent !== nodes[anchor].parent ||
+        nodes[child].isGroup !== nodes[anchor].isGroup || nodes[child].parent !== nodes[anchor].parent ||
         predecessors.has(child) || successors.has(anchor)) continue;
     successors.set(anchor, child);
     predecessors.add(child);
@@ -231,9 +231,14 @@ function layoutPositionedFlowchart(nodes, edges, direction, options, indices, pl
     const group = Ft(0, 0, nodes[anchor].parent);
     group.isGroup = true;
     group.layoutOptions = {...options, rankSep: options.nodeSep};
-    group.dir = direction === 'LR' || direction === 'RL' ? 'TB' : 'LR';
+    let layout = direction;
+    for (let parent = group.parent, depth = 0; parent >= 0 && depth < nodeCount; parent = nodes[parent].parent, depth++) {
+      if (nodes[parent].dir) { layout = nodes[parent].dir; break; }
+    }
+    group.dir = layout === 'LR' || layout === 'RL' ? 'TB' : 'LR';
     const groupIndex = nodes.push(group) - 1;
     for (let current = anchor; current !== undefined; current = successors.get(current)) {
+      if (nodes[current].isGroup) nodes[current].dir ??= layout;
       nodes[current].parent = groupIndex;
       const next = successors.get(current);
       if (next !== undefined) edges.push({src:current, dst:next, minlen:1, labelW:0, labelH:0, route:[]});
