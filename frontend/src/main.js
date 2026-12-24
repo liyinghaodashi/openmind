@@ -1,4 +1,5 @@
 import {bindSnapshotMenu} from './ui/snapshot-menu.js';
+import {bindMarkdownZoom} from './markdown/font-zoom.js';
 import {markdownWordCount} from './markdown/word-count.js';
 import {bindFavoriteFiles,createFavoriteFiles} from './workspace/favorite-files.js';
 import {colorValue} from './ui/colors.js';
@@ -158,6 +159,7 @@ async function setCompactWindow(enabled){
       state.sourceOpen=compactSourceOpen&&sourceViewEnabled&&!state.blocked;
     }
     compactWindow=enabled;
+    syncMarkdownZoom();
     document.body.classList.toggle('compact-window',enabled);
     updateDocumentView();
     if(mind){
@@ -1138,6 +1140,10 @@ $('markdown-editor').addEventListener('click',event=>{
     toast('当前链接无法打开。');
   }catch{toast('当前链接无法打开。')}
 },true);
+const syncMarkdownZoom=bindMarkdownZoom($('markdown-page'),$('markdown-font-size'),{
+  compact:()=>compactWindow,
+  blocked:()=>state.composing||markdown.codeViewer?.isOpen||document.body.classList.contains('settings-open')||document.querySelector('dialog[open]')
+});
 $('zoom-in').onclick=()=>map.zoom(1.15);$('zoom-out').onclick=()=>map.zoom(1/1.15);$('fit-map').onclick=()=>map.fit();
 document.addEventListener('keydown',event=>{
   if(event.defaultPrevented||event.isComposing||state.composing||event.keyCode===229||!event.metaKey||event.ctrlKey||event.altKey||!state.snapshot||!isMindMapPath(state.snapshot.path)||state.nodeDragging||document.body.classList.contains('settings-open')||document.querySelector('dialog[open]'))return;
