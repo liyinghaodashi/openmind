@@ -24,6 +24,27 @@ function ensureSwimlaneLength(root, direction) {
   root.setAttribute(dimension, viewBox[index]);
 }
 
+function maskFlowchartEdges(root) {
+  const edges = root.querySelector('.pele-edges');
+  const backgrounds = root.querySelectorAll('.pele-edge-label > rect');
+  if (!edges || !backgrounds.length) return;
+
+  const mask = root.ownerDocument.createElementNS(root.namespaceURI, 'mask');
+  mask.id = 'flowchart-label-gaps';
+  mask.setAttribute('maskUnits', 'userSpaceOnUse');
+  const canvas = root.ownerDocument.createElementNS(root.namespaceURI, 'rect');
+  canvas.setAttribute('width', '100%');
+  canvas.setAttribute('height', '100%');
+  canvas.setAttribute('fill', 'white');
+  mask.append(canvas);
+  for (const rect of backgrounds) {
+    rect.setAttribute('fill', 'black');
+    mask.append(rect);
+  }
+  root.prepend(mask);
+  edges.setAttribute('mask', 'url(#flowchart-label-gaps)');
+}
+
 function cropInlineBlock(root){
   const host=document.createElement('div');
   host.style.cssText='position:fixed;visibility:hidden;pointer-events:none;inset:0;overflow:hidden';
@@ -196,6 +217,10 @@ export function createMermaidPreview({render, parse, detectType}, source, {dragP
       geometry = {positions,type:block?'block':swimlane?'swimlane':'flowchart', direction:model.direction, viewBox:root.getAttribute('viewBox'), headers, nodes, groups};
       if(block&&!dragPreview&&model.root.children.some(node=>node.type==='space')){
         cropped=cropInlineBlock(root);
+      }
+      if(type==='flowchart'){
+        maskFlowchartEdges(root);
+        diagram = new XMLSerializer().serializeToString(root);
       }
       if(swimlane){
         const style=root.ownerDocument.createElementNS(root.namespaceURI,'style');
