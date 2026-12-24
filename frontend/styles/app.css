@@ -214,3 +214,13 @@
 @media (prefers-reduced-motion:no-preference){
   #favorite-files button::after{transition:transform 220ms ease-in-out}
 }
+
+#publish-snapshot[aria-expanded=true]{color:var(--color-ink)}
+#snapshot-list{position:fixed;z-index:1000;width:min(320px,calc(100vw - 16px));max-height:calc(100vh - 70px);overflow:auto;padding:6px;border-radius:10px;background:var(--color-surface);box-shadow:0 4px 24px var(--color-shadow-26);user-select:none}
+#snapshot-list strong{display:block;padding:7px 9px;font-size:12px;color:var(--color-gray-102)}
+#snapshot-list>div{display:flex;align-items:center;gap:3px}
+#snapshot-list button{padding:0 8px;height:32px;border-radius:7px;color:var(--color-gray-102);font-size:12px;white-space:nowrap}
+#snapshot-list button:first-child{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;font-size:13px;color:var(--color-ink)}
+#snapshot-list button:last-child{font-size:18px;width:30px}
+#snapshot-list button:hover{background:var(--color-gray-240)}
+#snapshot-list button:focus-visible{outline:none;background:var(--color-ink);color:var(--color-surface)}

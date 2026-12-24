@@ -1,3 +1,4 @@
+import {bindSnapshotMenu} from './ui/snapshot-menu.js';
 import {markdownWordCount} from './markdown/word-count.js';
 import {bindFavoriteFiles,createFavoriteFiles} from './workspace/favorite-files.js';
 import {colorValue} from './ui/colors.js';
@@ -342,6 +343,21 @@ async function exportMindMapPng(){
   }catch(error){toast(errorText(error))}
 }
 let exportingMarkdown=false;
+const snapshotMenu=bindSnapshotMenu($('publish-snapshot'),$('snapshot-list'),{
+  call,runtime:(paneHost?parent:window).runtime,toast,errorText,
+  async publish(){
+    if(exportingMarkdown||state.composing||state.navigating||state.closing)return;
+    if(preview){toast('请在 macOS 应用中发布快照。');return}
+    if(markdown.imageTask){toast('图片处理中，请稍后再发布。');return}
+    const {workspaceRoot,path,session}=state.snapshot;
+    const mind=isMindMapPath(path);
+    if(mind&&(!await finishNode()||state.snapshot?.session!==session))return;
+    const title=documentTitle(path);
+    const html=mind?createMindHtml(map,title):await createMarkdownHtml(markdown,title,mdWordCountEnabled);
+    if(state.snapshot?.session!==session||state.closing)return;
+    return call('PublishSnapshot',workspacePath(workspaceRoot,path),html);
+  }
+});
 $('export-markdown-html').onclick=async()=>{
   if(exportingMarkdown||state.composing||state.navigating||state.closing)return;
   if(preview){toast('请在 macOS 应用中导出 HTML。');return}
@@ -433,6 +449,7 @@ function syncMarkdownView(){
   syncFavoriteViewer(!!viewer?.isOpen);
   $('export-markdown-html').hidden=!isMarkdown||state.sourceOpen||compactWindow||!!viewer?.isOpen;
   $('export-markdown-html').disabled=exportingMarkdown;
+  snapshotMenu.setVisible(!state.sourceOpen&&!compactWindow&&!viewer?.isOpen&&(opened||snapshotMenu.active),opened);
   markdown.setHighlightsVisible?.(isMarkdown&&!state.sourceOpen&&!viewer?.isOpen);
   const sourceOpen=viewer?.isOpen?viewer.sourceOpen:opened&&state.sourceOpen;
   button.hidden=!sourceViewEnabled;

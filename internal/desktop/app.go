@@ -28,6 +28,7 @@ type WorkspaceInfo struct {
 	Unavailable bool   `json:"unavailable,omitempty"`
 }
 type App struct {
+	shares        snapshotServer
 	ctx           context.Context
 	service       *document.Service
 	right         *document.Service
@@ -79,6 +80,7 @@ func (a *App) domReady(ctx context.Context) {
 	}()
 }
 func (a *App) shutdown(ctx context.Context) {
+	a.shares.close()
 	close(a.done)
 	a.mu.Lock()
 	defer a.mu.Unlock()
