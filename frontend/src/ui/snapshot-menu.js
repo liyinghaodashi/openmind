@@ -24,7 +24,9 @@ export function bindSnapshotMenu(button,list,{call,runtime,toast,errorText,publi
       active=pages.length>0;
       const heading=document.createElement('strong');
       heading.textContent=active?'局域网只读快照':'暂无代理文档';
-      list.replaceChildren(heading);
+      const items=document.createElement('div');
+      items.className='snapshot-items';
+      items.append(heading);
       for(const {path,url} of pages){
         const row=document.createElement('div');
         const name=path.split('/').pop();
@@ -39,12 +41,17 @@ export function bindSnapshotMenu(button,list,{call,runtime,toast,errorText,publi
             if(!list.hidden)await show();
           })
         );
-        list.append(row);
+        items.append(row);
       }
-      const rect=button.getBoundingClientRect();
-      list.style.top=rect.bottom+6+'px';
-      list.style.right=Math.max(8,Math.min(innerWidth-rect.right,innerWidth-328))+'px';
+      list.replaceChildren(items);
       list.hidden=false;
+      const rect=button.getBoundingClientRect();
+      const center=rect.left+rect.width/2;
+      const width=list.offsetWidth;
+      const left=Math.max(8,Math.min(center-width/2,innerWidth-width-8));
+      list.style.top=rect.bottom+10+'px';
+      list.style.left=left+'px';
+      list.style.setProperty('--tip-x',center-left+'px');
       button.setAttribute('aria-expanded','true');
       list.querySelector('button')?.focus({preventScroll:true});
     }catch(error){toast(errorText(error))}
