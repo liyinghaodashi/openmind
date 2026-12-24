@@ -1,6 +1,9 @@
 export function bindSnapshotMenu(button,list,{call,runtime,toast,errorText,publish}){
   let busy=false,active=false,opened=false,request=0;
+  let hoverTimer,leaveTimer;
   function close(){
+    clearTimeout(hoverTimer);
+    clearTimeout(leaveTimer);
     request++;
     list.hidden=true;
     button.setAttribute('aria-expanded','false');
@@ -16,7 +19,9 @@ export function bindSnapshotMenu(button,list,{call,runtime,toast,errorText,publi
     };
     return item;
   }
-  async function show(){
+  async function show(focus=false){
+    clearTimeout(hoverTimer);
+    clearTimeout(leaveTimer);
     const id=++request;
     try{
       const pages=await call('ListSnapshots');
@@ -40,7 +45,7 @@ export function bindSnapshotMenu(button,list,{call,runtime,toast,errorText,publi
           }),
           action('停止代理 '+name,'×',async()=>{
             await call('StopSnapshot',url);
-            if(!list.hidden)await show();
+            if(!list.hidden)await show(list.contains(document.activeElement));
           })
         );
         items.append(row);
@@ -55,7 +60,7 @@ export function bindSnapshotMenu(button,list,{call,runtime,toast,errorText,publi
       list.style.left=left+'px';
       list.style.setProperty('--tip-x',center-left+'px');
       button.setAttribute('aria-expanded','true');
-      list.querySelector('button')?.focus({preventScroll:true});
+      if(focus)list.querySelector('button')?.focus({preventScroll:true});
     }catch(error){toast(errorText(error))}
   }
   button.onclick=async()=>{
@@ -68,17 +73,28 @@ export function bindSnapshotMenu(button,list,{call,runtime,toast,errorText,publi
       if(link){
         active=true;
         runtime.BrowserOpenURL(link.url);
-        toast('已发布局域网只读快照，右键可复制链接或停止代理。');
+        toast('已发布局域网只读快照，悬停地球图标可复制链接或停止代理。');
       }
     }catch(error){toast(errorText(error))}
     finally{busy=false}
   };
+  button.addEventListener('mouseenter',()=>{
+    clearTimeout(leaveTimer);
+    if(list.hidden&&!busy)hoverTimer=setTimeout(()=>void show(),500);
+  });
+  list.addEventListener('mouseenter',()=>clearTimeout(leaveTimer));
+  function leave(){
+    if(list.hidden)close();
+    else leaveTimer=setTimeout(close,140);
+  }
+  button.addEventListener('mouseleave',leave);
+  list.addEventListener('mouseleave',leave);
   button.oncontextmenu=event=>{
     event.preventDefault();
-    if(list.hidden)void show();else close();
+    clearTimeout(hoverTimer);
   };
   button.addEventListener('keydown',event=>{
-    if(event.key==='ArrowDown'){event.preventDefault();void show()}
+    if(event.key==='ArrowDown'){event.preventDefault();void show(true)}
   });
   document.addEventListener('pointerdown',event=>{
     if(!list.contains(event.target)&&!button.contains(event.target))close();
