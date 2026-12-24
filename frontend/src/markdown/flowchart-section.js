@@ -22,6 +22,35 @@ function sectionRange(lines,id){
   }
 }
 
+export function removeSection(source,id,parse){
+  const lines=source.split('\n');
+  const range=sectionRange(lines,id);
+  if(!range)return;
+  const model=parse(source);
+  if(!model.subgraphLookup.has(id)||model.nodes.has(id))return;
+  const {start,end}=range;
+  const body=[];
+  let depth=0;
+  for(const line of lines.slice(start+1,end)){
+    if(!depth&&/^\s*direction\s+(?:LR|RL|TB|TD|BT)\s*;?\s*(?:%%.*)?$/i.test(line))continue;
+    if(/^\s*subgraph\s/.test(line))depth++;
+    if(/^\s*end\s*;?\s*(?:%%.*)?$/.test(line))depth--;
+    body.push(line);
+  }
+  lines.splice(start,end-start+1,...body);
+  const next=lines.join('\n');
+  let result;
+  try{result=parse(next)}catch{return}
+  if(result.subgraphLookup.has(id)||result.subgraphs.length!==model.subgraphs.length-1)return;
+  if(result.nodes.size!==model.nodes.size||result.edges.length!==model.edges.length)return;
+  for(const [key,node] of model.nodes){
+    const updated=result.nodes.get(key);
+    if(!updated||updated.text!==node.text||updated.type!==node.type)return;
+  }
+  if(model.edges.some((edge,i)=>edge.start!==result.edges[i].start||edge.end!==result.edges[i].end||edge.text!==result.edges[i].text))return;
+  return next;
+}
+
 export function moveToSection(source,id,target,parse){
   const model=parse(source);
   if(!model.nodes.has(id)||!model.subgraphLookup.has(target))return;

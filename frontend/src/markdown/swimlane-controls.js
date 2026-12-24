@@ -1,4 +1,4 @@
-import {moveToSection,sectionEditor} from './flowchart-section.js';
+import {moveToSection,removeSection,sectionEditor} from './flowchart-section.js';
 import {createBlockDrag} from './block-drag.js';
 import {compactNodeLabel,positionControl} from './flowchart-position.js';
 import {createFlowchartControls} from './flowchart-controls.js';
@@ -335,8 +335,14 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover,prepareMove){
     message.textContent=text;
     panel.append(message);
   }
-  return {overlay,actions,cancelBlockDrag:blockDrag.cancel,direction:flow.direction,addNode,show,showStatus,clearSelection:()=>select(),deleteSelectedNode(){
-    if(selected?.kind!=='node'||deleteItem.disabled)return false;
+  return {overlay,actions,cancelBlockDrag:blockDrag.cancel,direction:flow.direction,addNode,show,showStatus,clearSelection:()=>select(),deleteSelectedItem(){
+    if(deleteItem.disabled)return false;
+    if(diagram?.type==='flowchart'&&selected?.kind==='group'){
+      const id=selected.id;
+      onInsert((source,parse)=>removeSection(source,id,parse),'无法安全移除此分区，请在 Mermaid 源码中处理。');
+      return true;
+    }
+    if(selected?.kind!=='node')return false;
     deleteItem.click();
     return true;
   },setReadOnly(value){

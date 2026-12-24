@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {parse,render} from '../src/vendor/pele/pele.js';
-import {createSection,moveToSection} from '../src/markdown/flowchart-section.js';
+import {createSection,moveToSection,removeSection} from '../src/markdown/flowchart-section.js';
 import {renameSwimlane} from '../src/markdown/swimlane-label.js';
 
 test('新建空分区避开已用编号，可以重命名并保持分区 ID',()=>{
@@ -28,4 +28,26 @@ test('移动通过分区内部连线声明的节点，保留同区节点、边�
   assert.deepEqual(next.subgraphLookup.get('section1').nodes,['A']);
   assert.deepEqual(next.edges,parse(source).edges);
   assert.equal(next.nodes.get('A').text,'服务');
+});
+
+test('删除分区保留独立节点、内部连线、跨区连线和其他分区',()=>{
+  const source='flowchart TD\nsubgraph G["成材模块"]\n  direction LR\n  A[服务] -.->|调用| B\n  C{判断}\nend\nsubgraph T\nD\nend\nB --> D';
+  const before=parse(source),after=parse(removeSection(source,'G',parse));
+  assert.deepEqual(after.nodes,before.nodes);
+  assert.deepEqual(after.edges,before.edges);
+  assert.deepEqual(after.subgraphs,[before.subgraphLookup.get('T')]);
+  assert.equal(after.direction,before.direction);
+});
+
+test('删除外层分区保留内层分区及方向，删除内层则节点归入外层',()=>{
+  const source='flowchart TD\nsubgraph G\nsubgraph S\ndirection LR\nA\nend\nB\nend';
+  const outer=parse(removeSection(source,'G',parse));
+  assert.deepEqual(outer.subgraphs,[parse(source).subgraphLookup.get('S')]);
+  const inner=parse(removeSection(source,'S',parse));
+  assert.deepEqual(inner.subgraphLookup.get('G').nodes.sort(),['A','B']);
+});
+
+test('可移除空分区，直接连接分区的复杂语法保持原文',()=>{
+  assert.equal(removeSection('flowchart TD\nsubgraph G\nend\n','G',parse),'flowchart TD\n');
+  assert.equal(removeSection('flowchart TD\nsubgraph G\nA\nend\nG --> B','G',parse),undefined);
 });
