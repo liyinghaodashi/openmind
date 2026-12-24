@@ -25,9 +25,12 @@ try{
   block.style.width='140px';
   await settle();
   const narrow=size();
-  assert(Math.abs(narrow-12)<0.01&&pre.scrollWidth>pre.clientWidth,'窄窗口应保留可读字号并允许横向滚动');
-  pre.scrollLeft=pre.scrollWidth;
-  assert(pre.scrollLeft>0&&block.scrollWidth===block.clientWidth,'超宽图只能在图内滚动');
+  assert(narrow>0&&narrow<12&&Math.abs(parseFloat(style.width)-pre.clientWidth)<1,'窄窗口应缩小图表并用足可用宽度');
+  assert(Math.abs(parseFloat(style.height)-parseFloat(style.width)*height/width)<1,'缩小时应保持原图比例');
+  assert(pre.scrollWidth===pre.clientWidth&&block.scrollWidth===block.clientWidth,'超宽图应完整展示且无需横向滚动');
+  block.style.removeProperty('width');
+  await settle();
+  assert(Math.abs(size()-12)<0.01,'宽度恢复后字号应回到 12px');
   const planSvg=await readSvg(plan);
   const planStyle=getComputedStyle(plan.querySelector('pre'),'::before');
   const smallest=Math.min(...[...planSvg.querySelectorAll('[font-size]')].map(node=>Number(node.getAttribute('font-size'))));

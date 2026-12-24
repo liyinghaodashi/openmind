@@ -145,7 +145,7 @@
 }
 #markdown-editor [data-mermaid-preview="ready"]>pre>code{display:none!important}
 #markdown-editor [data-mermaid-preview="ready"]>pre::before{
-  content:"";display:block;margin:auto;width:var(--mermaid-width);height:var(--mermaid-height);
+  content:"";display:block;margin:auto;width:min(100%,var(--mermaid-width));aspect-ratio:var(--mermaid-ratio);
   background:var(--mermaid-image) center/contain no-repeat;
 }
 #markdown-editor [data-mermaid-preview="error"]::after{content:"Mermaid 语法有误，请检查上方源码";position:absolute;left:0;right:calc(var(--mermaid-language-width) + 36px);bottom:0;display:block;line-height:24px;color:var(--markdown-muted-text);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

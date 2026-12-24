@@ -506,7 +506,7 @@ F12 的通用设置新增「侧边栏字体大小」和「侧边栏宽度」。�
 
 ## Mermaid 正文预览字号（0.11.219）
 
-MD 正文和导出的 HTML 共用图表尺寸规则。根据最终 SVG 的 viewBox 和最小字号等比缩放图表，使最小字号为 12px。图表按比例撑开高度，超宽时仅在代码块的 pre 内横向滚动。工作台保留原图坐标。更新 Pele 或 Vditor 时用 mermaid-inline-size 和 block-inline-preview 验证字号、滚动及裁切。
+MD 正文和导出的 HTML 共用图表尺寸规则。根据最终 SVG 的 viewBox 和最小字号等比缩放图表，以 12px 为最小字号目标。自 0.11.228 起，图表宽度受代码块可用宽度限制，超宽时等比缩小，允许字号低于 12px，优先完整展示。工作台保留原图坐标。更新 Pele 或 Vditor 时用 mermaid-inline-size 和 block-inline-preview 验证字号、滚动及裁切。
 
 ## 2026-11-28 Mermaid 工作台右栏（0.11.16）
 

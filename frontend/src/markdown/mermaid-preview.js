@@ -48,7 +48,7 @@ function cropInlineBlock(root){
   }finally{host.remove()}
 }
 
-const minInlineFontSize=12;
+const targetInlineFontSize=12;
 
 function inlineSize(root){
   const {width,height}=root.viewBox.baseVal;
@@ -57,14 +57,14 @@ function inlineSize(root){
     const size=parseFloat(element.getAttribute('font-size'));
     if(size>0)smallest=Math.min(smallest,size);
   }
-  const scale=minInlineFontSize/smallest;
+  const scale=targetInlineFontSize/smallest;
   return {width:width*scale,height:height*scale};
 }
 
 export function setInlineDiagram(block,url,{width,height}){
   block.style.setProperty('--mermaid-image','url("'+url+'")');
   block.style.setProperty('--mermaid-width',width+'px');
-  block.style.setProperty('--mermaid-height',height+'px');
+  block.style.setProperty('--mermaid-ratio',String(width/height));
 }
 
 export function createMermaidPreview({render, parse, detectType}, source, {dragPreview=false,exportInline=false}={}) {
