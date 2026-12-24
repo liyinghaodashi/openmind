@@ -24,7 +24,7 @@ try {
   button.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}));
   await new Promise(resolve=>setTimeout(resolve,30));
   const items=list.querySelector('.snapshot-items');
-  assert(!list.hidden&&items.children.length===3,'代理列表');
+  assert(!list.hidden&&items.children.length===2&&!items.querySelector('strong'),'代理列表');
   const anchor=button.getBoundingClientRect(),panel=list.getBoundingClientRect();
   const tip=getComputedStyle(list,'::before');
   assert(panel.top>anchor.bottom&&parseFloat(tip.height)>0,'列表上方尖角');
@@ -35,7 +35,7 @@ try {
   await row.children[1].onclick();
   assert(copied===opened,'复制链接');
   await row.children[2].onclick();
-  assert(pages.length===1&&list.querySelector('.snapshot-items').children.length===2,'停止代理');
+  assert(pages.length===1&&list.querySelector('.snapshot-items').children.length===1,'停止代理');
   await list.querySelector('button').onclick();
   assert(list.hidden&&opened===pages[0].url,'重新打开');
   window.webkit.messageHandlers.result.postMessage({passed:true,message:'PASS: 局域网快照及管理菜单'});

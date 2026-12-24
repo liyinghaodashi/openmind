@@ -22,11 +22,13 @@ export function bindSnapshotMenu(button,list,{call,runtime,toast,errorText,publi
       const pages=await call('ListSnapshots');
       if(id!==request||button.hidden)return;
       active=pages.length>0;
-      const heading=document.createElement('strong');
-      heading.textContent=active?'局域网只读快照':'暂无代理文档';
       const items=document.createElement('div');
       items.className='snapshot-items';
-      items.append(heading);
+      if(!active){
+        const empty=document.createElement('strong');
+        empty.textContent='暂无代理文档';
+        items.append(empty);
+      }
       for(const {path,url} of pages){
         const row=document.createElement('div');
         const name=path.split('/').pop();
