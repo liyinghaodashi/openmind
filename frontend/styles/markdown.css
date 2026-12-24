@@ -282,6 +282,8 @@ textarea.markdown-node-label-input{display:block;min-width:0;min-height:0;paddin
 .markdown-swimlane-headers [data-kind]:has(+foreignObject){stroke:none;outline:none}
 .markdown-swimlane-headers [data-kind=lane]+foreignObject input{border-radius:0;font-weight:600;box-shadow:inset 0 -2px var(--color-gray-51)}
 
+.markdown-section-name{width:100%;box-sizing:border-box;border:0;border-radius:8px;padding:8px 10px;background:var(--color-gray-239);color:inherit;font:14px system-ui;-webkit-user-select:text;user-select:text}
+.markdown-section-name:focus{outline:1px solid var(--color-diagram-label-outline)}
 .markdown-edge-label{resize:none;field-sizing:content;grid-column:1/4;box-sizing:border-box;width:100%;min-width:0;padding:5px 8px;border:0;border-radius:6px;background:var(--color-surface);color:inherit;font:inherit;-webkit-user-select:text;user-select:text}
 .markdown-edge-label:focus-visible{outline:1px solid var(--color-diagram-label-outline)}
 .markdown-lane-actions:has(.markdown-flow-shapes),.markdown-flow-shapes{flex-wrap:wrap}
@@ -303,7 +305,7 @@ textarea.markdown-node-label-input{display:block;min-width:0;min-height:0;paddin
 .markdown-block-drop{border:1.5px dashed var(--color-diagram-option);border-radius:9px;background:var(--color-diagram-selected)}
 .markdown-block-drag-hint{left:0;top:0;z-index:1;max-width:220px;border-radius:7px;padding:5px 9px;background:var(--color-diagram-option);color:var(--color-surface);font:500 12px system-ui}
 .markdown-connection-preview{pointer-events:none;stroke:var(--color-diagram-line);stroke-width:1.5;stroke-dasharray:4 3;vector-effect:non-scaling-stroke}
-.markdown-swimlane-headers [data-kind=node].connection-target{fill:var(--color-diagram-target);stroke:var(--color-gray-71);stroke-width:2;vector-effect:non-scaling-stroke}
+.markdown-swimlane-headers [data-kind].connection-target{fill:var(--color-diagram-target);stroke:var(--color-gray-71);stroke-width:2;vector-effect:non-scaling-stroke}
 .markdown-flow-position{--mermaid-control-fill:var(--color-diagram-option);display:grid;gap:6px;margin:16px 10px;font:600 14px system-ui;color:var(--markdown-text)}
 .markdown-flow-position h2{margin:0}
 .markdown-flow-position .markdown-mermaid-type{min-width:0;max-width:100%}

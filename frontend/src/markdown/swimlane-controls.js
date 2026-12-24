@@ -1,3 +1,4 @@
+import {moveToSection,sectionEditor} from './flowchart-section.js';
 import {createBlockDrag} from './block-drag.js';
 import {compactNodeLabel,positionControl} from './flowchart-position.js';
 import {createFlowchartControls} from './flowchart-controls.js';
@@ -118,6 +119,8 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover,prepareMove){
     }else if(!diagram){
       panel.replaceChildren();
       if(panelOpen)showStatus('当前图表暂无可用操作');
+    }else if(diagram.type==='flowchart'&&inspected?.kind==='group'){
+      panel.replaceChildren(...sectionEditor(inspected,add.disabled,onInsert));
     }else if(inspected){
       const startId=inspected.id;
       setConnectionLabel(from,inspected.label);
@@ -193,13 +196,13 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover,prepareMove){
   }
   function targetAt(event){
     const hit=document.elementFromPoint(event.clientX,event.clientY);
-    return hit?.parentNode===overlay&&hit.dataset.kind==='node'&&hit!==drag.hit?hit:null;
+    return hit?.parentNode===overlay&&(hit.dataset.kind==='node'||diagram.type==='flowchart'&&hit.dataset.kind==='group')&&hit!==drag.hit?hit:null;
   }
   function bindTarget(hit,item){
     hit.addEventListener('pointerdown',event=>{
       suppressClick=false;
       const direct=selected===item;
-      if(drag||add.disabled||!inspected||(!direct&&inspected===item)||event.button!==0||!event.isPrimary)return;
+      if(drag||add.disabled||inspected?.kind!=='node'||(!direct&&inspected===item)||event.button!==0||!event.isPrimary)return;
       event.stopPropagation();
       hit.setPointerCapture(event.pointerId);
       drag={hit,direct,start:inspected.id,pointer:event.pointerId,x:event.clientX,y:event.clientY};
@@ -239,10 +242,13 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover,prepareMove){
     hit.addEventListener('pointerup',event=>{
       if(drag?.hit!==hit||event.pointerId!==drag.pointer)return;
       const start=drag.start;
-      const end=drag.direct?targetAt(event)?.dataset.id:(overDrop(event)?item.id:null);
+      const target=drag.direct?targetAt(event):null;
+      const end=drag.direct?target?.dataset.id:(overDrop(event)?item.id:null);
       const connect=drag.ghost&&end;
       cancelDrag();
-      if(connect){
+      if(connect&&target?.dataset.kind==='group'){
+        onInsert((source,parse)=>moveToSection(source,start,end,parse),'无法安全移动此节点，请在 Mermaid 源码中调整分区。');
+      }else if(connect){
         onInsert((source,parse)=>{
           const diagram=parse(source);
           if(diagram.edges.some(edge=>edge.start===start&&edge.end===end&&edge.stroke!=='invisible'))return source;
@@ -322,7 +328,7 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover,prepareMove){
   }
   function showStatus(text){
     panelOpen=true;
-    if(diagram&&diagram.type!=='block'&&!panel.contains(heading))panel.prepend(heading);
+    if(diagram&&diagram.type!=='block'&&inspected?.kind!=='group'&&!panel.contains(heading))panel.prepend(heading);
     panel.querySelector('[role=status]')?.remove();
     const message=document.createElement('p');
     message.setAttribute('role','status');
@@ -338,7 +344,7 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover,prepareMove){
     flow.setReadOnly(value);
     for(const button of actions.querySelectorAll('.markdown-mermaid-type button'))button.disabled=value;
     deleteItem.disabled=newLane.disabled=add.disabled=value;
-    for(const button of panel.querySelectorAll('.markdown-remove-connection,.markdown-edge-label,.markdown-flow-position button'))button.disabled=value;
+    for(const button of panel.querySelectorAll('.markdown-remove-connection,.markdown-edge-label,.markdown-section-name,.markdown-flow-position button'))button.disabled=value;
     panel.querySelector('.markdown-block-layout')?.setReadOnly(value);
   }};
 }

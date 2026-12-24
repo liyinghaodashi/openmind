@@ -1,3 +1,5 @@
+import {createSection} from './flowchart-section.js';
+
 const shapes=[
   ['rect','步骤','M3 5h14v10H3z'],
   ['diam','判断','M10 2l8 8-8 8-8-8z'],
@@ -7,6 +9,10 @@ const shapes=[
 
 export function createFlowchartControls(onEdit){
   let selected;
+  const section=document.createElement('button');
+  section.type='button';
+  section.textContent='新建分区';
+  section.addEventListener('click',()=>onEdit(createSection));
   const direction=document.createElement('button');
   direction.type='button';
   direction.className='markdown-flow-direction markdown-code-button';
@@ -59,12 +65,12 @@ export function createFlowchartControls(onEdit){
   function show(actions,item,add,layout){
     selected=item;
     setDirection(layout);
-    actions.append(add);
-    if(item){
+    actions.append(add,section);
+    if(item?.kind==='node'){
       const current=({square:'rect',diamond:'diam',lean_right:'lean-r'})[item.shape]||item.shape||'rect';
       for(const button of buttons)button.setAttribute('aria-pressed',String(button.value===current));
       actions.append(group);
     }
   }
-  return {direction,insert,show,setDirection,setReadOnly(value){for(const button of [direction,...buttons])button.disabled=value}};
+  return {direction,insert,show,setDirection,setReadOnly(value){for(const button of [direction,section,...buttons])button.disabled=value}};
 }

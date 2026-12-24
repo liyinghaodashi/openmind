@@ -183,6 +183,16 @@ export function createMermaidPreview({render, parse, detectType}, source, {dragP
             orientation,childCount:group.children.filter(child=>child.type!=='space').length});
         }
       }
+      if(type==='flowchart'){
+        for(const cluster of root.querySelectorAll('.pele-cluster[data-id]')){
+          const id=cluster.getAttribute('data-id'),rect=cluster.querySelector('rect');
+          const section=model.subgraphLookup.get(id);
+          if(!rect||!section)continue;
+          const attributes={rx:9};
+          for(const key of ['x','y','width','height'])attributes[key]=rect.getAttribute(key);
+          groups.push({kind:'group',tag:'rect',id,label:cluster.querySelector('.pele-cluster-label')?.textContent||section.title,attributes});
+        }
+      }
       const nodes = [];
       for (const node of root.querySelectorAll('.pele-node[data-id]')) {
         const shape = node.querySelector('rect, ellipse, circle, polygon, path');
