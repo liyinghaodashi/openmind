@@ -69,8 +69,6 @@ function cropInlineBlock(root){
   }finally{host.remove()}
 }
 
-const targetInlineFontSize=12;
-
 function inlineSize(root){
   const {width,height}=root.viewBox.baseVal;
   let smallest=parseFloat(root.style.fontSize)||16;
@@ -78,14 +76,13 @@ function inlineSize(root){
     const size=parseFloat(element.getAttribute('font-size'));
     if(size>0)smallest=Math.min(smallest,size);
   }
-  const scale=targetInlineFontSize/smallest;
-  return {width:width*scale,height:height*scale};
+  return {widthEm:width/smallest,ratio:width/height};
 }
 
-export function setInlineDiagram(block,url,{width,height}){
+export function setInlineDiagram(block,url,{widthEm,ratio}){
   block.style.setProperty('--mermaid-image','url("'+url+'")');
-  block.style.setProperty('--mermaid-width',width+'px');
-  block.style.setProperty('--mermaid-ratio',String(width/height));
+  block.style.setProperty('--mermaid-width',widthEm+'em');
+  block.style.setProperty('--mermaid-ratio',String(ratio));
 }
 
 export function createMermaidPreview({render, parse, detectType}, source, {dragPreview=false,exportInline=false}={}) {

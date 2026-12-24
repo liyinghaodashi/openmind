@@ -5,6 +5,7 @@ export function bindMarkdownZoom(page,label,{compact,blocked}){
     page.toggleAttribute('data-zoomed',offset!==0);
     page.style.setProperty('--md-font-size',offset?size+'px':'');
     page.style.setProperty('--md-code-size',offset?13+offset+'px':'');
+    page.style.setProperty('--md-mermaid-size',offset?12+offset+'px':'');
     page.style.setProperty('--md-table-size',offset?14+offset+'px':'');
     label.hidden=offset===0;
     label.textContent=offset?size+'px':'';
