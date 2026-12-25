@@ -214,7 +214,7 @@ function straightenRoutePass(nodes, edges, definitions) {
 }
 
 function layoutPositionedFlowchart(nodes, edges, direction, options, indices, placements) {
-  if (!Array.isArray(placements) || !placements.length) return Ln(nodes, edges, direction, options);
+  if (!Array.isArray(placements)) placements = [];
   const successors = new Map(), predecessors = new Set();
   for (const pair of placements) {
     if (!Array.isArray(pair)) continue;
@@ -231,10 +231,7 @@ function layoutPositionedFlowchart(nodes, edges, direction, options, indices, pl
     const group = Ft(0, 0, nodes[anchor].parent);
     group.isGroup = true;
     group.layoutOptions = {...options, rankSep: options.nodeSep};
-    let layout = direction;
-    for (let parent = group.parent, depth = 0; parent >= 0 && depth < nodeCount; parent = nodes[parent].parent, depth++) {
-      if (nodes[parent].dir) { layout = nodes[parent].dir; break; }
-    }
+    const layout = flowchartParentDirection(nodes, group.parent, direction);
     group.dir = layout === 'LR' || layout === 'RL' ? 'TB' : 'LR';
     const groupIndex = nodes.push(group) - 1;
     for (let current = anchor; current !== undefined; current = successors.get(current)) {
@@ -245,7 +242,59 @@ function layoutPositionedFlowchart(nodes, edges, direction, options, indices, pl
     }
   }
   const bounds = Ln(nodes, edges, direction, options);
-  nodes.length = nodeCount;
   edges.length = edgeCount;
+  for (let i = 0; i < nodeCount; i++) {
+    if (nodes[i].parent >= nodeCount) nodes[i].parent = nodes[nodes[i].parent].parent;
+  }
+  nodes.length = nodeCount;
+  alignFlowchartSections(nodes, edges, direction);
   return bounds;
+}
+
+function flowchartParentDirection(nodes, parent, direction) {
+  for (let depth = 0; parent >= 0 && depth < nodes.length; depth++) {
+    if (nodes[parent].dir) return nodes[parent].dir;
+    parent = nodes[parent].parent;
+  }
+  return direction;
+}
+
+function alignFlowchartSections(nodes, edges, direction) {
+  const siblings = new Map();
+  for (const node of nodes) {
+    if (!node.isGroup) continue;
+    if (!siblings.has(node.parent)) siblings.set(node.parent, []);
+    siblings.get(node.parent).push(node);
+  }
+  if (!siblings.size) return;
+  const endpoints = new Set();
+  for (const edge of edges) {
+    endpoints.add(nodes[edge.src]);
+    endpoints.add(nodes[edge.dst]);
+  }
+  for (const [parent, sections] of siblings) {
+    if (sections.length < 2) continue;
+    const layout = flowchartParentDirection(nodes, parent, direction);
+    const horizontal = layout === 'LR' || layout === 'RL';
+    const [axis, size] = horizontal ? ['x', 'w'] : ['y', 'h'];
+    const peers = nodes.filter(node => node.parent === parent);
+    // 同层分区可能按起点、中心或终点对齐，仅扩展到已有分区的边界。
+    sections.sort((a, b) => b[size] - a[size]);
+    for (const section of sections) {
+      if (endpoints.has(section)) continue;
+      for (const reference of sections) {
+        const extra = reference[size] - section[size];
+        if (extra <= 0) break;
+        const offset = Math.abs(reference[axis] - section[axis]);
+        if (offset > 0.01 && Math.abs(offset - extra / 2) > 0.01) continue;
+        const box = {...section, [axis]:reference[axis], [size]:reference[size]};
+        if (peers.some(node => node !== section &&
+            Math.abs(node.x - box.x) * 2 < node.w + box.w &&
+            Math.abs(node.y - box.y) * 2 < node.h + box.h)) continue;
+        section[axis] = box[axis];
+        section[size] = box[size];
+        break;
+      }
+    }
+  }
 }
