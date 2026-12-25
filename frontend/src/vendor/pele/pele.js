@@ -159,8 +159,34 @@ but found: '${nn(He)}'`);(xr[ct[He]]&Cp)!==0;)He++;return In.slice(gn[e],kn[He-1
 
 // Pele's layout reserves two waypoints around an edge label. In an open gap
 // between nodes the same ports can be joined directly, before marker clipping.
+function spaceFlowchartMergeLabels(nodes, edges, definitions) {
+  const incoming = new Map();
+  for (const edge of edges) {
+    if (nodes[edge.src].parent >= 0 && nodes[edge.src].parent === nodes[edge.dst].parent) {
+      incoming.set(edge.dst, (incoming.get(edge.dst) || 0) + 1);
+    }
+  }
+  for (const [index, edge] of edges.entries()) {
+    const p = edge.route;
+    if ((incoming.get(edge.dst) || 0) < 2 || !edge.labelW || p.length !== 12 ||
+        definitions[index].curve !== 'linear' || definitions[index].thickness === 'invisible' ||
+        nodes[edge.src].parent < 0 || nodes[edge.src].parent !== nodes[edge.dst].parent) continue;
+    const [start, y, side, , middleY, , bend, bendY, , end, endY, endSide] = p;
+    if (side !== 1 || endSide !== 1 || y !== middleY || y !== bendY || y !== edge.labelY) continue;
+    const sign = Math.sign(end - start);
+    const before = sign * (edge.labelX - start) - edge.labelW / 2;
+    const after = sign * (bend - edge.labelX) - edge.labelW / 2;
+    const room = sign * (end - bend);
+    if (before < 20 || after < -0.01 || after >= 18 || room < 30) continue;
+    // 同列标签一起前移，给折点留出直线，同时保留箭头的入射空间。
+    const shift = Math.min(10, before - 14, 18 - after);
+    edge.labelX -= sign * shift;
+    if (y !== endY) p[6] += sign * Math.min(18 - after - shift, room - 30);
+  }
+}
+
 function straightenFlowchartRoutes(nodes, edges, definitions) {
-  if (nodes.some(node => node.isGroup)) return;
+  if (nodes.some(node => node.isGroup)) return spaceFlowchartMergeLabels(nodes, edges, definitions);
   // 标签移位可能让先前被挡住的连线获得直连空间，最多复查一次。
   if (straightenRoutePass(nodes, edges, definitions)) {
     straightenRoutePass(nodes, edges, definitions);
