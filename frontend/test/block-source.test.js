@@ -58,8 +58,8 @@ test('只修改全图列数，保留内部列数',()=>{
   assert.equal(edit(next,{type:'columns',value:'auto'}),next.replace('columns 3','columns auto'));
 });
 
-test('拒绝歧义声明、嵌套节点、样式引用和无效输入',()=>{
-  for(const body of ['A A','block:group\nA\nend','A B\nstyle A fill:#fff','A --> B']){
+test('拒绝歧义声明、隐式节点和无效输入',()=>{
+  for(const body of ['A A','A --> B']){
     assert.equal(edit('block-beta\n'+body,{type:'remove',id:'A'}),null);
   }
   for(const action of [{type:'rename',id:'B',label:'"] X["'},{type:'span',id:'A',value:0},{type:'columns',value:-2},{type:'shape',id:'C',shape:'fake'}])assert.equal(edit(source,action),null);
@@ -172,5 +172,55 @@ test('按 ID 修改多层容器中的同名子块，保留跨列、形状、样�
   assert.equal(multiline,next.replace('业务-api','业务\r\n接口'));
   assert.equal(edit(multiline,{type:'rename',id:'B',label:'业务-api'}),next);
   assert.equal(edit(next,{type:'rename',id:'L3',label:'新标题'}),null);
-  assert.equal(edit(next,{type:'remove',id:'B'}),null);
+  const deleted=edit(next,{type:'remove',id:'B'});
+  assert.equal(deleted,next.replace(' B("业务-api"):2','').replace('style B fill:#fff\r\nA --> B\r\n',''));
+});
+
+test('跨行标签不阻塞顶层删除，嵌套子块支持修改与清理独立引用',()=>{
+  const src=['block-beta','columns 5','space','block:L1["依赖"]:3','  A["模块','（BOM）"] B','end','B1["新节点"]','class A,B red','style A fill:#fff','A --> B','B --> B1'].join('\r\n');
+  const removed=edit(src,{type:'remove',id:'B1'});
+  assert.equal(removed,src.replace('B1["新节点"]\r\n','').replace('\r\nB --> B1',''));
+  const shape=edit(src,{type:'shape',id:'A',shape:'circle'});
+  const span=edit(shape,{type:'span',id:'A',value:2});
+  assert.equal(span,src.replace('["模块\r\n（BOM）"]','(("模块\r\n（BOM）")):2'));
+  const deleted=edit(span,{type:'remove',id:'A'});
+  assert.equal(deleted,src.replace('A["模块\r\n（BOM）"] ','').replace('class A,B','class B').replace('style A fill:#fff\r\nA --> B\r\n',''));
+  assert.match(render(deleted).svg,/pele-cluster/);
+});
+
+test('跨层移动保留连线、标签、纵排和空容器，可以移回顶层',()=>{
+  const src='block\nblock:G["外"]\n  block:X["内"]\n    %% openmind-vertical X\n    columns 1\n    A\n  end\nend\nblock:Y\n  B["甲\n乙"]:2\nend\nB --> A\nstyle B fill:red\n';
+  const move=(text,parentId)=>edit(text,{type:'transfer',id:'B',parentId});
+  const next=move(src,'X');
+  assert.deepEqual(parse(next).byId.get('X').children.map(n=>n.id),['A','B']);
+  assert.ok(next.includes('block:Y\n  columns auto\nend'));
+  assert.equal(move(next,'X'),null);
+  assert.equal(move(next,'A'),null);
+  const top=move(next);
+  assert.equal(parse(top).root.children.at(-1).id,'B');
+  assert.deepEqual(parse(top).byId.get('B'),parse(src).byId.get('B'));
+  assert.deepEqual(parse(top).edges,parse(src).edges);
+  assert.equal(parse(move(top,'Y')).byId.get('Y').children[0].id,'B');
+});
+
+test('只允许删除空容器，保留父级及注释',()=>{
+  const src='block\nblock:G\n  block:X["内"]\n    %% openmind-vertical X\n    columns 1\n    %% 说明\n    A\n  end\nend';
+  const remove=(text,id)=>edit(text,{type:'remove',id});
+  assert.equal(remove(src,'X'),null);
+  const empty=remove(src,'A');
+  assert.match(render(empty).svg,/data-id="X"/);
+  const outer=remove(empty,'X');
+  assert.equal(outer,'block\nblock:G\n  columns auto\n    %% 说明\nend');
+  assert.equal(remove(outer,'G'),'block\n  columns auto\n    %% 说明');
+});
+
+test('容器整体排序或交换不改子树',()=>{
+  const group='block:G["层"]:2\n  block:X\n    A["甲\n乙"] B\n  end\nend';
+  const src='block\ncolumns 3\n'+group+'\nC\nA --> C';
+  for(const type of ['swap','sort']){
+    const next=edit(src,{type,id:'G',anchor:'C',side:'below'});
+    assert.ok(next.includes(group));
+    assert.deepEqual(parse(next).root.children.filter(n=>n.type!=='space').map(n=>n.id),['C','G']);
+    assert.deepEqual(parse(next).edges,parse(src).edges);
+  }
 });

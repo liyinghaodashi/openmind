@@ -1,7 +1,7 @@
 // Keep declarations verbatim, including quoted line breaks and nested blocks.
-function readScope(lines,header,root,id,newline){
+function readScope(lines,header,root,id,newline,outerScope=false){
   const stack=[{model:root,start:header,slots:[],items:[]}];
-  let scope;
+  let scope=id===undefined?stack[0]:undefined;
   for(let i=header+1;i<lines.length;i++){
     const parent=stack.at(-1);
     const text=lines[i].trim();
@@ -15,8 +15,8 @@ function readScope(lines,header,root,id,newline){
       const child=stack.pop();
       if(!stack.length)return;
       child.end=i;
-      if(child.model.id===id)scope=child;
       const outer=stack.at(-1);
+      if(child.model.id===id)scope=outerScope?outer:child;
       outer.items.push({node:child.model,end:i,columns:child.columns,raw:lines.slice(child.start,i+1).join(newline).trimStart()});
       for(let j=child.start;j<=i;j++)outer.slots.push(j);
       continue;
@@ -126,14 +126,21 @@ function arrange(scope,{id,anchor,side,type}){
 
 export function appendBlockChild(lines,header,root,id,newline,node){
   const scope=readScope(lines,header,root,id,newline);
-  if(scope?.end===undefined||scope.model.id!==id)return false;
+  if(!scope)return false;
+  if(scope.model===root){
+    const last=scope.slots.at(-1);
+    if(last===undefined)return false;
+    lines[last]+=newline+lines[scope.slots[0]].match(/^\s*/)[0]+node;
+    return true;
+  }
+  if(scope.end===undefined||scope.model.id!==id)return false;
   const group=scope.model;
   const cells=group.children.reduce((sum,child)=>sum+(child.widthInColumns||1),0);
   if(!group.vertical&&group.columns>0&&cells===group.columns&&scope.columns!==undefined){
     lines[scope.columns]=lines[scope.columns].replace(/columns\s+\d+/,'columns auto');
   }
   const indent=lines[scope.end].match(/^\s*/)[0];
-  lines.splice(scope.end,0,indent+'  '+node);
+  lines[scope.end]=indent+'  '+node+newline+lines[scope.end];
   return true;
 }
 
@@ -183,7 +190,7 @@ function orientGroup(lines,scope,newline,parse,{id,value}){
 }
 
 export function layoutBlock(lines,header,newline,model,parse,action){
-  const scope=readScope(lines,header,model.root,action.id,newline);
+  const scope=readScope(lines,header,model.root,action.id,newline,['sort','swap'].includes(action.type));
   if(!scope)return null;
   if(action.type==='orientation')return orientGroup(lines,scope,newline,parse,action);
   const indent=lines[scope.slots[0]].match(/^\s*/)[0];

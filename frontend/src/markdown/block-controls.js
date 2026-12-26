@@ -10,7 +10,7 @@ const shapes=[
 
 export function createBlockControls(onEdit){
   function edit(action){
-    onEdit((source,parse)=>editBlock(source,parse,action),'无法安全修改此块，请检查列数或在原文中编辑。');
+    onEdit((source,parse)=>editBlock(source,parse,action),'无法单独定位该块或保留相关引用，请在原文中编辑。');
   }
   function show(actions,item,add){
     actions.append(add);
@@ -31,7 +31,7 @@ export function createBlockControls(onEdit){
     actions.append(width.element,shape.element);
   }
   let referenceFor;
-  function layoutControls(nodes,item,readOnly){
+  function layoutControls({nodes,groups},item,readOnly){
     const layout=document.createElement('div');
     layout.className='markdown-block-layout';
     function section(title){
@@ -75,12 +75,13 @@ export function createBlockControls(onEdit){
       return layout;
     }
     const sort=section('节点排序'),group=section('节点分组');
-    const choices=nodes.filter(node=>node.id!==item.id).map(node=>{
+    function option(node){
       const label=node.label.replace(/\s+/g,' ').trim();
       const name=label===node.id?label:label+'（'+node.id+'）';
       return {value:node.id,label:name,title:name,parent:node.parent};
-    });
-    const peers=choices.filter(choice=>choice.parent===item.parent);
+    }
+    const choices=nodes.filter(node=>node.id!==item.id).map(option);
+    const peers=[...choices,...groups.map(option)].filter(choice=>choice.parent===item.parent);
     let anchor=peers.length===1?peers[0].value:'';
     if(referenceFor?.id===item.id&&peers.some(peer=>peer.value===referenceFor.anchor))anchor=referenceFor.anchor;
     const reference=createDiagramPicker('选择参照节点','block-sort-options',peers,value=>{
@@ -99,6 +100,13 @@ export function createBlockControls(onEdit){
       button.addEventListener('click',()=>edit({type:'sort',side,id:item.id,anchor}));
       directions.append(button);
     }
+    const destinations=groups.filter(group=>group.id!==item.parent?.id).map(option);
+    if(item.parent?.id!=='root')destinations.unshift({value:'@root',label:'顶层'});
+    const move=createDiagramPicker('移动到容器','block-move-options',destinations,value=>{
+      edit({type:'transfer',id:item.id,parentId:value==='@root'?undefined:value});
+    });
+    move.setValue('');
+    if(destinations.length)group.append(move.element);
     const picker=createDiagramPicker('选择分组节点','block-column-options',choices,value=>edit({type:'stack',id:item.id,anchor:value}));
     picker.setValue('');
     group.append(picker.element);
@@ -111,7 +119,10 @@ export function createBlockControls(onEdit){
       group.append(leave);
     }
     layout.setReadOnly=value=>{
+      const leave=group.querySelector('.markdown-block-leave');
+      if(leave)leave.disabled=value;
       reference.trigger.disabled=value||!peers.length;
+      move.trigger.disabled=value;
       picker.trigger.disabled=value||!choices.length;
       for(const button of directions.children)button.disabled=value||!anchor;
     };

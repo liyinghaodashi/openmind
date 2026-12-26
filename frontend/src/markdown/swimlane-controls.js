@@ -112,9 +112,9 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover,prepareMove){
       panel.replaceChildren();
       if(inspected?.kind==='group'){
         showStatus(inspected.label+' · '+inspected.childCount+' 个子块');
-        panel.append(block.layoutControls(diagram.nodes,inspected,add.disabled));
+        panel.append(block.layoutControls(diagram,inspected,add.disabled));
       }
-      else if(inspected)panel.append(block.layoutControls(diagram.nodes,inspected,add.disabled));
+      else if(inspected)panel.append(block.layoutControls(diagram,inspected,add.disabled));
       else if(panelOpen)showStatus('选择节点以调整布局');
     }else if(!diagram){
       panel.replaceChildren();
@@ -162,7 +162,10 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover,prepareMove){
     if(diagram?.type==='flowchart')flow.show(actions,item,add,diagram.direction);
     else if(diagram?.type==='block')block.show(actions,item?.kind==='node'?item:undefined,add);
     else if(hasDiagram&&item?.kind!=='node')actions.append(item?add:newLane);
-    if(item&&item.kind!=='group'){
+    if(diagram?.type==='block'&&item?.kind==='group'&&!item.childCount){
+      deleteItem.textContent='删除空容器';
+      actions.append(deleteItem);
+    }else if(item&&item.kind!=='group'){
       deleteItem.textContent=item.kind==='lane'?'删除泳道':'删除节点';
       actions.append(deleteItem);
     }
@@ -289,7 +292,7 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover,prepareMove){
       positionHit(hit,item);
       hit.dataset.id=item.id;
       hit.dataset.kind=item.kind;
-      if(diagram.type==='block'&&item.kind==='node')hit.classList.add('block-node');
+      if(diagram.type==='block')hit.classList.add('block-node');
       hit.setAttribute('role','button');
       hit.setAttribute('tabindex','0');
       hit.setAttribute('aria-label',item.label);
@@ -316,7 +319,7 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover,prepareMove){
       if(item.kind==='node'&&diagram.type!=='block')bindTarget(hit,item);
       else hit.addEventListener('pointerdown',event=>{
         suppressClick=false;
-        if(diagram.type==='block'&&item.kind==='node'&&selected===item&&!add.disabled&&!overlay.querySelector('foreignObject'))blockDrag.start(event,hit,item,diagram);
+        if(diagram.type==='block'&&selected===item&&!add.disabled&&!overlay.querySelector('foreignObject'))blockDrag.start(event,hit,item,diagram);
       });
       overlay.append(hit);
     }
@@ -344,7 +347,8 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover,prepareMove){
       onInsert((source,parse)=>removeSection(source,id,parse),'无法安全移除此分区，请在 Mermaid 源码中处理。');
       return true;
     }
-    if(selected?.kind!=='node')return false;
+    const emptyGroup=diagram?.type==='block'&&selected?.kind==='group'&&!selected.childCount;
+    if(selected?.kind!=='node'&&!emptyGroup)return false;
     deleteItem.click();
     return true;
   },setReadOnly(value){

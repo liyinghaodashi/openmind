@@ -1,4 +1,4 @@
-const hints={nest:'放入容器',above:'插入上方',below:'插入下方',left:'插入左侧',right:'插入右侧'};
+const hints={swap:'交换位置',nest:'放入容器',above:'插入上方',below:'插入下方',left:'插入左侧',right:'插入右侧'};
 
 function dropSide(x,y){
   const dx=x-.5,dy=y-.5;
@@ -74,7 +74,8 @@ export function createBlockDrag(overlay,prepare,suppressClick){
   function getPlan(target,side){
     const anchor=target.dataset.id,key=side+':'+anchor;
     if(!drag.plans.has(key)){
-      drag.plans.set(key,prepare({type:side==='nest'?'nest':'sort',id:drag.item.id,anchor,side}));
+      const type=side==='nest'?(drag.item.kind==='group'?'swap':'nest'):'sort';
+      drag.plans.set(key,prepare({type,id:drag.item.id,anchor,side}));
     }
     return drag.plans.get(key);
   }
@@ -119,7 +120,7 @@ export function createBlockDrag(overlay,prepare,suppressClick){
     const {left,top,width,height}=plan.rect;
     Object.assign(box.style,{left:left-bounds.left+'px',top:top-bounds.top+'px',width:width+'px',height:height+'px'});
     box.dataset.side=side;
-    hint.textContent=hints[side]+' · '+target.getAttribute('aria-label');
+    hint.textContent=hints[item.kind==='group'&&side==='nest'?'swap':side]+' · '+target.getAttribute('aria-label');
     target.classList.add('block-drop-target');
     viewport.append(box);
   }

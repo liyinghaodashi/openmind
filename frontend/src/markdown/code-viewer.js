@@ -271,7 +271,7 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
   }
   function prepareBlockPreview(source,id){
     const {geometry,blob}=createMermaidPreview(renderer,source,{dragPreview:true});
-    const node=geometry?.nodes.find(item=>item.id===id);
+    const node=geometry?.nodes.find(item=>item.id===id)??geometry?.groups.find(item=>item.id===id);
     if(!node)return;
     const probe=layer.cloneNode(false),svg=diagram.cloneNode(false);
     probe.style.visibility='hidden';
