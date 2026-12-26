@@ -671,3 +671,7 @@ Vditor 在中文输入法确认时会单独重排当前块。若新增换行留�
 MD 和 Mind 工具栏复用各自的 HTML 导出器。桌面进程仅在内存中保留快照，按文档完整路径区分，同一路径再次发布时替换内容并沿用随机链接。编辑、保存和切换文档不触发更新。停止最后一份代理或退出应用时关闭监听。
 
 HTTP 服务绑定首个可用的 Wi-Fi 或以太网私有 IPv4 地址和动态端口，仅允许同子网通过随机链接读取页面。管理操作只通过 Wails 调用，HTTP 不开放列表、写入接口和文件目录。链接不含文件路径，无密码、无传输加密，仅适合可信局域网。远程图片沿用导出行为。可用 OPENMIND_TEST_LAN=1 go test ./internal/desktop -run TestSnapshot -count=1 验证局域网地址，用 node tests/macos/test-mind-rules.mjs snapshot-menu 验证菜单。
+
+## macOS 恢复双图标（0.11.238）
+
+取代 0.9.24 的图标共用方案。应用默认使用 `build/appicon.png`（抱本子），启动后由 `domReady` 将 Dock 图标换成 `internal/appicon/assets/anime-02a.png`（写字）。关窗但进程仍运行时保持写字，退出后恢复默认图标。`.md` 和 `.markdown` 单独引用 `build/document.png`，继续使用圆角写字图。

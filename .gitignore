@@ -5,4 +5,5 @@ frontend/wailsjs/
 /output/
 /build/*
 !/build/appicon.png
+!/build/document.png
 !/build/darwin/

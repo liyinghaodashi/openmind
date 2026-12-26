@@ -7,13 +7,20 @@ import (
 	"testing"
 )
 
-func TestPackagedIconMatchesDockIcon(t *testing.T) {
+func TestApplicationAndDocumentIcons(t *testing.T) {
 	packaged, err := os.ReadFile("../../build/appicon.png")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Equal(packaged, animePNG) {
-		t.Fatal("packaged application/document icon must match the rounded Dock icon")
+	if bytes.Equal(packaged, animePNG) {
+		t.Fatal("launching the application must change the Dock icon")
+	}
+	document, err := os.ReadFile("../../build/document.png")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(document, animePNG) {
+		t.Fatal("document icon must match the rounded Dock icon")
 	}
 }
 
