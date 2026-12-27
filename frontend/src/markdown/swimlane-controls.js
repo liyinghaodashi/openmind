@@ -1,3 +1,4 @@
+import {colorControl} from './flowchart-color.js';
 import {moveToSection,removeSection,sectionEditor} from './flowchart-section.js';
 import {createBlockDrag} from './block-drag.js';
 import {compactNodeLabel,positionControl} from './flowchart-position.js';
@@ -153,6 +154,7 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover,prepareMove){
         rows.push(row);
       }
       panel.replaceChildren(heading,...rows,connection);
+      if(diagram.type==='flowchart')panel.append(colorControl(inspected,onInsert,add.disabled));
       const position=positionControl(diagram,inspected,onInsert,add.disabled);
       if(position)panel.append(position);
     }else if(panelOpen){
@@ -274,6 +276,7 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover,prepareMove){
   function show(geometry,keepOpen=false){
     const activePicker=actions.contains(document.activeElement)&&document.activeElement.getAttribute('aria-controls');
     const focusedControl=document.activeElement.closest('.markdown-block-layout button');
+    const focusedColor=document.activeElement.closest('.markdown-flow-color button');
     const restorePositionFocus=panel.contains(document.activeElement)&&document.activeElement.closest('.markdown-flow-position');
     cancelEdit?.();
     cancelEdit=undefined;
@@ -325,7 +328,8 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover,prepareMove){
     }
     select(items.find(item=>item.id===selected?.id&&item.kind===selected.kind));
     if(activePicker)actions.querySelector('[aria-controls="'+activePicker+'"]')?.focus({preventScroll:true});
-    if(focusedControl){
+    if(focusedColor)panel.querySelector('.markdown-flow-color [value="'+focusedColor.value+'"]')?.focus({preventScroll:true});
+    else if(focusedControl){
       const menu=focusedControl.getAttribute('aria-controls');
       const control=menu?panel.querySelector('[aria-controls="'+menu+'"]'):panel.querySelector('.markdown-block-directions [value="'+focusedControl.value+'"]');
       (control||panel.querySelector('[aria-controls="block-column-options"]'))?.focus({preventScroll:true});
@@ -356,7 +360,7 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover,prepareMove){
     flow.setReadOnly(value);
     for(const button of actions.querySelectorAll('.markdown-mermaid-type button'))button.disabled=value;
     deleteItem.disabled=newLane.disabled=add.disabled=value;
-    for(const button of panel.querySelectorAll('.markdown-remove-connection,.markdown-edge-label,.markdown-section-name,.markdown-flow-position button'))button.disabled=value;
+    for(const button of panel.querySelectorAll('.markdown-remove-connection,.markdown-edge-label,.markdown-section-name,.markdown-flow-color button,.markdown-flow-position button'))button.disabled=value;
     panel.querySelector('.markdown-block-layout')?.setReadOnly(value);
   }};
 }

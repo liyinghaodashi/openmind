@@ -529,7 +529,7 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
       if(event.target===viewer||event.target===document.body||viewport.contains(event.target))tree.handleShortcut(event);
       return;
     }
-    if(event.key!=='Tab'||!preview?.geometry||event.target.closest('.markdown-lane-actions .markdown-mermaid-type,.markdown-flow-position'))return;
+    if(event.key!=='Tab'||!preview?.geometry||event.target.closest('.markdown-lane-actions .markdown-mermaid-type,.markdown-flow-position,.markdown-flow-color'))return;
     event.preventDefault();
     if(!event.repeat)lanes.addNode(true);
   });
