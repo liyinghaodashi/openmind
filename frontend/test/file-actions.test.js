@@ -42,7 +42,7 @@ function setup(t,overrides={},entry={path:'后端/想法.mind.md',name:'想法.m
 test('右键菜单限制在窗口内，Escape 关闭并返回原文件',t=>{
   const ui=setup(t);ui.show();
   assert.equal(ui.menu.hidden,false);assert.equal(ui.menu.style.left,'232px');assert.equal(ui.menu.style.top,'212px');
-  assert.equal(document.activeElement,ui.newFileButton);
+  assert.equal(document.activeElement,ui.renameButton);
   const escape=new Event('keydown',{cancelable:true});escape.key='Escape';ui.menu.dispatchEvent(escape);
   assert.equal(ui.menu.hidden,true);assert.equal(document.activeElement,ui.row);assert.equal(ui.row.classes.has('context-target'),false);
   assert.deepEqual(ui.calls,[]);
@@ -103,17 +103,27 @@ test('文件夹右键支持重命名和删除，删除提示包含全部内容',
   assert.deepEqual(ui.calls.at(-2),['delete','后端']);
 });
 
-for(const entry of [{path:'后端/笔记',name:'笔记',directory:true},{path:'后端/想法.md',name:'想法.md',directory:false},{path:'想法.md',name:'想法.md',directory:false}]) {
-  test(`右键 ${entry.path} 按目标目录新建文件与文件夹`,async t=>{
-    const ui=setup(t,{},entry);
-    const parent=entry.directory?entry.path:entry.path.includes('/')?'后端':'';
-    ui.show();ui.newFileButton.dispatchEvent(new Event('click'));await ui.settle();
-    assert.equal(ui.menu.hidden,true);assert.equal(ui.controller.active,false);
-    ui.show();ui.newFolderButton.dispatchEvent(new Event('click'));await ui.settle();
-    assert.deepEqual(ui.calls,[['create',false,parent],['create',true,parent]]);
-    assert.equal(ui.rename.dialog.open,undefined);assert.equal(ui.deletion.dialog.open,undefined);
+for(const path of ['想法.md','后端/想法.mind.md']) {
+  test(`右键文件 ${path} 隐藏新建操作`,t=>{
+    const ui=setup(t,{},{path,name:path.split('/').pop(),directory:false});
+    ui.show();
+    assert.equal(ui.newFileButton.hidden,true);
+    assert.equal(ui.newFolderButton.hidden,true);
+    ui.newFileButton.dispatchEvent(new Event('click'));
+    assert.deepEqual(ui.calls,[]);
   });
 }
+
+test('右键文件夹可在该目录新建文件与文件夹',async t=>{
+  const ui=setup(t,{},{path:'后端/笔记',name:'笔记',directory:true});
+  ui.show();
+  assert.equal(ui.newFileButton.hidden,false);
+  assert.equal(ui.newFolderButton.hidden,false);
+  ui.newFileButton.dispatchEvent(new Event('click'));await ui.settle();
+  assert.equal(ui.menu.hidden,true);assert.equal(ui.controller.active,false);
+  ui.show();ui.newFolderButton.dispatchEvent(new Event('click'));await ui.settle();
+  assert.deepEqual(ui.calls,[['create',false,'后端/笔记'],['create',true,'后端/笔记']]);
+});
 
 test('文件树空白处新建在根目录，键盘跳过重命名和删除',async t=>{
   const ui=setup(t),tree=new Element();tree.closest=()=>null;

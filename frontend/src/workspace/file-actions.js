@@ -20,7 +20,9 @@ export function mountFileActions({menu,renameDialog,deleteDialog,begin,finish,cr
     menu.setAttribute('aria-label',entry?entry.name+'的文件操作':'工作区文件操作');
     for(const button of buttons){
       const action=button.dataset.action;
-      button.hidden=['favorite','open-right'].includes(action)?(!entry||entry.directory):!entry&&['rename','delete'].includes(action);
+      if(action==='favorite'||action==='open-right')button.hidden=!entry||entry.directory;
+      else if(action==='new-file'||action==='new-folder')button.hidden=!!entry&&!entry.directory;
+      else button.hidden=!entry;
       if(action==='favorite'&&!button.hidden)button.setAttribute('aria-checked',String(isFavorite(entry.path)));
     }
     menu.hidden=false;menu.style.left='0px';menu.style.top='0px';
@@ -48,9 +50,9 @@ export function mountFileActions({menu,renameDialog,deleteDialog,begin,finish,cr
       return;
     }
     if(action==='new-file'||action==='new-folder') {
-      if(activeEntry)return;
+      if(activeEntry||(entry&&!entry.directory))return;
       activeEntry=entry||{};
-      const parent=entry?.directory?entry.path:entry?.path.includes('/')?entry.path.slice(0,entry.path.lastIndexOf('/')):'';
+      const parent=entry?.path??'';
       try{await create(action==='new-folder',parent)}
       catch(error){onError(error)}
       finally{activeEntry=null}
