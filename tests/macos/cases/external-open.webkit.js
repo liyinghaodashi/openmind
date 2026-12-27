@@ -36,7 +36,16 @@ try{
   await waitFor(()=>row('目标/文件.md'));
   drop(row('目标/文件.md'),'/外部/导图.mind.md');
   await waitFor(()=>row('目标/导图.mind.md'));
-  drop($('sidebar-title'),'/外部/根目录.markdown');
+  const title=$('sidebar-title'),header=title.parentElement,actions=header.querySelector('.sidebar-actions');
+  const position=()=>[actions.getBoundingClientRect().left,actions.getBoundingClientRect().top,$('file-tree').getBoundingClientRect().top].join(',');
+  const before=position(),normal=getComputedStyle(title).backgroundColor;
+  const over=new Event('dragover',{bubbles:true,cancelable:true});
+  Object.defineProperty(over,'dataTransfer',{value:{types:['Files']}});
+  $('file-tree').dispatchEvent(over);
+  assert(getComputedStyle(title).backgroundColor!==normal&&getComputedStyle(title).borderRadius==='7px','根目录名称未显示圆角高亮');
+  assert(getComputedStyle(header).boxShadow==='none'&&position()===before,'根目录高亮出现外框或移动了工具栏');
+  drop(title,'/外部/根目录.markdown');
+  assert(getComputedStyle(title).backgroundColor===normal&&position()===before,'松手后根目录高亮未恢复');
   await waitFor(()=>row('根目录.markdown'));
   assert(copies.length===3&&copies.every(([root])=>root==='/fixture-only')&&copies.map(c=>c[1]).join('|')==='目标|目标|','拖入目录错误');
   assert(state.snapshot.path==='源/子/想法.mind.md','复制改变了当前文档');
