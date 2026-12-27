@@ -1,4 +1,3 @@
-import {colorNodeId} from './flowchart-color.js';
 import {removePositions} from './flowchart-position.js';
 import {recoverSwimlaneOrder} from './swimlane-order.js';
 
@@ -54,7 +53,7 @@ export function removeSwimlaneItem(source,item,parse){
       if(/^\s*(?:swimlane-beta|flowchart|graph)\b/i.test(line))inDiagram=true;
       continue;
     }
-    if(before.type==='flowchart'&&removed.has(colorNodeId(line)))continue;
+    if(before.type==='flowchart'&&removed.has(/^\s*style\s+(\S+)\s+(?:fill|stroke):\s*#[\da-f]{6}\s*;?\s*$/i.exec(line)?.[1]))continue;
     const next=pruneStatement(line,removed);
     if(next||!line)output.push(next);
   }

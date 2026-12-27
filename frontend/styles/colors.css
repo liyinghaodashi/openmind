@@ -1,12 +1,12 @@
 :root {
-  --color-flow-red: #ff8985;
-  --color-flow-orange: #ffae60;
-  --color-flow-yellow: #ffda55;
-  --color-flow-green: #90df79;
-  --color-flow-teal: #50d8c1;
-  --color-flow-blue: #76baff;
-  --color-flow-purple: #b69aff;
-  --color-flow-pink: #ff97c7;
+  --color-flow-red: #ef4444;
+  --color-flow-orange: #f97316;
+  --color-flow-yellow: #e5aa00;
+  --color-flow-green: #30b54a;
+  --color-flow-teal: #00af9b;
+  --color-flow-blue: #3085ff;
+  --color-flow-purple: #9355ed;
+  --color-flow-pink: #ed4897;
   --color-branch-fill: #e4e4e7;
   --color-code-border: #e1e4e8;
   --color-danger: #b42318;

@@ -4,13 +4,13 @@ const palette=[
   ['天蓝','--color-flow-blue'],['紫色','--color-flow-purple'],['粉色','--color-flow-pink']
 ];
 
-export function colorNodeId(line){
-  return /^\s*style\s+(\S+)\s+fill:\s*#[\da-f]{6}\s*;?\s*$/i.exec(line)?.[1];
+function borderNodeId(line){
+  return /^\s*style\s+(\S+)\s+stroke:\s*#[\da-f]{6}\s*;?\s*$/i.exec(line)?.[1];
 }
 
 export function setNodeColor(source,id,color){
-  const lines=source.split('\n').filter(line=>colorNodeId(line)!==id);
-  if(color)lines.splice(lines.at(-1)===''?lines.length-1:lines.length,0,'  style '+id+' fill:'+color);
+  const lines=source.split('\n').filter(line=>borderNodeId(line)!==id);
+  if(color)lines.splice(lines.at(-1)===''?lines.length-1:lines.length,0,'  style '+id+' stroke:'+color);
   return lines.join('\n');
 }
 
@@ -18,7 +18,7 @@ export function colorControl(item,onEdit,readOnly){
   const section=document.createElement('section');
   section.className='markdown-flow-color';
   const title=document.createElement('h2');
-  title.textContent='节点颜色';
+  title.textContent='节点边框颜色';
   const row=document.createElement('div');
   row.setAttribute('role','group');
   row.setAttribute('aria-label',title.textContent);
@@ -31,9 +31,9 @@ export function colorControl(item,onEdit,readOnly){
     button.setAttribute('aria-label',name);
     button.value=token?theme.getPropertyValue(token).trim().toLowerCase():'';
     if(token)button.style.backgroundColor=button.value;
-    button.setAttribute('aria-pressed',String(button.value===item.fill));
+    button.setAttribute('aria-pressed',String(button.value===item.stroke));
     button.addEventListener('click',()=>{
-      if(button.value===item.fill)return;
+      if(button.value===item.stroke)return;
       onEdit((source,parse)=>{
         const next=setNodeColor(source,item.id,button.value);
         if(next===source)return source;
@@ -45,7 +45,7 @@ export function colorControl(item,onEdit,readOnly){
           }
           return next;
         }catch{return}
-      },'无法安全修改颜色，请在 Mermaid 原文中调整节点样式。');
+      },'无法安全修改边框颜色，请在 Mermaid 原文中调整节点样式。');
     });
     row.append(button);
     return button;
