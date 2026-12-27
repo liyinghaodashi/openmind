@@ -59,3 +59,23 @@ for (const direction of ['LR', 'RL']) {
     });
   }
 }
+
+test('并排分区跨区直连时保持两列坐标，受阻或需要标签时保留绕行', () => {
+  const graph = 'flowchart TD\nsubgraph S[service - hr]\nA[biz]\nB[api]\nend\n' +
+    'subgraph T[server - raw]\nC[biz]\nD[api]\nend\nU[ui - hr] --> A\nV[ui - raw] --> C\n';
+  const flowchart = {curve:'linear', openMindSections:[['S','TB'],['T','TB']], rankSpacing:64, nodeSpacing:36};
+  const draw = (edge, source = graph) => render(source + edge, {config:{flowchart}}).svg;
+  const coords = svg => svg.match(/data-id="[ABCDUV]" transform="translate\([^)]+\)"/g);
+  const before = coords(draw(''));
+  assert.equal(before.length, 6);
+  for (const [from, to] of [['A','D'], ['D','A']]) {
+    const svg = draw(from + ' --> ' + to);
+    assert.deepEqual(coords(svg), before);
+    assert.match(svg, new RegExp('data-id="L_' + from + '_' + to + '_0"><path d="M[0-9.,]+L[0-9.,]+"'));
+  }
+  const labeled = draw('A -->|调用| D');
+  assert.match(labeled, /调用/);
+  assert.match(labeled, /data-id="L_A_D_0"><path d="M[0-9.,]+L[0-9.,]+L/);
+  const blocked = draw('A --> F', graph.replace('D[api]', 'D[很宽很宽很宽很宽很宽的中间节点]\nF'));
+  assert.match(blocked, /data-id="L_A_F_0"><path d="M[0-9.,]+L[0-9.,]+L/);
+});

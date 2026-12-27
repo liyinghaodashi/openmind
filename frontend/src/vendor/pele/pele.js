@@ -287,7 +287,8 @@ function layoutPositionedFlowchart(nodes, edges, direction, options, indices, pl
       previous.set(parent, index);
     });
   }
-  const bounds = Ln(nodes, edges, direction, options);
+  const bounds = layoutParallelSections(nodes, edges, direction, options, arrangedSections)
+    ?? Ln(nodes, edges, direction, options);
   edges.length = edgeCount;
   for (let i = 0; i < nodeCount; i++) {
     if (nodes[i].parent >= nodeCount) nodes[i].parent = nodes[nodes[i].parent].parent;
@@ -295,6 +296,69 @@ function layoutPositionedFlowchart(nodes, edges, direction, options, indices, pl
   nodes.length = nodeCount;
   alignFlowchartSections(nodes, edges, direction);
   return bounds;
+}
+
+// 先按各分区自身的连线试排，避免跨区引用把并排的分区推到下一层。
+function layoutParallelSections(nodes, edges, direction, options, arranged) {
+  if (!options.straight || arranged.size < 2) return;
+  const links = new Map(), pairs = new Set();
+  for (const edge of edges) {
+    const a = nodes[edge.src], b = nodes[edge.dst];
+    if (a.isGroup || b.isGroup || a.parent === b.parent ||
+        !arranged.has(a.parent) || !arranged.has(b.parent) ||
+        nodes[a.parent].parent !== nodes[b.parent].parent) continue;
+    if (edge.labelW || edge.minlen > 1) return;
+    const key = Math.min(edge.src, edge.dst) + ':' + Math.max(edge.src, edge.dst);
+    if (pairs.has(key)) return;
+    pairs.add(key);
+    links.set(edge, null);
+  }
+  if (!links.size) return;
+  const trial = nodes.map(node => ({...node}));
+  const local = edges.filter(edge => !links.has(edge)).map(edge => ({...edge, route:[]}));
+  const bounds = Ln(trial, local, direction, options);
+  for (const edge of links.keys()) {
+    const a = trial[edge.src], b = trial[edge.dst];
+    const first = trial[a.parent], second = trial[b.parent];
+    const layout = flowchartParentDirection(trial, first.parent, direction);
+    const axis = layout === 'LR' || layout === 'RL' ? 'x' : 'y';
+    if (Math.abs(first[axis] - second[axis]) * 2 >=
+        (axis === 'x' ? first.w + second.w : first.h + second.h)) return;
+    const route = directSectionRoute(trial, local, a, b);
+    if (!route) return;
+    links.set(edge, route);
+  }
+  trial.forEach((node, index) => Object.assign(nodes[index], node));
+  let index = 0;
+  for (const edge of edges) {
+    if (links.has(edge)) edge.route = links.get(edge);
+    else Object.assign(edge, local[index++]);
+  }
+  return bounds;
+}
+
+function directSectionRoute(nodes, edges, a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const vertical = Math.abs(dy) > (a.h + b.h) / 2 + 16;
+  const port = (node, sign) => {
+    const offset = (delta, size) => sign * Math.sign(delta) * Math.min(Math.abs(delta) / 4, Math.max(0, size / 2 - 10));
+    return vertical
+      ? [node.x + offset(dx, node.w), node.y + sign * Math.sign(dy) * node.h / 2, 0]
+      : [node.x + sign * Math.sign(dx) * node.w / 2, node.y + offset(dy, node.h), 1];
+  };
+  const start = port(a, 1), end = port(b, -1);
+  const [x, y] = start, vx = end[0] - x, vy = end[1] - y;
+  if (!vertical && vx * Math.sign(dx) < 16) return;
+  const crosses = (cx, cy, w, h) => KR(x, y, vx, vy,
+    cx - w / 2 - 4, cy - h / 2 - 4, cx + w / 2 + 4, cy + h / 2 + 4);
+  const ancestors = new Set();
+  for (const node of [a, b]) {
+    for (let i = node.parent; i >= 0 && !ancestors.has(i); i = nodes[i].parent) ancestors.add(i);
+  }
+  if (nodes.some((node, i) => node !== a && node !== b && !ancestors.has(i) &&
+      crosses(node.x, node.y, node.w, node.h))) return;
+  if (edges.some(edge => edge.labelW && crosses(edge.labelX, edge.labelY, edge.labelW, edge.labelH))) return;
+  return [...start, ...end];
 }
 
 function flowchartParentDirection(nodes, parent, direction) {
