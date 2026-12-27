@@ -28,31 +28,18 @@ export function arrangementControl(diagram, item, onEdit, readOnly) {
   section.className = 'markdown-flow-position';
   const title = document.createElement('h2');
   title.textContent = '分区内排列';
-  const row = document.createElement('div');
-  row.className = 'markdown-block-directions markdown-section-arrangement';
-  row.setAttribute('role', 'group');
-  row.setAttribute('aria-label', title.textContent);
   const current = diagram.positions.arrangements.get(item.id) ?? '';
-  for (const [value, label] of [['', '自动'], ['LR', '左右排列'], ['TB', '上下排列']]) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.value = value;
-    button.textContent = label;
-    button.disabled = readOnly;
-    button.setAttribute('aria-pressed', String(value === current));
-    button.addEventListener('click', () => {
-      if (value !== current) onEdit(source => setArrangement(source, item.id, value));
-    });
-    row.append(button);
-  }
-  row.addEventListener('keydown', event => {
-    if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
-    event.preventDefault();
-    event.stopPropagation();
-    const buttons = [...row.children], step = event.key === 'ArrowRight' ? 1 : -1;
-    buttons[(buttons.indexOf(event.target) + step + buttons.length) % buttons.length].focus();
+  const choices = [
+    {value:'', label:'自动'},
+    {value:'LR', label:'左右排列'},
+    {value:'TB', label:'上下排列'}
+  ];
+  const picker = createDiagramPicker(title.textContent, 'mermaid-arrangement-options', choices, value => {
+    if (value !== current) onEdit(source => setArrangement(source, item.id, value));
   });
-  section.append(title, row);
+  picker.setValue(current);
+  picker.trigger.disabled = readOnly;
+  section.append(title, picker.element);
   return section;
 }
 

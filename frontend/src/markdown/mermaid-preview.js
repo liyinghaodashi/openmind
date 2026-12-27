@@ -27,7 +27,8 @@ function ensureSwimlaneLength(root, direction) {
 function maskFlowchartEdges(root) {
   const edges = root.querySelector('.pele-edges');
   const backgrounds = root.querySelectorAll('.pele-edge-label > rect');
-  if (!edges || !backgrounds.length) return;
+  const outlines = root.querySelectorAll('.pele-cluster-title > [fill="none"][stroke]');
+  if (!edges || (!backgrounds.length && !outlines.length)) return;
 
   const mask = root.ownerDocument.createElementNS(root.namespaceURI, 'mask');
   mask.id = 'flowchart-label-gaps';
@@ -41,7 +42,13 @@ function maskFlowchartEdges(root) {
     rect.setAttribute('fill', 'black');
     mask.append(rect);
   }
+  for (const outline of outlines) {
+    outline.setAttribute('fill', 'black');
+    outline.setAttribute('stroke', 'black');
+    mask.append(outline);
+  }
   root.prepend(mask);
+  if (outlines.length) root.querySelector('.pele-casings')?.setAttribute('mask', 'url(#flowchart-label-gaps)');
   edges.setAttribute('mask', 'url(#flowchart-label-gaps)');
 }
 

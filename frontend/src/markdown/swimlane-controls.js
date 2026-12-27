@@ -277,9 +277,9 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover,prepareMove){
   }
   function show(geometry,keepOpen=false){
     const activePicker=actions.contains(document.activeElement)&&document.activeElement.getAttribute('aria-controls');
-    const focusedControl=document.activeElement.closest('.markdown-block-layout button,.markdown-section-arrangement button');
+    const focusedControl=document.activeElement.closest('.markdown-block-layout button');
     const focusedColor=document.activeElement.closest('.markdown-flow-color button');
-    const restorePositionFocus=panel.contains(document.activeElement)&&document.activeElement.closest('.markdown-flow-position');
+    const focusedPicker=panel.contains(document.activeElement)&&document.activeElement.closest('.markdown-flow-position')?.querySelector('[aria-haspopup=listbox]')?.getAttribute('aria-controls');
     cancelEdit?.();
     cancelEdit=undefined;
     cancelDrag();
@@ -336,7 +336,7 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover,prepareMove){
       const menu=focusedControl.getAttribute('aria-controls');
       const control=menu?panel.querySelector('[aria-controls="'+menu+'"]'):panel.querySelector('.markdown-block-directions [value="'+focusedControl.value+'"]');
       (control||panel.querySelector('[aria-controls="block-column-options"]'))?.focus({preventScroll:true});
-    }else if(restorePositionFocus)panel.querySelector('.markdown-flow-position [aria-haspopup=listbox]')?.focus({preventScroll:true});
+    }else if(focusedPicker)panel.querySelector('[aria-controls="'+focusedPicker+'"]')?.focus({preventScroll:true});
   }
   function showStatus(text){
     panelOpen=true;
