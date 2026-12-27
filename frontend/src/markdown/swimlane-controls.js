@@ -122,7 +122,7 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover,prepareMove){
       if(panelOpen)showStatus('当前图表暂无可用操作');
     }else if(diagram.type==='flowchart'&&inspected?.kind==='group'){
       panel.replaceChildren(...sectionEditor(inspected,add.disabled,onInsert),
-        colorControl(inspected,onInsert,add.disabled,'stroke'),colorControl(inspected,onInsert,add.disabled,'fill'));
+        colorControl(inspected,onInsert,add.disabled));
       const position=positionControl(diagram,inspected,onInsert,add.disabled);
       if(position)panel.append(position);
     }else if(inspected){
@@ -330,7 +330,7 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover,prepareMove){
     }
     select(items.find(item=>item.id===selected?.id&&item.kind===selected.kind));
     if(activePicker)actions.querySelector('[aria-controls="'+activePicker+'"]')?.focus({preventScroll:true});
-    if(focusedColor)panel.querySelector('.markdown-flow-color [data-property="'+focusedColor.dataset.property+'"][value="'+focusedColor.value+'"]')?.focus({preventScroll:true});
+    if(focusedColor)panel.querySelector('.markdown-flow-color [value="'+focusedColor.value+'"]')?.focus({preventScroll:true});
     else if(focusedControl){
       const menu=focusedControl.getAttribute('aria-controls');
       const control=menu?panel.querySelector('[aria-controls="'+menu+'"]'):panel.querySelector('.markdown-block-directions [value="'+focusedControl.value+'"]');

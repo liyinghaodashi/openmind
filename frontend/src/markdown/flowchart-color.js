@@ -15,13 +15,12 @@ export function setNodeColor(source,id,color,property='stroke'){
   return lines.join('\n');
 }
 
-export function colorControl(item,onEdit,readOnly,property='stroke'){
+export function colorControl(item,onEdit,readOnly){
   const group=item.kind==='group';
-  const alpha=group?sectionAlpha[property]:'';
   const section=document.createElement('section');
   section.className='markdown-flow-color';
   const title=document.createElement('h2');
-  title.textContent=group?(property==='stroke'?'分区边框颜色':'分区背景颜色'):'节点边框颜色';
+  title.textContent=group?'分区颜色':'节点边框颜色';
   const row=document.createElement('div');
   row.setAttribute('role','group');
   row.setAttribute('aria-label',title.textContent);
@@ -32,14 +31,18 @@ export function colorControl(item,onEdit,readOnly,property='stroke'){
     button.disabled=readOnly;
     button.title=name;
     button.setAttribute('aria-label',name);
-    button.dataset.property=property;
-    button.value=token?theme.getPropertyValue(token).trim().toLowerCase()+alpha:'';
-    if(token)button.style.backgroundColor=button.value;
-    button.setAttribute('aria-pressed',String(button.value===item[property]));
+    const color=token?theme.getPropertyValue(token).trim().toLowerCase():'';
+    const stroke=group&&color?color+sectionAlpha.stroke:color;
+    const fill=group&&color?color+sectionAlpha.fill:'';
+    button.value=stroke;
+    if(token)button.style.backgroundColor=stroke;
+    const selected=stroke===item.stroke&&(!group||fill===item.fill);
+    button.setAttribute('aria-pressed',String(selected));
     button.addEventListener('click',()=>{
-      if(button.value===item[property])return;
+      if(selected)return;
       onEdit((source,parse)=>{
-        const next=setNodeColor(source,item.id,button.value,property);
+        const bordered=setNodeColor(source,item.id,stroke);
+        const next=group?setNodeColor(bordered,item.id,fill,'fill'):bordered;
         if(next===source)return source;
         try{
           const before=parse(source),after=parse(next);

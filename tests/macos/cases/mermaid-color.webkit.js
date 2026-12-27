@@ -40,15 +40,15 @@ try{
   assert(documentFile.source===original,'默认色应恢复原文');
   const selectGroup=()=>viewer.querySelector('[data-kind="group"][data-id="service"]').dispatchEvent(new MouseEvent('click',{bubbles:true}));
   selectGroup();
-  const swatches=property=>viewer.querySelectorAll('.markdown-flow-color button[data-property="'+property+'"]');
-  const choose=async(property,index)=>{
-    const button=swatches(property)[index];
+  assert(colors().length===9&&viewer.querySelector('.markdown-flow-color h2').textContent==='分区颜色','分区只显示一组色板');
+  const choose=async index=>{
+    const button=colors()[index];
     button.focus();button.click();await settle();await state.queue.drain();
-    assert(swatches(property)[index].getAttribute('aria-pressed')==='true','分区色板应更新选中项 '+property);
+    assert(colors()[index].getAttribute('aria-pressed')==='true','分区色板应更新选中项');
     return button.value;
   };
-  const border=await choose('stroke',6);
-  const background=await choose('fill',4);
+  const border=await choose(6);
+  const background=border.slice(0,7)+'1a';
   const coloredUrl=viewer.querySelector('.markdown-mermaid-expanded image').getAttribute('href');
   const colored=new DOMParser().parseFromString(await (await fetch(coloredUrl)).text(),'image/svg+xml');
   const rect=colored.querySelector('.pele-cluster[data-id="service"] rect');
@@ -56,10 +56,13 @@ try{
   assert(rect.getAttribute('style').includes('fill:'+background)&&background.endsWith('1a'),'分区背景应为浅色');
   assert(!colored.querySelector('.pele-node[data-id="biz"] rect').style.fill,'不应改变分区内节点');
   await openDocument('根.md');await openDocument(path);await settle();await open();selectGroup();
-  assert(swatches('stroke')[6].getAttribute('aria-pressed')==='true'&&swatches('fill')[4].getAttribute('aria-pressed')==='true','重开应保留分区颜色');
-  await choose('stroke',0);
-  assert(documentFile.source.includes('style service fill:'+background),'重置边框应保留背景');
-  await choose('fill',0);
+  assert(colors()[6].getAttribute('aria-pressed')==='true','重开应保留分区颜色');
+  const saved=documentFile.source;
+  await choose(3);
+  colors()[3].dispatchEvent(new KeyboardEvent('keydown',{key:'z',metaKey:true,bubbles:true,cancelable:true}));
+  await settle();await state.queue.drain();
+  assert(documentFile.source===saved,'一次撤销应同时恢复边框和背景');
+  await choose(0);
   assert(documentFile.source===original,'恢复分区默认色应还原源码');
   window.webkit.messageHandlers.result.postMessage({passed:true,message:'PASS: flowchart node and section colors'});
 }catch(error){window.webkit.messageHandlers.result.postMessage({passed:false,message:error.message})}
