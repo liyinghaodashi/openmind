@@ -262,6 +262,7 @@ const fileTreeDrag=mountFileTreeDrag({
   canDrag:()=>!!state.workspace&&!preview&&!state.navigating&&!state.checking&&!state.closing&&!state.blocked&&!state.composing&&!state.fileMoving&&!state.nodeDragging&&!addingChild&&!deletingNode&&!movingNode&&!fileActions.active&&!document.querySelector('dialog[open]')&&!document.body.classList.contains('settings-open'),
   beforeDrag:()=>{fileActions.closeMenu();closeWorkspaceMenu();if(state.snapshot&&!isMindMapPath(state.snapshot.path)&&!state.sourceOpen)markdown.flush()},
   move:relocateEntry,
+  dragOut:path=>call('DragFile',path),
   onState:active=>{
     state.fileDragging=active;
     if(active){fileTree.cancelRefresh();setEditorsReadOnly()}

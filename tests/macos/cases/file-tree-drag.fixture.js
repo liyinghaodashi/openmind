@@ -31,6 +31,7 @@
       if(edit.session!==snapshot.session||edit.version!==snapshot.version)throw new Error('stale edit');
       fixture.calls.push(['save',snapshot.path]);snapshot.source=edit.text;snapshot.version++;return clone(snapshot);
     },
+    DragFile:async path=>{fixture.calls.push(['dragOut',path])},
     MoveEntry:async(source,parent)=>{
       fixture.calls.push(['move',source,parent]);
       const target=(parent?parent+'/':'')+source.split('/').pop();

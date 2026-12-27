@@ -49,6 +49,14 @@ try{
   document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));await settle();
   assert(!state.fileDragging&&!document.querySelector('.file-drag-ghost')&&moves().length===originalCount,'Escape must cancel without moving');
 
+  const outside=()=>pointer('pointermove',tree,{x:-20,y:150});
+  const exports=()=>fixture.calls.filter(call=>call[0]==='dragOut');
+  start('源');outside();pointer('pointercancel',tree);await settle();
+  assert(!exports().length,'Folders remain internal');
+  start('源/笔记.md');over(row('目标'));outside();outside();await drop(row('目标'));
+  assert(exports().length===1&&exports()[0][1]==='源/笔记.md','Export the dragged document exactly once');
+  assert(!state.fileDragging&&!document.querySelector('.file-drag-ghost')&&moves().length===originalCount,'External drag must clear the internal target without moving');
+
   start('根.md');over(row('目标'));await drop(row('目标'));
   assert(fixture.documents.has('目标/根.md')&&!row('根.md'),'Drop into collapsed folder must move file');
   assert(!state.expanded.has('目标')&&!row('目标/根.md'),'Drop must keep destination folder collapsed');

@@ -8,7 +8,7 @@ export function canDropEntry(entry,directory) {
   return directory!==parent&&(!entry.directory||directory!==entry.path&&!directory.startsWith(entry.path+'/'));
 }
 
-export function mountFileTreeDrag({tree,rootTarget,rootLabel,canDrag,beforeDrag,move,onState,onError}) {
+export function mountFileTreeDrag({tree,rootTarget,rootLabel,canDrag,beforeDrag,move,dragOut,onState,onError}) {
   let drag=null,ghost=null,highlight=null,frame=null,suppressClick=false;
 
   function targetAt(x,y) {
@@ -78,7 +78,14 @@ export function mountFileTreeDrag({tree,rootTarget,rootLabel,canDrag,beforeDrag,
       rootTarget.classList.add('file-root-target');rootLabel.textContent='移到根目录';
       tree.setPointerCapture(event.pointerId);onState(true);tick();
     }
-    event.preventDefault();updateTarget();
+    event.preventDefault();
+    if(!drag.entry.directory&&(drag.x<0||drag.y<0||drag.x>=window.innerWidth||drag.y>=window.innerHeight)){
+      const path=drag.entry.path;
+      stop();
+      void dragOut(path).catch(onError);
+      return;
+    }
+    updateTarget();
   },{capture:true,passive:false});
   document.addEventListener('pointerup',event=>stop(true,event),true);
   document.addEventListener('pointercancel',event=>stop(false,event),true);
