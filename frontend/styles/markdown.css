@@ -215,7 +215,7 @@
 .markdown-swimlane-headers [data-kind]{fill:var(--color-transparent);pointer-events:all;cursor:pointer}
 .markdown-swimlane-headers :is([data-kind=node],[data-kind=group]):focus{outline:none}
 .markdown-swimlane-headers [data-kind]:hover{fill:var(--color-diagram-hit-hover)}
-.markdown-swimlane-headers [data-kind][aria-pressed=true],.markdown-swimlane-headers [data-kind]:focus-visible{fill:var(--color-diagram-selected);stroke:var(--color-gray-71);stroke-width:1.5px;vector-effect:non-scaling-stroke}
+.markdown-swimlane-headers [data-kind][aria-pressed=true],.markdown-swimlane-headers [data-kind]:focus-visible{fill:var(--color-diagram-selected);stroke:var(--section-stroke,var(--color-gray-71));stroke-width:1.5px;vector-effect:non-scaling-stroke}
 .markdown-lane-actions{display:flex;gap:6px}
 .markdown-lane-actions:has(.markdown-mermaid-type){flex-wrap:wrap}
 .markdown-lane-actions .markdown-mermaid-type{max-width:100%;--mermaid-control-fill:var(--color-diagram-option)}

@@ -187,7 +187,10 @@ export function createMermaidPreview({render, parse, detectType}, source, {dragP
           if(!rect||!section)continue;
           const attributes={rx:9};
           for(const key of ['x','y','width','height'])attributes[key]=rect.getAttribute(key);
-          groups.push({kind:'group',tag:'rect',id,label:cluster.querySelector('.pele-cluster-label')?.textContent||section.title,attributes});
+          const styles=model.nodes.get(id)?.styles??[];
+          const color=key=>styles.findLast(style=>style.startsWith(key+':'))?.slice(key.length+1).trim().toLowerCase()??'';
+          groups.push({kind:'group',tag:'rect',id,stroke:color('stroke'),fill:color('fill'),
+            label:cluster.querySelector('.pele-cluster-label')?.textContent||section.title,attributes});
         }
       }
       const nodes = [];

@@ -1,3 +1,4 @@
+import {setNodeColor} from './flowchart-color.js';
 import {removePositions} from './flowchart-position.js';
 import {renameSwimlane} from './swimlane-label.js';
 
@@ -24,6 +25,7 @@ function sectionRange(lines,id){
 }
 
 export function removeSection(source,id,parse){
+  source=setNodeColor(setNodeColor(source,id,'','fill'),id,'');
   const lines=source.split('\n');
   const range=sectionRange(lines,id);
   if(!range)return;

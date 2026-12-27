@@ -121,7 +121,8 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover,prepareMove){
       panel.replaceChildren();
       if(panelOpen)showStatus('当前图表暂无可用操作');
     }else if(diagram.type==='flowchart'&&inspected?.kind==='group'){
-      panel.replaceChildren(...sectionEditor(inspected,add.disabled,onInsert));
+      panel.replaceChildren(...sectionEditor(inspected,add.disabled,onInsert),
+        colorControl(inspected,onInsert,add.disabled,'stroke'),colorControl(inspected,onInsert,add.disabled,'fill'));
       const position=positionControl(diagram,inspected,onInsert,add.disabled);
       if(position)panel.append(position);
     }else if(inspected){
@@ -295,6 +296,7 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover,prepareMove){
       positionHit(hit,item);
       hit.dataset.id=item.id;
       hit.dataset.kind=item.kind;
+      if(item.kind==='group'&&/^#[\da-f]{8}$/i.test(item.stroke))hit.style.setProperty('--section-stroke',item.stroke);
       if(diagram.type==='block')hit.classList.add('block-node');
       hit.setAttribute('role','button');
       hit.setAttribute('tabindex','0');
@@ -328,7 +330,7 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover,prepareMove){
     }
     select(items.find(item=>item.id===selected?.id&&item.kind===selected.kind));
     if(activePicker)actions.querySelector('[aria-controls="'+activePicker+'"]')?.focus({preventScroll:true});
-    if(focusedColor)panel.querySelector('.markdown-flow-color [value="'+focusedColor.value+'"]')?.focus({preventScroll:true});
+    if(focusedColor)panel.querySelector('.markdown-flow-color [data-property="'+focusedColor.dataset.property+'"][value="'+focusedColor.value+'"]')?.focus({preventScroll:true});
     else if(focusedControl){
       const menu=focusedControl.getAttribute('aria-controls');
       const control=menu?panel.querySelector('[aria-controls="'+menu+'"]'):panel.querySelector('.markdown-block-directions [value="'+focusedControl.value+'"]');

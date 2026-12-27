@@ -4,21 +4,24 @@ const palette=[
   ['天蓝','--color-flow-blue'],['紫色','--color-flow-purple'],['粉色','--color-flow-pink']
 ];
 
-function borderNodeId(line){
-  return /^\s*style\s+(\S+)\s+stroke:\s*#[\da-f]{6}\s*;?\s*$/i.exec(line)?.[1];
-}
+const sectionAlpha={stroke:'a6',fill:'1a'};
 
-export function setNodeColor(source,id,color){
-  const lines=source.split('\n').filter(line=>borderNodeId(line)!==id);
-  if(color)lines.splice(lines.at(-1)===''?lines.length-1:lines.length,0,'  style '+id+' stroke:'+color);
+export function setNodeColor(source,id,color,property='stroke'){
+  const lines=source.split('\n').filter(line=>{
+    const match=/^\s*style\s+(\S+)\s+(stroke|fill):\s*#[\da-f]{6}(?:[\da-f]{2})?\s*;?\s*$/i.exec(line);
+    return match?.[1]!==id||match[2].toLowerCase()!==property;
+  });
+  if(color)lines.splice(lines.at(-1)===''?lines.length-1:lines.length,0,'  style '+id+' '+property+':'+color);
   return lines.join('\n');
 }
 
-export function colorControl(item,onEdit,readOnly){
+export function colorControl(item,onEdit,readOnly,property='stroke'){
+  const group=item.kind==='group';
+  const alpha=group?sectionAlpha[property]:'';
   const section=document.createElement('section');
   section.className='markdown-flow-color';
   const title=document.createElement('h2');
-  title.textContent='节点边框颜色';
+  title.textContent=group?(property==='stroke'?'分区边框颜色':'分区背景颜色'):'节点边框颜色';
   const row=document.createElement('div');
   row.setAttribute('role','group');
   row.setAttribute('aria-label',title.textContent);
@@ -29,23 +32,28 @@ export function colorControl(item,onEdit,readOnly){
     button.disabled=readOnly;
     button.title=name;
     button.setAttribute('aria-label',name);
-    button.value=token?theme.getPropertyValue(token).trim().toLowerCase():'';
+    button.dataset.property=property;
+    button.value=token?theme.getPropertyValue(token).trim().toLowerCase()+alpha:'';
     if(token)button.style.backgroundColor=button.value;
-    button.setAttribute('aria-pressed',String(button.value===item.stroke));
+    button.setAttribute('aria-pressed',String(button.value===item[property]));
     button.addEventListener('click',()=>{
-      if(button.value===item.stroke)return;
+      if(button.value===item[property])return;
       onEdit((source,parse)=>{
-        const next=setNodeColor(source,item.id,button.value);
+        const next=setNodeColor(source,item.id,button.value,property);
         if(next===source)return source;
         try{
           const before=parse(source),after=parse(next);
-          if(before.nodes.size!==after.nodes.size)return;
+          if(group&&!after.subgraphLookup.has(item.id))return;
+          // Pele represents a styled subgraph with an extra node under the same ID.
+          const count=model=>model.nodes.size-Number(group&&model.nodes.has(item.id));
+          if(count(before)!==count(after))return;
           for(const [id,node] of before.nodes){
+            if(group&&id===item.id)continue;
             if(node.text!==after.nodes.get(id)?.text)return;
           }
           return next;
         }catch{return}
-      },'无法安全修改边框颜色，请在 Mermaid 原文中调整节点样式。');
+      },'无法安全修改颜色，请在 Mermaid 原文中调整样式。');
     });
     row.append(button);
     return button;

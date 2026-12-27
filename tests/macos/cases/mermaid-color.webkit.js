@@ -38,5 +38,28 @@ try{
   assert(colors()[2].getAttribute('aria-pressed')==='true','重开应保留颜色');
   colors()[0].click();await settle();await state.queue.drain();
   assert(documentFile.source===original,'默认色应恢复原文');
-  window.webkit.messageHandlers.result.postMessage({passed:true,message:'PASS: flowchart node colors'});
+  const selectGroup=()=>viewer.querySelector('[data-kind="group"][data-id="service"]').dispatchEvent(new MouseEvent('click',{bubbles:true}));
+  selectGroup();
+  const swatches=property=>viewer.querySelectorAll('.markdown-flow-color button[data-property="'+property+'"]');
+  const choose=async(property,index)=>{
+    const button=swatches(property)[index];
+    button.focus();button.click();await settle();await state.queue.drain();
+    assert(swatches(property)[index].getAttribute('aria-pressed')==='true','分区色板应更新选中项 '+property);
+    return button.value;
+  };
+  const border=await choose('stroke',6);
+  const background=await choose('fill',4);
+  const coloredUrl=viewer.querySelector('.markdown-mermaid-expanded image').getAttribute('href');
+  const colored=new DOMParser().parseFromString(await (await fetch(coloredUrl)).text(),'image/svg+xml');
+  const rect=colored.querySelector('.pele-cluster[data-id="service"] rect');
+  assert(rect.getAttribute('style').includes('stroke:'+border)&&border.endsWith('a6'),'分区边框应半透明');
+  assert(rect.getAttribute('style').includes('fill:'+background)&&background.endsWith('1a'),'分区背景应为浅色');
+  assert(!colored.querySelector('.pele-node[data-id="biz"] rect').style.fill,'不应改变分区内节点');
+  await openDocument('根.md');await openDocument(path);await settle();await open();selectGroup();
+  assert(swatches('stroke')[6].getAttribute('aria-pressed')==='true'&&swatches('fill')[4].getAttribute('aria-pressed')==='true','重开应保留分区颜色');
+  await choose('stroke',0);
+  assert(documentFile.source.includes('style service fill:'+background),'重置边框应保留背景');
+  await choose('fill',0);
+  assert(documentFile.source===original,'恢复分区默认色应还原源码');
+  window.webkit.messageHandlers.result.postMessage({passed:true,message:'PASS: flowchart node and section colors'});
 }catch(error){window.webkit.messageHandlers.result.postMessage({passed:false,message:error.message})}
