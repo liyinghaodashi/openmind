@@ -13,16 +13,33 @@ try{
   assert(shown.length===1,'启动完成后没有主动显示原生窗口');
   assert(shown[0][1]===false&&shown[0][2].includes('源/笔记.md'),'原生窗口显示时正文尚未就绪');
   assert(state.expanded.has('源'),'没有展开目标文件的父目录');
+  const drop=(element,path)=>{
+    const rect=element.getBoundingClientRect();
+    fixture.listeners.get('wails:file-drop')(rect.left+rect.width/2,rect.top+rect.height/2,[path]);
+  };
   const edited=state.snapshot.source+'\n切换前保存的编辑\n';
   enqueue('source',edited);
-  fixture.pending.push('/fixture-only/源/子/想法.mind.md');
-  fixture.listeners.get('document:open-requested')();
+  drop($('markdown-page'),'/fixture-only/源/子/想法.mind.md');
   await waitFor(()=>state.snapshot?.path==='源/子/想法.mind.md');
   assert(isMindMapPath(state.snapshot.path),'运行中打开未切换 mind 模式');
   assert(fixture.documents.get('源/笔记.md').source===edited,'切换前没有完成编辑保存');
   assert(fixture.calls.findIndex(call=>call[0]==='save')<fixture.calls.findIndex(call=>call[0]==='external-open'&&call[1]==='源/子/想法.mind.md'),'打开顺序早于保存完成');
   await waitFor(()=>!state.navigating);
   $('toggle-outline').click();
+  const copies=[];
+  window.go.desktop.App.ImportMarkdown=async(root,parent,path)=>{
+    copies.push([root,parent,path]);
+    fixture.documents.set((parent?parent+'/':'')+path.split('/').pop(),{source:'# 测试'});
+  };
+  const row=path=>[...$('file-tree').querySelectorAll('.tree-row')].find(el=>el.dataset.path===path);
+  drop(row('目标'),'/外部/文件.md');
+  await waitFor(()=>row('目标/文件.md'));
+  drop(row('目标/文件.md'),'/外部/导图.mind.md');
+  await waitFor(()=>row('目标/导图.mind.md'));
+  drop($('sidebar-title'),'/外部/根目录.markdown');
+  await waitFor(()=>row('根目录.markdown'));
+  assert(copies.length===3&&copies.every(([root])=>root==='/fixture-only')&&copies.map(c=>c[1]).join('|')==='目标|目标|','拖入目录错误');
+  assert(state.snapshot.path==='源/子/想法.mind.md','复制改变了当前文档');
   $('toggle-sidebar').click();
   state.checking=true;
   fixture.pending.push('/fixture-only/根.md');fixture.listeners.get('document:open-requested')();

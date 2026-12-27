@@ -66,3 +66,9 @@ func (a *App) OpenExternalDocument(path string) (*ExternalDocument, error) {
 	}
 	return &ExternalDocument{Workspace: info, Snapshot: snapshot}, nil
 }
+
+func (a *App) ImportMarkdown(root, parent, source string) error {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.primary().ImportMarkdown(root, parent, source)
+}

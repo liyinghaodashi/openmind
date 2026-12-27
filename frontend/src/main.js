@@ -26,6 +26,7 @@ import {isMindMapPath,documentTitle,documentAssetBase,markdownLinkTarget,newDocu
 import {mountDocumentKind} from './ui/document-kind.js';
 import {mountGlobalCaret} from './ui/global-caret.js';
 import {mountDocumentSearch} from './document/document-search.js';
+import {bindExternalDrop} from './workspace/external-drop.js';
 import {mountFileTreeDrag,movedTreePath} from './workspace/file-tree-drag.js';
 import {bindCodeViewer} from './markdown/code-viewer.js';
 import {TableActions} from './markdown/table-actions.js';
@@ -943,6 +944,23 @@ const {render:refreshFavoriteFiles,syncViewer:syncFavoriteViewer}=bindFavoriteFi
   }
 });
 
+async function copyDroppedFiles(parent,paths){
+  const root=state.workspace?.root;
+  if(!root){toast('请先选择工作区');return}
+  if(state.navigating||state.closing||state.fileMoving||state.fileDragging||fileActions.active){toast('请稍后再拖入文件');return}
+  const errors=[];
+  for(const path of paths){
+    try{await call('ImportMarkdown',root,parent,path)}
+    catch(error){errors.push(errorText(error))}
+  }
+  if(state.workspace?.root!==root)return;
+  if(errors.length<paths.length){
+    state.expanded.add(parent);
+    await refreshTree();
+  }
+  if(errors.length)toast(errors.join('；'));
+}
+
 const externalFiles=[];
 let externalFilesReady=false,openingExternalFiles=null,externalFileRetry=null;
 async function receiveExternalFiles(){
@@ -1260,6 +1278,11 @@ if(paneHost){
     }
   });
 }else if(native){
+  bindExternalDrop({
+    tree:$('file-tree'),root:$('sidebar-title').parentElement,editor:$('workspace-page'),
+    onOpen:paths=>{externalFiles.push(...paths);if(externalFilesReady)void processExternalFiles()},
+    onCopy:copyDroppedFiles,onError:toast
+  });
   window.runtime.EventsOn('workspace:changed',()=>{void refreshTree();void checkExternal();split.check();refreshVisibleWorkspaceMenu()});
   window.runtime.EventsOn('document:check',()=>{void checkExternal();split.check();refreshVisibleWorkspaceMenu()});
   window.runtime.EventsOn('app:closing',()=>void closeApp());

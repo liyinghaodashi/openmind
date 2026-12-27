@@ -51,6 +51,7 @@ func Run(frontend fs.FS) error {
 		Menu:  appMenu,
 		Title: "OpenMind", Width: 1440, Height: 900, MinWidth: 980, MinHeight: 640,
 		BackgroundColour: background,
+		DragAndDrop:      &options.DragAndDrop{EnableFileDrop: true},
 		AssetServer:      &assetserver.Options{Assets: frontend, Handler: app.documentAssetHandler()},
 		OnStartup:        app.startup, OnDomReady: app.domReady, OnShutdown: app.shutdown, OnBeforeClose: app.beforeClose,
 		Bind:               []interface{}{app},

@@ -10,7 +10,12 @@ try{
   const point=element=>{const r=element.getBoundingClientRect();return {x:r.left+Math.min(70,r.width/2),y:r.top+r.height/2}};
   const pointer=(type,element,position=point(element))=>element.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:1,pointerType:'mouse',isPrimary:true,button:0,buttons:type==='pointerup'?0:1,clientX:position.x,clientY:position.y}));
   const press=path=>pointer('pointerdown',row(path));
-  const start=async path=>{press(path);await sleep(420)};
+  window.addEventListener('pointermove',event=>{if(event.isTrusted)event.stopImmediatePropagation()},true);
+  const start=async path=>{
+    press(path);
+    await until(()=>getComputedStyle(row(path)).cursor==='grabbing');
+    assert(getComputedStyle(row(path)).cursor==='grabbing','Long press did not engage: '+path);
+  };
   const over=element=>pointer('pointermove',element);
   const drop=async element=>{pointer('pointerup',element);element.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));await settle()};
   const click=async element=>{pointer('pointerdown',element);pointer('pointerup',element);element.click();await settle()};
@@ -75,7 +80,9 @@ try{
   await openDocument('源/笔记.md');await settle();
   markdown.editable.scrollTop=250;
   const source=state.snapshot.source+'\n保存后移动\n';enqueue('source',source);
-  await start('源/笔记.md');over(row('目标/内部'));await drop(row('目标/内部'));
+  await start('源/笔记.md');
+  over(row('目标/内部'));await drop(row('目标/内部'));
+  await until(()=>!state.fileMoving);
   assert(state.snapshot.path==='目标/内部/笔记.md'&&fixture.current===state.snapshot.path,'Open file path must follow move');
   assert(fixture.calls.findIndex(call=>call[0]==='save'&&call[1]==='源/笔记.md')<fixture.calls.findIndex(call=>call[0]==='move'&&call[1]==='源/笔记.md'),'Pending save must finish before move');
   assert(state.snapshot.source===source&&markdown.currentSource()===source,'Move must preserve saved source');

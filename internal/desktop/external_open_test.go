@@ -197,3 +197,40 @@ func TestExternalOpenDoesNotReplaceRestoredWorkspace(t *testing.T) {
 		t.Fatalf("restored workspace: %s, want %s", restored.Root, manualRoot)
 	}
 }
+
+func TestImportMarkdown(t *testing.T) {
+	a := externalOpenApp(t)
+	root := t.TempDir()
+	opened, err := a.OpenExternalDocument(externalOpenFile(t, root, "当前.md", []byte("# 当前")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	root = opened.Workspace.Root
+	if err := os.Mkdir(filepath.Join(root, "目标"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	source := externalOpenFile(t, t.TempDir(), "中文 空格.mind.md", []byte("# 原文\r\n"))
+	for _, parent := range []string{"", "目标"} {
+		if err := a.ImportMarkdown(root, parent, source); err != nil {
+			t.Fatal(err)
+		}
+		other := externalOpenFile(t, t.TempDir(), filepath.Base(source), []byte("# 同名"))
+		if err := a.ImportMarkdown(root, parent, other); err == nil {
+			t.Fatal("collision accepted")
+		}
+		for _, path := range []string{source, filepath.Join(root, parent, filepath.Base(source))} {
+			if data, err := os.ReadFile(path); err != nil || string(data) != "# 原文\r\n" {
+				t.Fatalf("unexpected contents at %s: %q %v", path, data, err)
+			}
+		}
+	}
+	link := filepath.Join(t.TempDir(), "链接.md")
+	if err := os.Symlink(source, link); err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][3]string{{root, "..", source}, {root, "", link}, {root, "", externalOpenFile(t, t.TempDir(), "x.txt", nil)}, {"stale", "", source}} {
+		if err := a.ImportMarkdown(args[0], args[1], args[2]); err == nil {
+			t.Fatalf("accepted invalid import %v", args)
+		}
+	}
+}
