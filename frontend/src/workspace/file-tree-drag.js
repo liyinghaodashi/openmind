@@ -8,6 +8,9 @@ export function canDropEntry(entry,directory) {
   return directory!==parent&&(!entry.directory||directory!==entry.path&&!directory.startsWith(entry.path+'/'));
 }
 
+const holdDelayMs=350;
+const movementThreshold=6;
+
 export function mountFileTreeDrag({tree,rootTarget,rootLabel,canDrag,beforeDrag,move,dragOut,onState,onError}) {
   let drag=null,ghost=null,highlight=null,frame=null,suppressClick=false;
 
@@ -47,34 +50,41 @@ export function mountFileTreeDrag({tree,rootTarget,rootLabel,canDrag,beforeDrag,
     if(!drag||event&&event.pointerId!==drag.pointer)return;
     if(commit&&drag.active){drag.x=event.clientX;drag.y=event.clientY;updateTarget()}
     const completed=drag;drag=null;
+    clearTimeout(completed.timer);
+    document.documentElement.classList.remove('file-dragging');
+    if(!completed.active)return;
     cancelAnimationFrame(frame);frame=null;
     highlight?.classList.remove('file-drop-target');highlight=null;
     ghost?.remove();ghost=null;
-    tree.classList.remove('file-dragging');rootTarget.classList.remove('file-root-target');rootLabel.textContent=completed.label;
+    rootTarget.classList.remove('file-root-target');rootLabel.textContent=completed.label;
     tree.querySelectorAll('.file-drag-source').forEach(row=>row.classList.remove('file-drag-source'));
     if(tree.hasPointerCapture(completed.pointer))tree.releasePointerCapture(completed.pointer);
-    if(completed.active){
-      onState(false);
-      if(commit&&completed.target!==null)void Promise.resolve(move(completed.entry,completed.target)).catch(onError);
-    }
+    onState(false);
+    if(commit&&completed.target!==null)void Promise.resolve(move(completed.entry,completed.target)).catch(onError);
   }
 
   tree.addEventListener('pointerdown',event=>{
-    if(drag||event.button!==0||!event.isPrimary||!canDrag())return;
+    if(drag||event.button!==0||event.ctrlKey||!event.isPrimary||!canDrag())return;
     const row=event.target.closest('.tree-row');if(!row||!tree.contains(row))return;
-    drag={label:rootLabel.textContent,pointer:event.pointerId,startX:event.clientX,startY:event.clientY,x:event.clientX,y:event.clientY,active:false,target:null,
+    drag={label:rootLabel.textContent,pointer:event.pointerId,startX:event.clientX,startY:event.clientY,x:event.clientX,y:event.clientY,ready:false,active:false,target:null,
       entry:{path:row.dataset.path,name:row.dataset.name,directory:row.dataset.directory==='true'},row};
+    drag.timer=setTimeout(()=>{
+      if(!canDrag()||!tree.contains(row)){stop();return}
+      drag.ready=true;suppressClick=true;
+      document.documentElement.classList.add('file-dragging');
+    },holdDelayMs);
   });
   document.addEventListener('pointermove',event=>{
     if(!drag||event.pointerId!==drag.pointer)return;
     drag.x=event.clientX;drag.y=event.clientY;
     if(!drag.active){
-      if(Math.hypot(drag.x-drag.startX,drag.y-drag.startY)<6)return;
+      if(Math.hypot(drag.x-drag.startX,drag.y-drag.startY)<movementThreshold)return;
+      if(!drag.ready){suppressClick=true;stop();return}
       if(!canDrag()){stop();return}
-      drag.active=true;suppressClick=true;beforeDrag();
+      drag.active=true;beforeDrag();
       ghost=drag.row.cloneNode(true);ghost.className='tree-row file-drag-ghost';ghost.removeAttribute('id');ghost.setAttribute('aria-hidden','true');
       ghost.style.paddingLeft='10px';ghost.style.width=Math.min(tree.clientWidth,260)+'px';document.body.append(ghost);
-      drag.row.classList.add('file-drag-source');tree.classList.add('file-dragging');
+      drag.row.classList.add('file-drag-source');
       rootTarget.classList.add('file-root-target');rootLabel.textContent='移到根目录';
       tree.setPointerCapture(event.pointerId);onState(true);tick();
     }

@@ -9,7 +9,8 @@ try{
   const row=path=>[...tree.querySelectorAll('.tree-row')].find(row=>row.dataset.path===path);
   const point=element=>{const r=element.getBoundingClientRect();return {x:r.left+Math.min(70,r.width/2),y:r.top+r.height/2}};
   const pointer=(type,element,position=point(element))=>element.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:1,pointerType:'mouse',isPrimary:true,button:0,buttons:type==='pointerup'?0:1,clientX:position.x,clientY:position.y}));
-  const start=path=>pointer('pointerdown',row(path));
+  const press=path=>pointer('pointerdown',row(path));
+  const start=async path=>{press(path);await sleep(420)};
   const over=element=>pointer('pointermove',element);
   const drop=async element=>{pointer('pointerup',element);element.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));await settle()};
   const click=async element=>{pointer('pointerdown',element);pointer('pointerup',element);element.click();await settle()};
@@ -35,10 +36,20 @@ try{
   fileTreeHover.setEnabled(false);
   await click(row('源'));
   const originalCount=moves().length;
-  start('源/笔记.md');pointer('pointermove',row('源/笔记.md'),{x:point(row('源/笔记.md')).x+3,y:point(row('源/笔记.md')).y});
+  press('源/笔记.md');pointer('pointermove',row('源/笔记.md'),{x:point(row('源/笔记.md')).x+3,y:point(row('源/笔记.md')).y});
   await drop(row('源/笔记.md'));assert(moves().length===originalCount&&!state.fileDragging,'Small pointer movement must not move files');
 
-  start('源/笔记.md');over(row('目标'));
+  const gripping=()=>getComputedStyle(row('源/笔记.md')).cursor==='grabbing';
+  press('源/笔记.md');over(row('目标'));await sleep(420);
+  assert(!gripping()&&!state.fileDragging,'Moving before the hold must cancel drag preparation');
+  await drop(row('目标'));
+  assert(moves().length===originalCount,'Immediate drag must not move files');
+  await start('源/笔记.md');
+  assert(gripping()&&!state.fileDragging&&!document.querySelector('.file-drag-ghost'),'Hold shows a closed hand before movement');
+  await drop(row('源/笔记.md'));
+  assert(!gripping()&&moves().length===originalCount,'Release without moving clears the grip');
+
+  await start('源/笔记.md');over(row('目标'));
   assert(state.fileDragging&&row('目标').classList.contains('file-drop-target')&&document.querySelector('.file-drag-ghost'),'Valid folder must highlight and show drag ghost');
   assert($('sidebar-title').textContent==='移到根目录','Root drop target must be visible');
   const draggedRow=row('源/笔记.md');fixture.listeners.get('workspace:changed')();
@@ -51,20 +62,20 @@ try{
 
   const outside=()=>pointer('pointermove',tree,{x:-20,y:150});
   const exports=()=>fixture.calls.filter(call=>call[0]==='dragOut');
-  start('源');outside();pointer('pointercancel',tree);await settle();
+  await start('源');outside();pointer('pointercancel',tree);await settle();
   assert(!exports().length,'Folders remain internal');
-  start('源/笔记.md');over(row('目标'));outside();outside();await drop(row('目标'));
+  await start('源/笔记.md');over(row('目标'));outside();outside();await drop(row('目标'));
   assert(exports().length===1&&exports()[0][1]==='源/笔记.md','Export the dragged document exactly once');
   assert(!state.fileDragging&&!document.querySelector('.file-drag-ghost')&&moves().length===originalCount,'External drag must clear the internal target without moving');
 
-  start('根.md');over(row('目标'));await drop(row('目标'));
+  await start('根.md');over(row('目标'));await drop(row('目标'));
   assert(fixture.documents.has('目标/根.md')&&!row('根.md'),'Drop into collapsed folder must move file');
   assert(!state.expanded.has('目标')&&!row('目标/根.md'),'Drop must keep destination folder collapsed');
   await click(row('目标'));await click(row('目标/内部'));
   await openDocument('源/笔记.md');await settle();
   markdown.editable.scrollTop=250;
   const source=state.snapshot.source+'\n保存后移动\n';enqueue('source',source);
-  start('源/笔记.md');over(row('目标/内部'));await drop(row('目标/内部'));
+  await start('源/笔记.md');over(row('目标/内部'));await drop(row('目标/内部'));
   assert(state.snapshot.path==='目标/内部/笔记.md'&&fixture.current===state.snapshot.path,'Open file path must follow move');
   assert(fixture.calls.findIndex(call=>call[0]==='save'&&call[1]==='源/笔记.md')<fixture.calls.findIndex(call=>call[0]==='move'&&call[1]==='源/笔记.md'),'Pending save must finish before move');
   assert(state.snapshot.source===source&&markdown.currentSource()===source,'Move must preserve saved source');
@@ -75,35 +86,35 @@ try{
   enqueue('source',source+'\n移动后的编辑\n');await state.queue.drain();
   assert(fixture.calls.at(-1)[0]==='save'&&fixture.calls.at(-1)[1]==='目标/内部/笔记.md','Later edits must save to moved path');
 
-  start('目标/内部/笔记.md');over($('sidebar-title'));await drop($('sidebar-title'));
+  await start('目标/内部/笔记.md');over($('sidebar-title'));await drop($('sidebar-title'));
   assert(state.snapshot.path==='笔记.md'&&row('笔记.md'),'Root target must move file to root');
   await toggleSource(true);await settle();
-  start('笔记.md');over(row('目标'));await drop(row('目标'));
+  await start('笔记.md');over(row('目标'));await drop(row('目标'));
   assert(state.snapshot.path==='笔记.md'&&row('笔记.md')&&row('目标/笔记.md'),'Collision must preserve both files and active path');
   assert($('toast').textContent.includes('同名')&&state.sourceOpen&&!state.blocked,'Collision must explain failure and preserve source view');
 
   await click(row('源/子'));await openDocument('源/子/想法.mind.md');await settle();
   const oldSession=state.snapshot.session;map.scale=.75;map.x=130;map.y=170;map.schedule();
   const beforeInvalid=moves().length;
-  start('源');over(row('源/子'));await drop(row('源/子'));
+  await start('源');over(row('源/子'));await drop(row('源/子'));
   assert(moves().length===beforeInvalid&&state.snapshot.path==='源/子/想法.mind.md','Folder descendant must reject drop');
-  start('源');over(row('目标'));await drop(row('目标'));
+  await start('源');over(row('目标'));await drop(row('目标'));
   assert(state.snapshot.path==='目标/源/子/想法.mind.md'&&state.snapshot.session===oldSession,'Folder move must update open descendant and retain session');
   assert(state.expanded.has('目标/源')&&state.expanded.has('目标/源/子')&&!state.expanded.has('源'),'Folder move must remap expansion state');
   assert(map.scale===.75&&map.x===130&&map.y===170,'Folder move must retain mind map zoom and position');
   assert(row(state.snapshot.path)?.classList.contains('selected'),'Moved descendant must remain visible and selected');
 
   const beforeCancel=moves().length;
-  start(state.snapshot.path);over($('sidebar-title'));pointer('pointercancel',$('sidebar-title'));await settle();
+  await start(state.snapshot.path);over($('sidebar-title'));pointer('pointercancel',$('sidebar-title'));await settle();
   assert(moves().length===beforeCancel&&!state.fileDragging&&!document.querySelector('.file-drag-ghost'),'Pointer cancellation must clean up without move');
-  start(state.snapshot.path);over($('sidebar-title'));window.dispatchEvent(new Event('blur'));await settle();
+  await start(state.snapshot.path);over($('sidebar-title'));window.dispatchEvent(new Event('blur'));await settle();
   assert(moves().length===beforeCancel&&!state.fileDragging,'Losing window focus must cancel drag');
-  start(state.snapshot.path);over($('sidebar-title'));pointer('lostpointercapture',tree);await settle();
+  await start(state.snapshot.path);over($('sidebar-title'));pointer('lostpointercapture',tree);await settle();
   assert(moves().length===beforeCancel&&!state.fileDragging,'Losing pointer capture must cancel drag');
 
   for(let i=0;i<65;i++)fixture.documents.set('目标/源/子/'+String(i).padStart(2,'0')+'.md',{path:'dummy'});
   await refreshTree();tree.scrollTop=0;
-  start('目标/源/子/00.md');const bounds=tree.getBoundingClientRect();
+  await start('目标/源/子/00.md');const bounds=tree.getBoundingClientRect();
   pointer('pointermove',tree,{x:bounds.left+50,y:bounds.bottom-5});await until(()=>tree.scrollTop>50);
   assert(tree.scrollTop>50,'Dragging at tree edge must scroll to hidden destinations');fileTreeDrag.cancel();
   assert(!state.fileDragging&&!state.navigating&&!document.querySelector('.file-drag-ghost'),'Cleanup must also work after autoscroll');
