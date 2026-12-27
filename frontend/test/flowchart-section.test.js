@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {parse,render} from '../src/vendor/pele/pele.js';
 import {createSection,moveToSection,removeSection} from '../src/markdown/flowchart-section.js';
-import {flowchartPositions,setPosition} from '../src/markdown/flowchart-position.js';
+import {flowchartPositions,setArrangement,setPosition} from '../src/markdown/flowchart-position.js';
 import {renameSwimlane} from '../src/markdown/swimlane-label.js';
 
 test('新建空分区避开已用编号，可以重命名并保持分区 ID',()=>{
@@ -71,4 +71,26 @@ test('嵌套分区使用父分区方向，不允许跨层排序',()=>{
   assert.equal(positions.layoutDirection('S'),'LR');
   assert.equal(positions.canPlace('S','T','before'),true);
   assert.equal(positions.canPlace('S','P','after'),false);
+});
+
+test('分区排列在跨区入线时生效，不写入布局辅助连线，删除分区后清理设置',()=>{
+  for(const outer of ['LR','TD']){
+    const source='flowchart '+outer+'\nsubgraph S[服务]\nbiz\napi\nend\nui --> biz\n';
+    const vertical=setArrangement(source,'S','TB');
+    for(const direction of ['TB','LR']){
+      const next=setArrangement(vertical,'S',direction);
+      assert.equal(next.match(/openmind-arrange/g).length,1);
+      const model=parse(next);
+      assert.deepEqual(model.edges,parse(source).edges);
+      const positions=flowchartPositions(next,model);
+      const {svg}=render(next,{config:{flowchart:{openMindSections:[...positions.arrangements]}}});
+      const coords=new Map([...svg.matchAll(/data-id="(biz|api)" transform="translate\(([^,]+),([^)]+)\)"/g)].map(([,id,x,y])=>[id,[Number(x),Number(y)]]));
+      const axis=direction==='TB'?1:0;
+      assert.ok(coords.get('api')[axis]>coords.get('biz')[axis]);
+      assert.equal(coords.get('api')[1-axis],coords.get('biz')[1-axis]);
+      assert.equal(svg.match(/class="pele-edge"/g).length,1);
+      assert.equal(setArrangement(next,'S',''),source);
+      assert.equal(removeSection(next,'S',parse),removeSection(source,'S',parse));
+    }
+  }
 });

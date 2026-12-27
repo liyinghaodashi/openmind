@@ -8,6 +8,54 @@ function readPair(line) {
   try { return {side:match[1], id:decodeURIComponent(match[2]), anchor:decodeURIComponent(match[3])}; } catch { return; }
 }
 
+function readArrangement(line) {
+  const match = /^\s*%% openmind-arrange (\S+) (LR|TB)\s*$/.exec(line);
+  if (!match) return;
+  try { return {id:decodeURIComponent(match[1]), direction:match[2]}; } catch { return; }
+}
+
+export function setArrangement(source, id, direction) {
+  const lines = source.split('\n').filter(line => readArrangement(line)?.id !== id);
+  if (direction) {
+    const index = lines.at(-1) === '' ? lines.length - 1 : lines.length;
+    lines.splice(index, 0, '%% openmind-arrange ' + encodeURIComponent(id) + ' ' + direction);
+  }
+  return lines.join('\n');
+}
+
+export function arrangementControl(diagram, item, onEdit, readOnly) {
+  const section = document.createElement('section');
+  section.className = 'markdown-flow-position';
+  const title = document.createElement('h2');
+  title.textContent = '分区内排列';
+  const row = document.createElement('div');
+  row.className = 'markdown-block-directions markdown-section-arrangement';
+  row.setAttribute('role', 'group');
+  row.setAttribute('aria-label', title.textContent);
+  const current = diagram.positions.arrangements.get(item.id) ?? '';
+  for (const [value, label] of [['', '自动'], ['LR', '左右排列'], ['TB', '上下排列']]) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.value = value;
+    button.textContent = label;
+    button.disabled = readOnly;
+    button.setAttribute('aria-pressed', String(value === current));
+    button.addEventListener('click', () => {
+      if (value !== current) onEdit(source => setArrangement(source, item.id, value));
+    });
+    row.append(button);
+  }
+  row.addEventListener('keydown', event => {
+    if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const buttons = [...row.children], step = event.key === 'ArrowRight' ? 1 : -1;
+    buttons[(buttons.indexOf(event.target) + step + buttons.length) % buttons.length].focus();
+  });
+  section.append(title, row);
+  return section;
+}
+
 export function setPosition(source, id, anchor, side = 'after') {
   const lines = source.split('\n').filter(line => readPair(line)?.id !== id);
   if (anchor) {
@@ -19,13 +67,19 @@ export function setPosition(source, id, anchor, side = 'after') {
 
 export function removePositions(source, removed) {
   return source.split('\n').filter(line => {
+    if (removed.has(readArrangement(line)?.id)) return false;
     const pair = readPair(line);
     return !pair || !(removed.has(pair.id) || removed.has(pair.anchor));
   }).join('\n');
 }
 
 export function flowchartPositions(source, model) {
-  const parents = new Map();
+  const parents = new Map(), arrangements = new Map();
+  const lines = source.split('\n');
+  for (const line of lines) {
+    const entry = readArrangement(line);
+    if (entry && model.subgraphLookup.has(entry.id)) arrangements.set(entry.id, entry.direction);
+  }
   for (const group of model.subgraphs) {
     for (const id of group.nodes) parents.set(id, group.id);
   }
@@ -34,7 +88,7 @@ export function flowchartPositions(source, model) {
     while (parents.has(id) && !seen.has(id)) {
       seen.add(id);
       id = parents.get(id);
-      const direction = model.subgraphLookup.get(id)?.dir;
+      const direction = arrangements.get(id) ?? model.subgraphLookup.get(id)?.dir;
       if (direction) return direction;
     }
     return model.direction;
@@ -76,7 +130,7 @@ export function flowchartPositions(source, model) {
     }
     return true;
   }
-  for (const line of source.split('\n')) {
+  for (const line of lines) {
     const pair = readPair(line);
     if (!pair || placements.has(pair.id) || !canPlace(pair.id, pair.anchor, pair.side)) continue;
     const {id, anchor, side} = pair;
@@ -85,7 +139,7 @@ export function flowchartPositions(source, model) {
     after.set(later, earlier);
     next.set(earlier, later);
   }
-  return {roots, after, placements, canPlace, layoutDirection};
+  return {roots, after, arrangements, placements, canPlace, layoutDirection};
 }
 
 const graphemes = new Intl.Segmenter('zh', {granularity:'grapheme'});

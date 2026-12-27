@@ -1,7 +1,7 @@
 import {colorControl} from './flowchart-color.js';
 import {moveToSection,removeSection,sectionEditor} from './flowchart-section.js';
 import {createBlockDrag} from './block-drag.js';
-import {compactNodeLabel,positionControl} from './flowchart-position.js';
+import {arrangementControl,compactNodeLabel,positionControl} from './flowchart-position.js';
 import {createFlowchartControls} from './flowchart-controls.js';
 import {createBlockControls} from './block-controls.js';
 import {removeSwimlaneItem} from './remove-swimlane-item.js';
@@ -125,6 +125,7 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover,prepareMove){
         colorControl(inspected,onInsert,add.disabled));
       const position=positionControl(diagram,inspected,onInsert,add.disabled);
       if(position)panel.append(position);
+      panel.append(arrangementControl(diagram,inspected,onInsert,add.disabled));
     }else if(inspected){
       const startId=inspected.id;
       setConnectionLabel(from,inspected.label);
@@ -276,7 +277,7 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover,prepareMove){
   }
   function show(geometry,keepOpen=false){
     const activePicker=actions.contains(document.activeElement)&&document.activeElement.getAttribute('aria-controls');
-    const focusedControl=document.activeElement.closest('.markdown-block-layout button');
+    const focusedControl=document.activeElement.closest('.markdown-block-layout button,.markdown-section-arrangement button');
     const focusedColor=document.activeElement.closest('.markdown-flow-color button');
     const restorePositionFocus=panel.contains(document.activeElement)&&document.activeElement.closest('.markdown-flow-position');
     cancelEdit?.();

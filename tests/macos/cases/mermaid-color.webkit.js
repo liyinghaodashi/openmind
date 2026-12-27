@@ -1,6 +1,6 @@
 try{
   const path='源/笔记.md',documentFile=window.__fileDragFixture.documents.get(path);
-  const equipment='graph LR\nQ[量热仪] -->|共享文件夹| B[原料文件采集计算机]\nF[工分仪] -->|共享文件夹| B\nA[ICP] -->|共享文件夹| B\nB --> Z[collect]\nO[ONH] --> Z\nsubgraph service\n  biz[业务]\nend\nO -.-> biz\nQ --> O';
+  const equipment='graph LR\nQ[量热仪] -->|共享文件夹| B[原料文件采集计算机]\nF[工分仪] -->|共享文件夹| B\nA[ICP] -->|共享文件夹| B\nB --> Z[collect]\nO[ONH] --> Z\nsubgraph service\n  biz[业务]\napi[接口]\nend\nO -.-> biz\nQ --> O';
   documentFile.source='正文\n\n```mermaid\n'+equipment+'\n```\n\n结尾\n';
   const settle=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   const assert=(value,message)=>{if(!value)throw new Error(message)};
@@ -64,5 +64,27 @@ try{
   assert(documentFile.source===saved,'一次撤销应同时恢复边框和背景');
   await choose(0);
   assert(documentFile.source===original,'恢复分区默认色应还原源码');
-  window.webkit.messageHandlers.result.postMessage({passed:true,message:'PASS: flowchart node and section colors'});
+  const orientation=value=>viewer.querySelector('.markdown-section-arrangement button[value="'+value+'"]');
+  const box=id=>viewer.querySelector('[data-kind="node"][data-id="'+id+'"]').getBoundingClientRect();
+  const arrange=async value=>{
+    orientation(value).focus();
+    orientation(value).click();await settle();await state.queue.drain();
+    assert(orientation(value).getAttribute('aria-pressed')==='true','分区排列选中状态不正确');
+  };
+  orientation('LR').focus();
+  orientation('LR').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));
+  assert(document.activeElement===orientation('TB')&&documentFile.source===original,'方向键只应移动焦点');
+  await arrange('TB');
+  assert(box('api').top>box('biz').bottom&&Math.abs(box('api').left-box('biz').left)<2,'跨分区入线时应上下排列');
+  const vertical=documentFile.source;
+  await arrange('LR');
+  assert(box('api').left>box('biz').right&&Math.abs(box('api').top-box('biz').top)<2,'应左右排列');
+  orientation('LR').dispatchEvent(new KeyboardEvent('keydown',{key:'z',metaKey:true,bubbles:true,cancelable:true}));
+  await settle();await state.queue.drain();
+  assert(documentFile.source===vertical,'应能撤销排列');
+  await openDocument('根.md');await openDocument(path);await settle();await open();selectGroup();
+  assert(orientation('TB').getAttribute('aria-pressed')==='true'&&box('api').top>box('biz').bottom,'重开应保留上下排列');
+  await arrange('');
+  assert(documentFile.source===original,'自动排列应还原原文');
+  window.webkit.messageHandlers.result.postMessage({passed:true,message:'PASS: flowchart colors and section arrangement'});
 }catch(error){window.webkit.messageHandlers.result.postMessage({passed:false,message:error.message})}

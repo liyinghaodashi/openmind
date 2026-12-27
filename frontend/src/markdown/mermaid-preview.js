@@ -96,7 +96,7 @@ export function createMermaidPreview({render, parse, detectType}, source, {dragP
       model=parse(source);
       positions=flowchartPositions(source,model);
       const horizontal=model.direction==='LR'||model.direction==='RL';
-      options.config={flowchart:{curve:'linear',openMindAfter:[...positions.after],rankSpacing:horizontal?68:64,nodeSpacing:horizontal?30:36}};
+      options.config={flowchart:{curve:'linear',openMindAfter:[...positions.after],openMindSections:[...positions.arrangements],rankSpacing:horizontal?68:64,nodeSpacing:horizontal?30:36}};
     }
     const {svg} = render(eventModel??layoutSource, options);
     const root=new DOMParser().parseFromString(svg,'image/svg+xml').documentElement;
