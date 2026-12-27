@@ -1,6 +1,6 @@
 try{
   const path='源/笔记.md',documentFile=window.__fileDragFixture.documents.get(path);
-  const equipment='graph LR\nQ[量热仪] -->|共享文件夹| B[原料文件采集计算机]\nF[工分仪] -->|共享文件夹| B\nA[ICP] -->|共享文件夹| B\nB --> Z[collect]\nO[ONH] --> Z';
+  const equipment='graph LR\nQ[量热仪] -->|共享文件夹| B[原料文件采集计算机]\nF[工分仪] -->|共享文件夹| B\nA[ICP] -->|共享文件夹| B\nB --> Z[collect]\nO[ONH] --> Z\nsubgraph service\n  biz[业务]\nend\nO -.-> biz\nQ --> O';
   documentFile.source='正文\n\n```mermaid\n'+equipment+'\n```\n\n结尾\n';
   const settle=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   const assert=(value,message)=>{if(!value)throw new Error(message)};
@@ -24,8 +24,16 @@ try{
   assert(documentFile.source.includes('style O stroke:'+colors()[2].value)&&colors()[2].getAttribute('aria-pressed')==='true','节点边框颜色应保存并选中');
   const url=viewer.querySelector('.markdown-mermaid-expanded image').getAttribute('href');
   const svg=await (await fetch(url)).text();
-  const shape=new DOMParser().parseFromString(svg,'image/svg+xml').querySelector('.pele-node[data-id="O"] rect');
+  const root=new DOMParser().parseFromString(svg,'image/svg+xml');
+  const shape=root.querySelector('.pele-node[data-id="O"] rect');
   assert(shape.getAttribute('style').includes('stroke:'+colors()[2].value)&&!shape.style.fill,'只应修改所选节点的边框');
+  const outgoing=root.querySelectorAll('.pele-edge[data-id^="L_O_"]');
+  assert(outgoing.length===2,'应有普通出线和跨分区虚线');
+  for(const edge of outgoing){
+    assert(edge.style.stroke===shape.style.stroke&&edge.querySelector('.pele-marker').style.fill===shape.style.stroke,'出线与箭头应跟随起点边框');
+  }
+  assert(!root.querySelector('.pele-edge[data-id="L_Q_O_0"]').style.stroke,'入线应保持起点颜色');
+  assert(!documentFile.source.includes('linkStyle'),'自动跟色无需写入连线序号');
   await openDocument('根.md');await openDocument(path);await settle();await open();inspectONH();
   assert(colors()[2].getAttribute('aria-pressed')==='true','重开应保留颜色');
   colors()[0].click();await settle();await state.queue.drain();

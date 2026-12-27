@@ -191,6 +191,7 @@ export function createMermaidPreview({render, parse, detectType}, source, {dragP
         }
       }
       const nodes = [];
+      const borderColors=new Map();
       for (const node of root.querySelectorAll('.pele-node[data-id]')) {
         const shape = node.querySelector('rect, ellipse, circle, polygon, path');
         if (!shape) continue;
@@ -203,6 +204,7 @@ export function createMermaidPreview({render, parse, detectType}, source, {dragP
         const lines=[...node.querySelectorAll('.pele-label > tspan[y]')];
         const label=lines.length?lines.map(line=>line.textContent===' '?'':line.textContent).join('\n'):node.textContent.trim();
         const definition=(block?model.byId:model.nodes).get(id);
+        if(type==='flowchart'&&shape.style.stroke)borderColors.set(id,shape.style.stroke);
         const stroke=type==='flowchart'?definition?.styles?.findLast(style=>/^stroke\s*:/i.test(style))?.split(':')[1].trim().toLowerCase()??'':'';
         nodes.push({kind:'node',stroke,parent:parents.get(id), tag:shape.localName, id, shape:definition?.type, span:definition?.widthInColumns, label:label || id, attributes, targets:new Map()});
       }
@@ -227,6 +229,15 @@ export function createMermaidPreview({render, parse, detectType}, source, {dragP
         cropped=cropInlineBlock(root);
       }
       if(type==='flowchart'){
+        if(borderColors.size){
+          const starts=new Map(model.edges.map(edge=>[edge.id,edge.start]));
+          for(const edge of root.querySelectorAll('.pele-edge[data-id]')){
+            const color=borderColors.get(starts.get(edge.getAttribute('data-id')));
+            if(!color||color==='none')continue;
+            edge.style.stroke=color;
+            for(const marker of edge.querySelectorAll('.pele-marker[fill]:not([fill="none"])'))marker.style.fill=color;
+          }
+        }
         maskFlowchartEdges(root);
         diagram = new XMLSerializer().serializeToString(root);
       }
