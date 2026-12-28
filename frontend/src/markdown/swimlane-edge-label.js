@@ -1,6 +1,17 @@
 function setEdgeLabel(source,edge,value,parse){
   const encoded=value.replace(/[&"#<>|`]/g,char=>'#'+char.codePointAt(0)+';').replaceAll('\n','<br/>');
   const label=value?'|"'+encoded+'"|':'';
+  return editLink(source,edge,parse,(operator)=>operator+label);
+}
+
+export function toggleEdgeDirection(source,edge,parse){
+  return editLink(source,edge,parse,(operator,link)=>{
+    if(!operator.endsWith('>'))return;
+    return operator.startsWith('<')?link.slice(1):'<'+link;
+  });
+}
+
+function editLink(source,edge,parse,replace){
   const lines=source.split('\n');
   const edges=parse(source).edges;
   const index=edges.findIndex(link=>link.id===edge.id&&link.start===edge.start&&link.end===edge.end);
@@ -10,13 +21,15 @@ function setEdgeLabel(source,edge,value,parse){
   for(let i=0;i<lines.length;i++){
     const line=lines[i];
     if(!line.includes(edge.start)||!line.includes(edge.end)||line.trimStart().startsWith('%%'))continue;
-    for(const match of line.matchAll(/(<*[-=]+>|-+\.-+>|[-=]{2,}[ox]?)(?:[ \t]*\|(?:"[^"]*"|[^|]*)\|)?/g)){
+    for(const match of line.matchAll(/(<?(?:[-=]+|-+\.+-+)>|[-=]{2,}[ox]?)(?:[ \t]*\|(?:"[^"]*"|[^|]*)\|)?/g)){
       const prefix=line.slice(0,match.index)+match[1],suffix=line.slice(match.index+match[0].length);
       lines[i]=prefix+'|'+marker+'|'+suffix;
       let probe;
       try{probe=parse(lines.join('\n')).edges}catch{continue}
       if(probe.length!==edges.length||probe[index]?.text!==marker||probe.some((link,j)=>j!==index&&link.text!==edges[j].text))continue;
-      lines[i]=prefix+label+suffix;
+      const replacement=replace(match[1],match[0]);
+      if(replacement===undefined)return;
+      lines[i]=line.slice(0,match.index)+replacement+suffix;
       return lines.join('\n');
     }
     lines[i]=line;

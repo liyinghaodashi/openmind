@@ -5,7 +5,7 @@ import {arrangementControl,compactNodeLabel,positionControl} from './flowchart-p
 import {createFlowchartControls} from './flowchart-controls.js';
 import {createBlockControls} from './block-controls.js';
 import {removeSwimlaneItem} from './remove-swimlane-item.js';
-import {edgeLabelInput} from './swimlane-edge-label.js';
+import {edgeLabelInput,toggleEdgeDirection} from './swimlane-edge-label.js';
 import {editSwimlaneLabel,renameSwimlane,renameSwimlaneNode} from './swimlane-label.js';
 import {removeSwimlaneConnection} from './remove-swimlane-connection.js';
 const svgNamespace='http://www.w3.org/2000/svg';
@@ -135,11 +135,27 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover,prepareMove){
         const label=document.createElement('span');
         label.className='markdown-connected-target';
         setConnectionLabel(label,target.label);
+        let direction=arrow.cloneNode(true);
+        if(diagram.type==='flowchart'&&['arrow_point','double_arrow_point'].includes(edge.type)){
+          const both=edge.type==='double_arrow_point';
+          direction=document.createElement('button');
+          direction.type='button';
+          direction.className='markdown-edge-direction';
+          direction.value=edge.id;
+          direction.disabled=add.disabled;
+          direction.textContent=both?'↔':'→';
+          direction.title=both?'切换为单向箭头':'切换为双向箭头';
+          direction.setAttribute('aria-label',direction.title+'：'+inspected.label+'、'+target.label);
+          direction.addEventListener('click',()=>onInsert(
+            (source,parse)=>toggleEdgeDirection(source,edge,parse),
+            '此连接使用了复合语法，请在 Mermaid 源码中修改箭头。'
+          ));
+        }
         const remove=document.createElement('button');
         remove.type='button';
         remove.className='markdown-remove-connection';
         remove.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7"/></svg>';
-        remove.setAttribute('aria-label','删除连接：'+inspected.label+' → '+target.label);
+        remove.setAttribute('aria-label','删除连接：'+inspected.label+' '+direction.textContent+' '+target.label);
         remove.disabled=add.disabled;
         remove.addEventListener('pointerenter',event=>{
           if(!remove.disabled&&event.pointerType!=='touch')onEdgeHover(edge.edgeIds);
@@ -149,7 +165,7 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover,prepareMove){
           onInsert((source,parse)=>removeSwimlaneConnection(source,startId,target.id,parse,diagram.type==='flowchart'?edge.id:undefined),'此连接使用了复合语法，请在 Mermaid 源码中删除。');
         });
         const card=connection.cloneNode(false);
-        card.append(from.cloneNode(true),arrow.cloneNode(true),label,edgeLabelInput(edge,add.disabled,onInsert));
+        card.append(from.cloneNode(true),direction,label,edgeLabelInput(edge,add.disabled,onInsert));
         const row=document.createElement('div');
         row.className='markdown-connection-row';
         row.append(card,remove);
@@ -278,6 +294,7 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover,prepareMove){
   function show(geometry,keepOpen=false){
     const activePicker=actions.contains(document.activeElement)&&document.activeElement.getAttribute('aria-controls');
     const focusedControl=document.activeElement.closest('.markdown-block-layout button');
+    const focusedDirection=document.activeElement.closest('.markdown-edge-direction');
     const focusedColor=document.activeElement.closest('.markdown-flow-color button');
     const focusedPicker=panel.contains(document.activeElement)&&document.activeElement.closest('.markdown-flow-position')?.querySelector('[aria-haspopup=listbox]')?.getAttribute('aria-controls');
     cancelEdit?.();
@@ -331,7 +348,8 @@ export function createSwimlaneControls(panel,onInsert,onEdgeHover,prepareMove){
     }
     select(items.find(item=>item.id===selected?.id&&item.kind===selected.kind));
     if(activePicker)actions.querySelector('[aria-controls="'+activePicker+'"]')?.focus({preventScroll:true});
-    if(focusedColor)panel.querySelector('.markdown-flow-color [value="'+focusedColor.value+'"]')?.focus({preventScroll:true});
+    if(focusedDirection)panel.querySelector('.markdown-edge-direction[value="'+CSS.escape(focusedDirection.value)+'"]')?.focus({preventScroll:true});
+    else if(focusedColor)panel.querySelector('.markdown-flow-color [value="'+focusedColor.value+'"]')?.focus({preventScroll:true});
     else if(focusedControl){
       const menu=focusedControl.getAttribute('aria-controls');
       const control=menu?panel.querySelector('[aria-controls="'+menu+'"]'):panel.querySelector('.markdown-block-directions [value="'+focusedControl.value+'"]');

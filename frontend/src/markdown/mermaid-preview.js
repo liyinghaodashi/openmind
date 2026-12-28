@@ -231,7 +231,7 @@ export function createMermaidPreview({render, parse, detectType}, source, {dragP
           const key=swimlane?target:edge.id;
           const row=start.targets.get(key);
           if(row)row.edgeIds.push(edge.id);
-          else start.targets.set(key,{target,id:edge.id,edgeIds:[edge.id],start:edge.start,end:edge.end,label:labels.get(edge.id)||''});
+          else start.targets.set(key,{target,id:edge.id,type:edge.type,edgeIds:[edge.id],start:edge.start,end:edge.end,label:labels.get(edge.id)||''});
         }
       }
       geometry = {positions,type:block?'block':swimlane?'swimlane':'flowchart', direction:model.direction, viewBox:root.getAttribute('viewBox'), headers, nodes, groups};

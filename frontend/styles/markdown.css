@@ -264,6 +264,9 @@
 
 .markdown-connection-row{display:grid;grid-template-columns:minmax(0,1fr) 28px;gap:6px;margin-bottom:8px}
 .markdown-connection-row>.markdown-node-connection{margin-bottom:0}
+.markdown-edge-direction{width:28px;height:30px;padding:0;border:0;border-radius:7px;background:transparent;color:inherit;font:16px system-ui;cursor:pointer}
+.markdown-edge-direction:is(:hover,:focus-visible):enabled{background:var(--color-gray-239)}
+.markdown-edge-direction:disabled{cursor:default}
 .markdown-remove-connection{align-self:stretch;display:grid;place-items:center;padding:0;border:0;border-radius:7px;background:var(--color-danger-surface);color:var(--color-danger);cursor:pointer}
 .markdown-remove-connection svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .markdown-remove-connection:is(:hover,:focus-visible):enabled{background:var(--color-danger-hover)}

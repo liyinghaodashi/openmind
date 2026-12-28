@@ -34,6 +34,16 @@ try{
   }
   assert(!root.querySelector('.pele-edge[data-id="L_Q_O_0"]').style.stroke,'入线应保持起点颜色');
   assert(!documentFile.source.includes('linkStyle'),'自动跟色无需写入连线序号');
+  const direction=()=>viewer.querySelector('.markdown-edge-direction[value="L_O_biz_0"]');
+  const single=documentFile.source;
+  direction().click();await settle();await state.queue.drain();
+  assert(direction().textContent==='↔'&&documentFile.source===single.replace('O -.-> biz','O <-.-> biz'),'只应切换指定的跨区虚线');
+  const doubleUrl=viewer.querySelector('.markdown-mermaid-expanded image').getAttribute('href');
+  const doubleRoot=new DOMParser().parseFromString(await (await fetch(doubleUrl)).text(),'image/svg+xml');
+  const markers=doubleRoot.querySelectorAll('.pele-edge[data-id="L_O_biz_0"] .pele-marker');
+  assert(markers.length===2&&[...markers].every(marker=>marker.style.fill===shape.style.stroke),'双向箭头应与连线同色');
+  direction().click();await settle();await state.queue.drain();
+  assert(direction().textContent==='→'&&documentFile.source===single,'再次点击应恢复单向箭头和原文');
   await openDocument('根.md');await openDocument(path);await settle();await open();inspectONH();
   assert(colors()[2].getAttribute('aria-pressed')==='true','重开应保留颜色');
   colors()[0].click();await settle();await state.queue.drain();

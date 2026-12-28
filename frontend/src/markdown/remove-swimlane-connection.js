@@ -6,7 +6,7 @@ export function removeSwimlaneConnection(source,start,end,parse,id){
   for(let i=0;i<lines.length&&model.edges.some(matches);i++){
     const line=lines[i];
     if(!line.includes(start)||!line.includes(end)||line.trimStart().startsWith('%%'))continue;
-    for(const link of line.matchAll(/(?:<[-=]+>|-+\.-+>|[-=]{2,}[>ox]?)(?:[ \t]*\|[^|]*\|)?/g)){
+    for(const link of line.matchAll(/(?:<[-=]+>|<?-+\.+-+>|[-=]{2,}[>ox]?)(?:[ \t]*\|[^|]*\|)?/g)){
       const before=line.slice(0,link.index),after=line.slice(link.index+link[0].length);
       const indent=line.match(/^\s*/)[0];
       const split=before.trimEnd()+'\n'+indent+after.trimStart();
