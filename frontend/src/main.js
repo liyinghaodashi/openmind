@@ -364,8 +364,23 @@ const snapshotMenu=bindSnapshotMenu($('publish-snapshot'),$('snapshot-list'),{
     return call('PublishSnapshot',workspacePath(workspaceRoot,path),html);
   }
 });
-$('export-markdown-html').onclick=async()=>{
-  if(exportingMarkdown||state.composing||state.navigating||state.closing)return;
+const exportButton=$('export-document');
+const exportDialog=$('mind-export-dialog');
+exportButton.onclick=async()=>{
+  if(!state.snapshot||exportingMarkdown||state.composing||state.navigating||state.closing)return;
+  if(isMindMapPath(state.snapshot.path)){
+    if(!map.exportPngEnabled)return exportMindMapHtml();
+    const session=state.snapshot.session;
+    exportDialog.returnValue='cancel';
+    const format=await new Promise(resolve=>{
+      exportDialog.addEventListener('close',()=>resolve(exportDialog.returnValue),{once:true});
+      exportDialog.showModal();
+    });
+    if(state.snapshot?.session!==session||state.navigating||state.closing)return;
+    if(format==='png')return exportMindMapPng();
+    if(format==='html')return exportMindMapHtml();
+    return;
+  }
   if(preview){toast('请在 macOS 应用中导出 HTML。');return}
   if(markdown.imageTask){toast('图片处理中，请稍后再导出。');return}
   exportingMarkdown=true;
@@ -453,8 +468,10 @@ function syncMarkdownView(){
   const button=$('toggle-source'),viewer=markdown.codeViewer;
   const opened=!!state.snapshot,isMarkdown=opened&&!isMindMapPath(state.snapshot.path);
   syncFavoriteViewer(!!viewer?.isOpen);
-  $('export-markdown-html').hidden=!isMarkdown||state.sourceOpen||compactWindow||!!viewer?.isOpen;
-  $('export-markdown-html').disabled=exportingMarkdown;
+  exportButton.hidden=!opened||state.sourceOpen||compactWindow||!!viewer?.isOpen;
+  exportButton.disabled=exportingMarkdown;
+  exportButton.title=isMarkdown?'导出为 HTML':'导出思维导图';
+  exportButton.setAttribute('aria-label',exportButton.title);
   snapshotMenu.setVisible(!state.sourceOpen&&!compactWindow&&!viewer?.isOpen&&(opened||snapshotMenu.active),opened);
   markdown.setHighlightsVisible?.(isMarkdown&&!state.sourceOpen&&!viewer?.isOpen);
   const sourceOpen=viewer?.isOpen?viewer.sourceOpen:opened&&state.sourceOpen;
@@ -738,14 +755,16 @@ async function addNode({sibling=false,main=false}={}){
 }
 $('canvas').addEventListener('keydown',event=>{if(event.key==='Tab'&&!event.shiftKey&&!event.metaKey&&!event.ctrlKey&&!event.altKey&&map.selected){if(event.isComposing||state.composing||event.keyCode===229)return;event.preventDefault();if(!event.repeat)void addChild()}});
 $('canvas').addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey&&!event.metaKey&&!event.ctrlKey&&!event.altKey&&map.selected){if(event.isComposing||state.composing||event.keyCode===229)return;event.preventDefault();if(!event.repeat){if(state.editor||finishing)void finishNodeSelection();else void editNode(map.selected)}}});
-$('delete-node-dialog').addEventListener('keydown',event=>{
+$('delete-node-dialog').addEventListener('keydown',navigateDialogActions);
+exportDialog.addEventListener('keydown',navigateDialogActions);
+function navigateDialogActions(event){
   if(event.isComposing||event.metaKey||event.ctrlKey||event.altKey)return;
   if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;
   event.preventDefault();
-  const buttons=[...$('delete-node-dialog').querySelectorAll('.dialog-actions button')];
+  const buttons=[...event.currentTarget.querySelectorAll('.dialog-actions button')];
   const index=buttons.indexOf(document.activeElement);
   buttons[(index+(event.key==='ArrowRight'?1:-1)+buttons.length)%buttons.length].focus();
-});
+}
 async function deleteNode(){
   if(state.fileDragging||state.nodeDragging||addingChild||deletingNode||movingNode||state.checking||state.blocked||state.closing||state.composing||state.navigating||!state.snapshot||!map.selected)return;
   if(preview){toast('请在 macOS 应用中删除节点。');return}

@@ -12,7 +12,7 @@ try{
   assert(highlighted()===expected,'行首识别、行内格式或代码块范围错误 '+highlighted());
   let html;
   native.SaveHTML=async(name,content)=>{html=content;return true};
-  await $('export-markdown-html').onclick();
+  await $('export-document').onclick();
   const doc=new DOMParser().parseFromString(html,'text/html');
   assert([...doc.querySelectorAll('.md-alert')].map(node=>node.textContent).join('')===expected,'导出高亮范围错误');
   assert(!markdown.editable.querySelector('.md-alert')&&markdown.editor.getValue()===original,'渲染或导出修改了正文');

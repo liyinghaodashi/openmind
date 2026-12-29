@@ -1,6 +1,6 @@
 try {
   const assert=(ok,message)=>{if(!ok)throw Error(message)};
-  const button=$('export-markdown-html');
+  const button=$('export-document');
   const snapshot=await call('OpenDocument','颜色.mind.md');
   snapshot.path='测试.md';
   snapshot.source='# 示例\n\n[跳转](#同名)\n\n- [x] 已完成\n\n```java\npublic class Demo {}\n```\n\n```mermaid\ngraph TD\nA --> B\n```\n\n#### 同名\n\n'+'内容\n\n'.repeat(25)+'##### 同名';
