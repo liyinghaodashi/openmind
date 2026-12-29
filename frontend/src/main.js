@@ -365,21 +365,14 @@ const snapshotMenu=bindSnapshotMenu($('publish-snapshot'),$('snapshot-list'),{
   }
 });
 const exportButton=$('export-document');
-const exportDialog=$('mind-export-dialog');
+let mindExportFormat='html';
+function useMindPng(){
+  return map.exportPngEnabled&&mindExportFormat==='png';
+}
 exportButton.onclick=async()=>{
   if(!state.snapshot||exportingMarkdown||state.composing||state.navigating||state.closing)return;
   if(isMindMapPath(state.snapshot.path)){
-    if(!map.exportPngEnabled)return exportMindMapHtml();
-    const session=state.snapshot.session;
-    exportDialog.returnValue='cancel';
-    const format=await new Promise(resolve=>{
-      exportDialog.addEventListener('close',()=>resolve(exportDialog.returnValue),{once:true});
-      exportDialog.showModal();
-    });
-    if(state.snapshot?.session!==session||state.navigating||state.closing)return;
-    if(format==='png')return exportMindMapPng();
-    if(format==='html')return exportMindMapHtml();
-    return;
+    return useMindPng()?exportMindMapPng():exportMindMapHtml();
   }
   if(preview){toast('请在 macOS 应用中导出 HTML。');return}
   if(markdown.imageTask){toast('图片处理中，请稍后再导出。');return}
@@ -470,7 +463,7 @@ function syncMarkdownView(){
   syncFavoriteViewer(!!viewer?.isOpen);
   exportButton.hidden=!opened||state.sourceOpen||compactWindow||!!viewer?.isOpen;
   exportButton.disabled=exportingMarkdown;
-  exportButton.title=isMarkdown?'导出为 HTML':'导出思维导图';
+  exportButton.title=opened&&!isMarkdown&&useMindPng()?'导出为 PNG':'导出为 HTML';
   exportButton.setAttribute('aria-label',exportButton.title);
   snapshotMenu.setVisible(!state.sourceOpen&&!compactWindow&&!viewer?.isOpen&&(opened||snapshotMenu.active),opened);
   markdown.setHighlightsVisible?.(isMarkdown&&!state.sourceOpen&&!viewer?.isOpen);
@@ -755,16 +748,14 @@ async function addNode({sibling=false,main=false}={}){
 }
 $('canvas').addEventListener('keydown',event=>{if(event.key==='Tab'&&!event.shiftKey&&!event.metaKey&&!event.ctrlKey&&!event.altKey&&map.selected){if(event.isComposing||state.composing||event.keyCode===229)return;event.preventDefault();if(!event.repeat)void addChild()}});
 $('canvas').addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey&&!event.metaKey&&!event.ctrlKey&&!event.altKey&&map.selected){if(event.isComposing||state.composing||event.keyCode===229)return;event.preventDefault();if(!event.repeat){if(state.editor||finishing)void finishNodeSelection();else void editNode(map.selected)}}});
-$('delete-node-dialog').addEventListener('keydown',navigateDialogActions);
-exportDialog.addEventListener('keydown',navigateDialogActions);
-function navigateDialogActions(event){
+$('delete-node-dialog').addEventListener('keydown',event=>{
   if(event.isComposing||event.metaKey||event.ctrlKey||event.altKey)return;
   if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;
   event.preventDefault();
-  const buttons=[...event.currentTarget.querySelectorAll('.dialog-actions button')];
+  const buttons=[...$('delete-node-dialog').querySelectorAll('.dialog-actions button')];
   const index=buttons.indexOf(document.activeElement);
   buttons[(index+(event.key==='ArrowRight'?1:-1)+buttons.length)%buttons.length].focus();
-}
+});
 async function deleteNode(){
   if(state.fileDragging||state.nodeDragging||addingChild||deletingNode||movingNode||state.checking||state.blocked||state.closing||state.composing||state.navigating||!state.snapshot||!map.selected)return;
   if(preview){toast('请在 macOS 应用中删除节点。');return}
@@ -1100,6 +1091,8 @@ const settings=mountSettings({
     setZoomControls(enabled){mindZoomControlsEnabled=enabled;updateDocumentView()},
     setSidebarFontSize,setSidebarWidth,setSidebarResizeEnabled,
     setPastePlainText(value){markdown.pastePlainText=value},
+    setMindExportFormat(value){mindExportFormat=value;syncMarkdownView()},
+    setMindExportPng(enabled){map.setExportPngEnabled(enabled);syncMarkdownView()},
     setImageStorageMode(value){mdImageStorageMode=value},
     setWordCountEnabled(enabled){mdWordCountEnabled=enabled;updateMarkdownWordCount()},
     setCompactWindowEnabled(enabled){mdCompactWindowEnabled=enabled;updateDocumentView()}

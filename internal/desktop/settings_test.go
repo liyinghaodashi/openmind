@@ -10,7 +10,7 @@ import (
 func TestSettingsDefaults(t *testing.T) {
 	a := &App{stateDir: t.TempDir()}
 	settings, err := a.GetSettings()
-	if err != nil || settings != (AppSettings{MindMainNodeMark: true, MindSecondNodeMark: true, MDCompactWindow: true, SourceLineNumbers: true, MDWordCount: true, MDImageStorage: "base64", MDPastePlainText: true, MindNodeMaxWidth: 340, SidebarFontSize: 12, SidebarWidth: 244, SidebarCollapse: true, MindOutlineFocus: true, MindOutlineCollapse: true, MindDoubleClickCreateMain: true, SourceView: true, MindZoomControls: true, MindCopyTree: true, MindExportPng: true}) {
+	if err != nil || settings != (AppSettings{MindMainNodeMark: true, MindSecondNodeMark: true, MDCompactWindow: true, SourceLineNumbers: true, MDWordCount: true, MDImageStorage: "base64", MDPastePlainText: true, MindNodeMaxWidth: 340, SidebarFontSize: 12, SidebarWidth: 244, SidebarCollapse: true, MindOutlineFocus: true, MindOutlineCollapse: true, MindDoubleClickCreateMain: true, SourceView: true, MindZoomControls: true, MindCopyTree: true, MindExportPng: true, MindExportFormat: "html"}) {
 		t.Fatalf("default settings: %+v, %v", settings, err)
 	}
 	path := filepath.Join(a.stateDir, "settings.json")
@@ -53,6 +53,7 @@ func TestSettingsPersistAcrossRestart(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, want := range []AppSettings{
+		{MindNodeMaxWidth: 280, MindExportPng: true, MindExportFormat: "png"},
 		{MindNodeMaxWidth: 280, MindMainNodeMark: true},
 		{MindNodeMaxWidth: 280, MindSecondNodeMark: true},
 		{MindNodeMaxWidth: 280, MindMainNodeMark: true, MindSecondNodeMark: true},
@@ -96,7 +97,7 @@ func TestSettingsPersistAcrossRestart(t *testing.T) {
 }
 
 func TestInvalidSettingsAreNotOverwrittenOnRead(t *testing.T) {
-	for _, input := range []string{`{"mdCompactWindow":"false"}`, `{`, `null`, `[]`, `{"sidebarCollapse":"false"}`, `{"mindOutlineFocus":"false"}`, `{"mindOutlineCollapse":0}`, `{"mindDoubleClickCreateMain":"false"}`, `{"sourceView":"false"}`, `{"mindZoomControls":"false"}`, `{"mindCopyTree":"false"}`, `{"mindExportPng":"false"}`, `{"sidebarFontSize":9}`, `{"sidebarWidth":481}`} {
+	for _, input := range []string{`{"mdCompactWindow":"false"}`, `{`, `null`, `[]`, `{"sidebarCollapse":"false"}`, `{"mindOutlineFocus":"false"}`, `{"mindOutlineCollapse":0}`, `{"mindDoubleClickCreateMain":"false"}`, `{"sourceView":"false"}`, `{"mindZoomControls":"false"}`, `{"mindCopyTree":"false"}`, `{"mindExportPng":"false"}`, `{"mindExportFormat":"pdf"}`, `{"sidebarFontSize":9}`, `{"sidebarWidth":481}`} {
 		t.Run(input, func(t *testing.T) {
 			a := &App{stateDir: t.TempDir()}
 			path := filepath.Join(a.stateDir, "settings.json")

@@ -1,5 +1,5 @@
 export function preferenceFields({sidebarCollapse,map,fileTreeHover,mindOutlineActions,renderOutline,
-  setFileActionVisible,setHideExtensions,setSourceViewEnabled,setSourceLineNumbers,setZoomControls,setCompactWindowEnabled,setWordCountEnabled,setSidebarFontSize,setSidebarWidth,setSidebarResizeEnabled,setImageStorageMode,setPastePlainText}) {
+  setFileActionVisible,setHideExtensions,setSourceViewEnabled,setSourceLineNumbers,setZoomControls,setCompactWindowEnabled,setWordCountEnabled,setSidebarFontSize,setSidebarWidth,setSidebarResizeEnabled,setImageStorageMode,setMindExportFormat,setMindExportPng,setPastePlainText}) {
   const fileActionSettings = [
     ['showFileSearchButton', 'toggle-file-search', '搜索文件名'],
     ['showNewFolderButton', 'new-folder', '新建文件夹'],
@@ -42,8 +42,13 @@ export function preferenceFields({sidebarCollapse,map,fileTreeHover,mindOutlineA
     id:'mindZoomControls',group:'mind模式',label:'显示缩放控件',description:'在 mind 模式的右下角显示缩小、缩放比例、放大和适应窗口控件。',
     enable:()=>setZoomControls(true),disable:()=>setZoomControls(false)
   },{
-    id:'mindExportPng',group:'mind模式',label:'启用导出 PNG',description:'在 mind 模式顶部工具栏和画布右键菜单中提供「导出为 PNG」。',
-    enable:()=>map.setExportPngEnabled(true),disable:()=>map.setExportPngEnabled(false)
+    id:'mindExportPng',group:'mind模式',label:'启用导出 PNG',description:'关闭后，顶部按钮始终导出 HTML，画布右键菜单隐藏 PNG。',
+    enable:()=>setMindExportPng(true),disable:()=>setMindExportPng(false)
+  },{
+    id:'mindExportFormat',group:'mind模式',label:'默认导出格式',description:'点击顶部导出按钮时使用的格式。',default:'html',options:[
+      {value:'html',label:'HTML'},
+      {value:'png',label:'PNG'}
+    ],select:setMindExportFormat
   },{
     id:'mindCopyTree',group:'mind模式',label:'启用复制树',description:'在节点右键菜单中显示「复制树」，复制当前节点及全部子节点的 Markdown。⌘C 仅复制当前节点文本。',
     enable:()=>{map.copyTreeEnabled=true},disable:()=>{map.copyTreeEnabled=false;map.closeNodeMenu()}
