@@ -1,5 +1,5 @@
 export function preferenceFields({sidebarCollapse,map,fileTreeHover,mindOutlineActions,renderOutline,
-  setFileActionVisible,setHideExtensions,setSourceViewEnabled,setZoomControls,setCompactWindowEnabled,setWordCountEnabled,setSidebarFontSize,setSidebarWidth,setSidebarResizeEnabled,setImageStorageMode,setPastePlainText}) {
+  setFileActionVisible,setHideExtensions,setSourceViewEnabled,setSourceLineNumbers,setZoomControls,setCompactWindowEnabled,setWordCountEnabled,setSidebarFontSize,setSidebarWidth,setSidebarResizeEnabled,setImageStorageMode,setPastePlainText}) {
   const fileActionSettings = [
     ['showFileSearchButton', 'toggle-file-search', '搜索文件名'],
     ['showNewFolderButton', 'new-folder', '新建文件夹'],
@@ -26,6 +26,9 @@ export function preferenceFields({sidebarCollapse,map,fileTreeHover,mindOutlineA
   },{
     id:'sourceView',group:'通用设置',label:'启用原文功能',description:'在 mind 和 md 模式中显示「原文」按钮，关闭后返回导图或正文。',
     enable:()=>setSourceViewEnabled(true),disable:()=>setSourceViewEnabled(false)
+  },{
+    id:'sourceLineNumbers',group:'通用设置',label:'显示原文行号',description:'在 mind 和 md 模式的原文左侧显示行号。',
+    default:true,enable:()=>setSourceLineNumbers(true),disable:()=>setSourceLineNumbers(false)
   },{
     id:'mindNodeMaxWidth',group:'mind模式',label:'节点最大宽度',description:'文本换行宽度，默认 340px；数值越大，每行可显示的文字越多。',
     type:'number',min:160,max:1600,default:340,select:value=>map.setNodeMaxWidth(value)

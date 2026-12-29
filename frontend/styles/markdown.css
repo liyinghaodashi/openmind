@@ -118,7 +118,15 @@
 #markdown-editor .vditor-reset ::selection{background:var(--color-selection)}
 #markdown-editor .vditor-reset input[type=checkbox]{accent-color:var(--color-gray-85);width:14px;height:14px;cursor:pointer}
 .markdown-mode.source-open .source-panel{flex:1;width:auto;max-width:none;border:0}
-.markdown-mode.source-open #source-editor{padding:46px max(44px,calc((100% - 772px)/2)) 160px;font-size:14px;line-height:1.8em;color:var(--color-gray-68);white-space:pre-wrap;overflow-wrap:anywhere;background:var(--color-surface)}
+.source-body{position:relative;display:flex;flex:1;min-height:0;overflow:hidden}
+.source-body.numbered #source-editor{padding-left:var(--source-gutter)}
+#source-lines{position:absolute;inset:0;overflow:hidden;pointer-events:none;-webkit-user-select:none;user-select:none;font:11px/1.9 "SFMono-Regular",Menlo,"PingFang SC",monospace;white-space:pre;padding:21px 1.5ch;width:var(--source-gutter);text-align:right;color:var(--color-gray-133)}
+body:not(.markdown-mode) #source-lines{max-width:var(--source-gutter)}
+.markdown-mode.source-open :is(#source-editor,#source-lines){padding:46px max(44px,calc((100% - 772px)/2)) 160px;font-size:14px;line-height:1.8em;color:var(--color-gray-68);white-space:pre-wrap;overflow-wrap:anywhere;background:var(--color-surface)}
+.markdown-mode.source-open .numbered :is(#source-editor,#source-lines){padding-left:max(44px,var(--source-gutter),calc((100% - 772px)/2))}
+.markdown-mode.source-open #source-lines{visibility:hidden;text-align:left;counter-reset:source-line;tab-size:2}
+#source-lines>div{position:relative;counter-increment:source-line}
+#source-lines>div::before{content:counter(source-line);position:absolute;right:calc(100% + 1.5ch);top:0;visibility:visible;color:var(--color-gray-133);white-space:pre}
 .source-toggle #source-toggle-label{font-size:11px}
 #document-kind{width:100%;padding:10px;border:1px solid var(--color-gray-221);background:var(--color-surface);border-radius:6px;color:var(--color-gray-68);font:inherit}
 .markdown-mode .outline-row{padding-top:6px;padding-bottom:6px}

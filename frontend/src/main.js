@@ -6,6 +6,7 @@ import {colorValue} from './ui/colors.js';
 import {createMindHtml} from './mind/export-html.js';
 import {createSplitView,workspacePath} from './workspace/split-view.js';
 import {createFileTree} from './workspace/file-tree.js';
+import {bindSourceLines} from './ui/source-lines.js';
 import {preferenceFields} from './ui/preferences.js';
 import {createWorkspaceMenu} from './workspace/menu.js';
 import {createDocumentCommands} from './document/commands.js';
@@ -43,6 +44,7 @@ const preview=!native;
 const favoriteFiles=createFavoriteFiles(()=>window.localStorage,()=>refreshFavoriteFiles(),
   ()=>toast('收藏无法写入本机，仅在本次会话中有效。'));
 let sourceViewEnabled=true;
+const sourceLines=bindSourceLines($('source-editor'),$('source-lines'));
 let mindZoomControlsEnabled=true;
 let alwaysOnTop=false;
 let compactWindow=false;
@@ -489,7 +491,7 @@ function applySnapshot(snapshot,{resetView=false,external=false,restoreFolds=fal
   $('document-title').textContent=documentTitle(snapshot.path);
   if(pathChanged)refreshFavoriteFiles();
   const source=$('source-editor');
-  if(!state.composing&&(!state.queue?.pending||external)){const start=source.selectionStart,end=source.selectionEnd,scroll=source.scrollTop;source.value=snapshot.source;source.setSelectionRange(Math.min(start,source.value.length),Math.min(end,source.value.length));source.scrollTop=scroll;}
+  if(!state.composing&&(!state.queue?.pending||external)){const start=source.selectionStart,end=source.selectionEnd,scroll=source.scrollTop;source.value=snapshot.source;source.setSelectionRange(Math.min(start,source.value.length),Math.min(end,source.value.length));source.scrollTop=scroll;sourceLines.refresh()}
   source.readOnly=preview||state.blocked||state.closing||state.navigating||state.fileDragging||addingChild||deletingNode||movingNode||!!state.editor;
   $('source-size').textContent=new TextEncoder().encode(snapshot.source).length.toLocaleString()+' 字节';
   if(isMindMapPath(snapshot.path)){
@@ -1040,7 +1042,7 @@ async function toggleSource(open=!state.sourceOpen){
       await new Promise(resolve=>setTimeout(resolve,0));
     }
     if(open){
-      source.value=state.snapshot.source;resetSourceInput();source.focus();
+      source.value=state.snapshot.source;sourceLines.refresh();resetSourceInput();source.focus();
       if(selection)restoreSourceSelection(source,selection);
     }
   }finally{
@@ -1070,7 +1072,7 @@ function setSidebarResizeEnabled(enabled){
 const settings=mountSettings({
   container:$('settings-options'),
   features:preferenceFields({
-    sidebarCollapse,map,fileTreeHover,mindOutlineActions,renderOutline,setSourceViewEnabled,
+    sidebarCollapse,map,fileTreeHover,mindOutlineActions,renderOutline,setSourceViewEnabled,setSourceLineNumbers:sourceLines.setEnabled,
     setFileActionVisible(button,visible){
       $(button).hidden=!visible;
       if(button==='toggle-file-search'&&!visible&&!$('file-search').hidden)fileTree.closeSearch();
