@@ -51,6 +51,10 @@ try{
   assert(caret.top>=view.top&&caret.bottom<=view.bottom,'Body caret must be visible in a long document');
   await toggleSource(true);await new Promise(requestAnimationFrame);
   assert(source.selectionStart===last&&source.scrollTop>0,'Switching must reveal the same position in long source text');
+  await new Promise(requestAnimationFrame);
+  const mirror=document.querySelector('.global-caret-mirror');
+  assert(source.hasAttribute('data-global-caret')&&mirror.firstChild?.data===source.value,'原文光标应测量当前文档');
+  assert(Math.abs(mirror.offsetHeight-source.scrollHeight)<=1,'长文原文光标测量高度偏差 '+(mirror.offsetHeight-source.scrollHeight)+'px');
   source.dispatchEvent(new KeyboardEvent('keydown',{key:'/',metaKey:true,bubbles:true,cancelable:true}));
   while(state.navigating)await new Promise(requestAnimationFrame);
   document.execCommand('insertText',false,'✓');

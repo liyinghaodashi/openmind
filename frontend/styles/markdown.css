@@ -118,7 +118,7 @@
 #markdown-editor .vditor-reset ::selection{background:var(--color-selection)}
 #markdown-editor .vditor-reset input[type=checkbox]{accent-color:var(--color-gray-85);width:14px;height:14px;cursor:pointer}
 .markdown-mode.source-open .source-panel{flex:1;width:auto;max-width:none;border:0}
-.markdown-mode.source-open #source-editor{padding:46px max(44px,calc((100% - 772px)/2)) 160px;font-size:14px;line-height:1.8;color:var(--color-gray-68);white-space:pre-wrap;overflow-wrap:anywhere;background:var(--color-surface)}
+.markdown-mode.source-open #source-editor{padding:46px max(44px,calc((100% - 772px)/2)) 160px;font-size:14px;line-height:1.8em;color:var(--color-gray-68);white-space:pre-wrap;overflow-wrap:anywhere;background:var(--color-surface)}
 .source-toggle #source-toggle-label{font-size:11px}
 #document-kind{width:100%;padding:10px;border:1px solid var(--color-gray-221);background:var(--color-surface);border-radius:6px;color:var(--color-gray-68);font:inherit}
 .markdown-mode .outline-row{padding-top:6px;padding-bottom:6px}
