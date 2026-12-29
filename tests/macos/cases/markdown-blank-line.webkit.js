@@ -1,4 +1,9 @@
 try{
+  for(const ending of ['\n','\r\n']){
+    const text='末段'+ending.repeat(3);
+    markdown.load(text,{session:'trailing',path:'文末空行.md',reset:true});
+    if(!markdown.loaded||markdown.editable.textContent.trim()!=='末段'||markdown.currentSource()!==text)throw new Error('文末连续空行导致正文加载异常');
+  }
   const source='RabbitMQ 确认接收成功\n\n程序突然宕机\n还没有来得及更新。\n';
   applySnapshot({session:'blank',version:1,path:'空行.md',source,root:{id:'r',children:[]}},{resetView:true});
   markdown.onInput=()=>{};markdown.onBeforeInput=()=>true;markdown.setReadOnly(false);
