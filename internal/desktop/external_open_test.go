@@ -234,3 +234,73 @@ func TestImportMarkdown(t *testing.T) {
 		}
 	}
 }
+
+func TestOpenFavoriteDocumentMatchesShortcutFolderAndPersistsMainWorkspace(t *testing.T) {
+	a := externalOpenApp(t)
+	firstRoot, _ := filepath.EvalSymlinks(t.TempDir())
+	secondRoot, _ := filepath.EvalSymlinks(t.TempDir())
+	nestedRoot := filepath.Join(secondRoot, "nested")
+	if err := os.MkdirAll(nestedRoot, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.openWorkspace(firstRoot); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.openWorkspace(secondRoot); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.openWorkspace(nestedRoot); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.openWorkspace(firstRoot); err != nil {
+		t.Fatal(err)
+	}
+
+	// 收藏文件在 secondRoot 的子目录内，应切到 secondRoot 而非子目录，并更新主工作区
+	subFile := externalOpenFile(t, secondRoot, "docs/架构.md", []byte("# 架构\n"))
+	opened, err := a.OpenFavoriteDocument(subFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if opened.Workspace.Root != secondRoot || opened.Snapshot.Path != "docs/架构.md" {
+		t.Fatalf("matched shortcut: got workspace=%s path=%s, want %s docs/架构.md", opened.Workspace.Root, opened.Snapshot.Path, secondRoot)
+	}
+	restarted := externalOpenApp(t)
+	restarted.stateDir = a.stateDir
+	restored, err := restarted.RestoreWorkspace()
+	if err != nil || restored.Root != secondRoot {
+		t.Fatalf("restored workspace after favorite jump: %+v, %v", restored, err)
+	}
+
+	// 存在嵌套快捷文件夹时，优先匹配路径最深的快捷文件夹
+	nestedFile := externalOpenFile(t, nestedRoot, "子模块/规范.md", []byte("# 规范\n"))
+	opened, err = a.OpenFavoriteDocument(nestedFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if opened.Workspace.Root != nestedRoot || opened.Snapshot.Path != "子模块/规范.md" {
+		t.Fatalf("nested shortcut: got workspace=%s path=%s, want %s 子模块/规范.md", opened.Workspace.Root, opened.Snapshot.Path, nestedRoot)
+	}
+
+	// 不在任何快捷文件夹内时，切到直接父目录作为临时工作区，不加入快捷列表且不覆盖主工作区
+	tempRoot, _ := filepath.EvalSymlinks(t.TempDir())
+	tempFile := externalOpenFile(t, tempRoot, "临时/随笔.md", []byte("# 随笔\n"))
+	opened, err = a.OpenFavoriteDocument(tempFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantTempParent := filepath.Join(tempRoot, "临时")
+	if opened.Workspace.Root != wantTempParent || opened.Snapshot.Path != "随笔.md" {
+		t.Fatalf("temp workspace: got workspace=%s path=%s, want %s 随笔.md", opened.Workspace.Root, opened.Snapshot.Path, wantTempParent)
+	}
+	recent, err := a.RecentWorkspaces()
+	if err != nil || len(recent) != 3 {
+		t.Fatalf("temporary favorite jump should not add to shortcuts: %+v, %v", recent, err)
+	}
+	restarted2 := externalOpenApp(t)
+	restarted2.stateDir = a.stateDir
+	restored2, err := restarted2.RestoreWorkspace()
+	if err != nil || restored2.Root != nestedRoot {
+		t.Fatalf("temporary favorite jump should not overwrite restored workspace: %+v, %v", restored2, err)
+	}
+}

@@ -895,14 +895,16 @@ async function chooseWorkspace(root,id){
     state.navigating=false;updateDocumentView();$('source-editor').readOnly=preview||state.blocked||state.closing||!!state.editor;
   }
 }
-async function setWorkspace(workspace){
+async function setWorkspace(workspace,{preserveOutline=false}={}){
   mindHistory.clear();
   fileTree.closeSearch();
   state.workspace=workspace;state.snapshot=null;state.selectedDir='';state.expanded=new Set(['']);fileTree.invalidate();state.queue.reset();state.draft=null;state.sourceOpen=false;map.clear();markdown.clear();updateDocumentView();
   refreshFavoriteFiles();
   $('workspace-name').textContent=workspace.name;$('workspace-detail').textContent=workspace.root;$('workspace-detail').title=workspace.root;
   $('welcome').hidden=false;$('zoom-controls').hidden=true;$('source-editor').value='';$('document-title').textContent='选择一份 Markdown';$('error-banner').hidden=true;
-  setOutlineMode(false);renderOutline();await refreshTree();
+  if(preserveOutline){closeWorkspaceMenu();updateSidebarTitle()}
+  else setOutlineMode(false);
+  renderOutline();await refreshTree();
 }
 let outlineMode=false;
 const outline=createOutline({state,map,markdown,preview,$,readyToNavigate,toggleFocusMode,updateDocumentView,banner,errorText});
@@ -940,19 +942,44 @@ async function openDocument(path,{fromLink=false}={}){
   finally{state.navigating=false;updateDocumentView();$('source-editor').readOnly=preview||state.blocked||state.closing||!!state.editor}
 }
 
+async function openFavoriteDocument(path){
+  if(path===workspacePath(state.workspace?.root,state.snapshot?.path)){focusDocument();return}
+  if(path===split.fullPath){split.focus();return}
+  if(preview){
+    const prefix=state.workspace&&state.workspace.root.replace(/\/$/,'')+'/';
+    if(prefix&&path.startsWith(prefix))await openDocument(path.slice(prefix.length),{fromLink:true});
+    return;
+  }
+  if(compactWindow&&isMindMapPath(path)){toast('请先通过右上角按钮返回主窗口，再打开思维导图。');return}
+  if(state.navigating||state.closing)return;
+  state.navigating=true;
+  try{
+    await externalCheck;
+    if(!await readyToNavigate())return;
+    const result=await split.withSaved(()=>call('OpenFavoriteDocument',path));
+    const workspaceChanged=state.workspace?.root!==result.workspace.root;
+    if(workspaceChanged)await setWorkspace(result.workspace,{preserveOutline:true});
+    else if(result.workspace.id&&result.workspace.id!==state.workspace?.id){
+      state.workspace=result.workspace;
+      $('workspace-name').textContent=result.workspace.name;$('workspace-detail').textContent=result.workspace.root;$('workspace-detail').title=result.workspace.root;
+    }
+    state.queue.reset();state.draft=null;state.blocked=false;
+    map.collapsed.clear();map.selected=null;$('error-banner').hidden=true;
+    state.selectedDir=result.snapshot.path.includes('/')?result.snapshot.path.slice(0,result.snapshot.path.lastIndexOf('/')):'';
+    const parts=state.selectedDir.split('/').filter(Boolean);
+    for(let i=1;i<=parts.length;i++)state.expanded.add(parts.slice(0,i).join('/'));
+    applySnapshot(result.snapshot,{resetView:true});resetSourceInput();
+    documentSearch.close(false);
+    await refreshTree();await refreshRecentWorkspaces();
+  }catch(error){banner('无法打开文件：'+errorText(error))}
+  finally{state.navigating=false;updateDocumentView();$('source-editor').readOnly=preview||state.blocked||state.closing||!!state.editor}
+}
+
 const {render:refreshFavoriteFiles,syncViewer:syncFavoriteViewer}=bindFavoriteFiles({
   toggle:$('toggle-favorite-files'),list:$('favorite-files'),menu:$('favorite-context-menu'),star:$('remove-favorite'),favorites:favoriteFiles,
   current:()=>workspacePath(state.snapshot?.workspaceRoot,state.snapshot?.path),
   open(path){
-    if(path===workspacePath(state.workspace?.root,state.snapshot?.path)){focusDocument();return}
-    if(path===split.fullPath){split.focus();return}
-    const prefix=state.workspace&&state.workspace.root.replace(/\/$/,'')+'/';
-    if(prefix&&path.startsWith(prefix)){
-      void openDocument(path.slice(prefix.length),{fromLink:true});
-    }else if(!preview){
-      externalFiles.push(path);
-      void processExternalFiles();
-    }
+    void openFavoriteDocument(path);
   }
 });
 

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {bindFavoriteFiles,createFavoriteFiles} from '../src/workspace/favorite-files.js';
+import {createWorkspaceMenu} from '../src/workspace/menu.js';
 
 function testStorage(){
   const data=new Map([['openmind.recentFiles','["/old.md"]']]);
@@ -85,4 +86,69 @@ test('工作台只恢复自动收起的收藏，保留期间的手动选择',asy
   await toggle.onclick({detail:0});
   syncViewer(false);
   assert.equal(list.hidden,true);
+});
+
+test('快捷文件夹列表内容未变但当前工作区切换时，刷新应更新当前选中项',async t=>{
+  function element(tag){
+    const classes=new Set();
+    const attrs=new Map();
+    const node=Object.assign(new EventTarget(),{
+      tagName:tag.toUpperCase(),dataset:{},style:{},children:[],childNodes:[],hidden:false,
+      classList:{add:c=>classes.add(c),remove:c=>classes.delete(c),contains:c=>classes.has(c)},
+      setAttribute:(k,v)=>attrs.set(k,String(v)),
+      getAttribute:k=>attrs.get(k)??null,
+      append(...items){this.children.push(...items);this.childNodes.push(...items)},
+      replaceChildren(fragment){
+        const items=fragment.children||[fragment];
+        this.children=[...items];this.childNodes=[...items];
+      },
+      contains:()=>false,focus(){},querySelector:()=>null,querySelectorAll:()=>[]
+    });
+    return node;
+  }
+  const elements=new Map([
+    ['recent-workspaces',element('div')],
+    ['workspace-context-menu',element('div')],
+    ['remove-recent-workspace',element('button')],
+    ['workspace-menu',element('div')],
+    ['choose-workspace',element('button')],
+    ['add-workspace',element('button')],
+    ['workspace-picker',element('div')]
+  ]);
+  globalThis.window=new EventTarget();
+  globalThis.document=Object.assign(new EventTarget(),{
+    createElement:tag=>element(tag),
+    createDocumentFragment:()=>({children:[],append(...items){this.children.push(...items)}}),
+    activeElement:null
+  });
+  t.after(()=>{delete globalThis.window;delete globalThis.document});
+
+  const workspaces=[
+    {id:'w1',name:'项目A',root:'/tmp/a',order:1},
+    {id:'w2',name:'项目B',root:'/tmp/b',order:2}
+  ];
+  let currentWorkspace=workspaces[0];
+  const menu=createWorkspaceMenu({
+    $:id=>elements.get(id),
+    preview:false,
+    call:async method=>method==='RecentWorkspaces'?workspaces.map(w=>({...w})):null,
+    getWorkspace:()=>currentWorkspace,
+    isNavigating:()=>false,
+    onWorkspaceRefresh:()=>{},
+    chooseWorkspace:()=>{},
+    closeFileMenu:()=>{},
+    toast:()=>{},
+    errorText:e=>String(e)
+  });
+
+  await menu.refresh();
+  const rows1=elements.get('recent-workspaces').children;
+  assert.equal(rows1[0].classList.contains('current'),true);
+  assert.equal(rows1[1].classList.contains('current'),false);
+
+  currentWorkspace=workspaces[1];
+  await menu.refresh();
+  const rows2=elements.get('recent-workspaces').children;
+  assert.equal(rows2[0].classList.contains('current'),false);
+  assert.equal(rows2[1].classList.contains('current'),true);
 });

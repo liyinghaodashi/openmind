@@ -2,6 +2,7 @@ import {bindWorkspaceReorder} from './reorder.js';
 
 export function createWorkspaceMenu({$,preview,call,getWorkspace,isNavigating,onWorkspaceRefresh,chooseWorkspace,closeFileMenu,toast,errorText}) {
   let recentWorkspaces=[];
+  let renderedWorkspaceKey='';
   let recentWorkspaceTarget=null;
   const cancelReorder=bindWorkspaceReorder($('recent-workspaces'),async keys=>{
     try{
@@ -54,8 +55,12 @@ export function createWorkspaceMenu({$,preview,call,getWorkspace,isNavigating,on
     $('workspace-menu').hidden=true;$('choose-workspace').setAttribute('aria-expanded','false');
     if(restoreFocus)$('choose-workspace').focus();
   }
+  function workspaceKey(workspace){
+    return (workspace?.id||'')+'\0'+(workspace?.root||'');
+  }
   function renderRecentWorkspaces(){
     cancelReorder();
+    renderedWorkspaceKey=workspaceKey(getWorkspace());
     const items=document.createDocumentFragment();
     const nameOrder=new Intl.Collator('zh-CN',{numeric:true,sensitivity:'base'});
     const sortedWorkspaces=[...recentWorkspaces].sort((a,b)=>(a.order||Infinity)-(b.order||Infinity)||nameOrder.compare(a.name,b.name)||nameOrder.compare(a.root,b.root));
@@ -96,7 +101,7 @@ export function createWorkspaceMenu({$,preview,call,getWorkspace,isNavigating,on
     if(current){
       onWorkspaceRefresh(current);
     }
-    if(unchanged&&$('recent-workspaces').childNodes.length)return;
+    if(unchanged&&workspaceKey(getWorkspace())===renderedWorkspaceKey&&$('recent-workspaces').childNodes.length)return;
     closeWorkspaceContextMenu(true);
     const focused=document.activeElement,focusKey=focused?.dataset.workspaceKey,focusClass=focused?.className;
     renderRecentWorkspaces();
