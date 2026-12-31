@@ -1,3 +1,9 @@
+## 2026-12-31　md 模式移除 Vditor，改用 ProseMirror 内核（0.12.1）
+
+md 模式彻底移除 `frontend/src/vendor/vditor`（含 Lute 与相关外围 DOM 补丁 `paragraph-input.js`、`command-line.js`），改为以本地打包的单文件 ESM `frontend/src/vendor/prosemirror/prosemirror.js`（ProseMirror 核心套件 + `markdown-it` + `DOMPurify` + `fast-diff`）构建结构化文档编辑内核，保留全部既有排版样式与交互体验。
+
+段落按单行段落节点建模，相邻段落以单换行序列化、跨非段落块以空行分隔，通过 `markdown-it` 的行号映射保留段间连续空行及段落前导空格（禁用四空格缩进代码块），不再注入 `\u200B` 占位符或伪空行元素。行内代码通过隔离防跨边界的 InputRule 支持单/双反引号输入与 CommonMark 规范序列化，代码块围栏延迟至 `Enter` 转换并在导出时按内部最长反引号行动态扩展围栏长度。代码块、原生 HTML 块、图片、任务列表与 YAML Frontmatter 通过独立 `NodeView` 实现，现有 Mermaid 预览与可视化工作台（`code-viewer.js` + Pele）、表格列宽与尺寸调整、正文搜索、字数统计、高亮、只读 HTML 导出及双栏分屏均直接复用并在同一文档事务与撤销历史中运行。正文与原文的光标对齐改由 `fast-diff` 独立完成，不再依赖 Vditor 内部对象。
+
 ## 2026-12-31　收藏跳转同步快捷文件夹（0.11.259）
 
 点击收藏文档时改用独立的 `OpenFavoriteDocument`，优先匹配包含该文件的已有快捷文件夹（存在父子嵌套时取路径最深的一项）。命中快捷文件夹时切换工作区并同步更新主工作区、左下角名称路径与快捷列表当前选中态，保持当前侧栏模式（文件树或大纲）不强制切换。文件不在任何快捷文件夹内且不属于当前工作区时，回退到文件直接父目录作为临时工作区，不加入快捷列表也不覆盖启动恢复的主工作区。

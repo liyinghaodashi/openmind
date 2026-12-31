@@ -9,7 +9,7 @@ export class TableActions {
     this.host.append(this.element);
     this.element.addEventListener('pointerdown',event=>event.preventDefault());
     this.element.querySelector('[data-resize]').addEventListener('click',()=>{if(this.table)void markdown.resizeTable(this.table)});
-    this.element.querySelector('[data-delete]').addEventListener('click',()=>{if(this.table)markdown.replaceTable(this.table,'<p data-block="0"><br></p>')});
+    this.element.querySelector('[data-delete]').addEventListener('click',()=>{if(this.table)markdown.replaceTable(this.table,null)});
     this.element.addEventListener('keydown',event=>{
       if(event.isComposing||event.metaKey||event.ctrlKey||event.altKey||event.shiftKey||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key))return;
       const buttons=[...this.element.querySelectorAll('button')],index=buttons.indexOf(document.activeElement);
@@ -52,7 +52,7 @@ export class TableActions {
       const widths=this.layouts.get(index);
       if(!widths||widths.length!==table.rows[0]?.cells.length)return;
       if(table.dataset.tableLayout!==String(index))table.dataset.tableLayout=index;
-      widths.forEach((width,column)=>rules.push('#markdown-editor .vditor-reset table[data-table-layout="'+index+'"] tr:first-child>th:nth-child('+(column+1)+'){width:'+width+'%}'));
+      widths.forEach((width,column)=>rules.push('#markdown-editor .pm-editor table[data-table-layout="'+index+'"] tr:first-child>th:nth-child('+(column+1)+'){width:'+width+'%}'));
     });
     const css=rules.join('\n');if(this.widthStyle.textContent!==css)this.widthStyle.textContent=css;
   }

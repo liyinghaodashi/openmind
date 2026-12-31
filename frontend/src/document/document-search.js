@@ -30,7 +30,7 @@ export function indexDocumentText(element) {
     }
     if(node.nodeType!==1)return;
     if(node!==element){
-      if(node.matches('.vditor-ir__marker,.vditor-ir__preview,script,style,[hidden],[aria-hidden="true"]'))return;
+      if(node.matches('[data-type="code-block-info"],[data-type="code-block-close-marker"],[data-type="yaml-front-matter-open-marker"],[data-type="yaml-front-matter-close-marker"],script,style,[hidden],[aria-hidden="true"]'))return;
       const style=getComputedStyle(node);
       if(style.display==='none'||style.visibility==='hidden')return;
     }

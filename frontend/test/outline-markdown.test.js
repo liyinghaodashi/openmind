@@ -9,14 +9,23 @@ test('原文大纲按标题位置跳转，同名标题互不干扰，正文仍�
     createElement:()=>({dataset:{},classList:{toggle(){}},setAttribute(key,value){this[key]=value},removeAttribute(key){delete this[key]}})
   };
   globalThis.Node={ELEMENT_NODE:1,TEXT_NODE:3};
-  const block=childNodes=>({nodeType:1,childNodes,matches:()=>false,hasAttribute:key=>key==='data-block',classList:{contains:()=>false}});
-  const headings=['a','b'].map(id=>({id,level:2,label:'重复',element:block([{nodeType:3,data:'## 重复',length:5}])}));
-  const editable=block(headings.map(h=>h.element));
-  for(const heading of headings)heading.element.parentElement=editable;
+  const block=(tag,childNodes)=>({
+    nodeType:1,
+    tagName:tag,
+    childNodes,
+    matches:selector=>selector.split(',').some(s=>s.trim().toLowerCase()===tag.toLowerCase()),
+    getAttribute:()=>null,
+    classList:{contains:()=>false}
+  });
+  const headings=['a','b'].map(id=>({id,level:2,label:'重复',element:block('H2',[{nodeType:3,data:'重复',length:2}])}));
+  const editable=block('DIV',headings.map(h=>h.element));
+  for(const heading of headings){
+    heading.element.parentElement=editable;
+  }
+  headings[0].element.nextElementSibling=headings[1].element;
   const source={value:'## 重复\n\n## 重复\n\n',scrollHeight:100,clientHeight:200,
     focus(){this.focused=true},setSelectionRange(start,end){this.range=[start,end]}};
-  const dmp={diff_main(body,text){assert.equal(body,text)},diff_xIndex:(_,offset)=>offset};
-  const markdown={editable,editor:{vditor:{undo:{dmp}}},headings:()=>headings,focusHeading(id){this.target=id;return true}};
+  const markdown={editable,headings:()=>headings,focusHeading(id){this.target=id;return true}};
   const state={snapshot:{path:'test.md'},sourceOpen:true};
   const outline={replaceChildren(){},querySelectorAll:()=>rows};
   createOutline({state,map:{},markdown,$:id=>id==='source-editor'?source:outline}).render();

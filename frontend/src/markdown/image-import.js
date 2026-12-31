@@ -29,15 +29,14 @@ export function imageTransferFiles(transfer) {
 
 export function bindImageImport(editor,{importImage,convertImage,discardImages,onError,getImageStorageMode=()=> 'assets'}) {
   const container=editor.container;
-  const rangeFor=event=>{
+  const selectionFor=event=>{
+    if(!editor.view)return null;
     if(event.type==='drop'){
-      const range=document.caretRangeFromPoint?.(event.clientX,event.clientY);
-      if(range&&editor.editable.contains(range.startContainer))return range;
+      const coords=editor.view.posAtCoords({left:event.clientX,top:event.clientY});
+      if(coords)return {from:coords.pos,to:coords.pos};
     }
-    const selection=window.getSelection();
-    if(!selection?.rangeCount)return null;
-    const range=selection.getRangeAt(0);
-    return editor.editable.contains(range.startContainer)&&editor.editable.contains(range.endContainer)?range.cloneRange():null;
+    const {from,to}=editor.view.state.selection;
+    return {from,to};
   };
   const receive=event=>{
     if(event.target.closest?.('.markdown-code-viewer'))return;
@@ -47,8 +46,8 @@ export function bindImageImport(editor,{importImage,convertImage,discardImages,o
     if(editor.readOnly||!editor.loaded||editor.composing)return;
     if(editor.imageTask){onError(new Error('图片正在导入，请稍候。'));return}
     if(!files.every(imageFile)){onError(new Error('这里只支持插入图片文件。'));return}
-    const range=rangeFor(event);
-    if(!range||!editor.onBeforeInput(editor.currentSource(),event))return;
+    const savedSelection=selectionFor(event);
+    if(!savedSelection||!editor.onBeforeInput(editor.currentSource(),event))return;
     const source=editor.currentSource(),session=editor.session,path=editor.path,generation=editor.imageGeneration;
     editor.imageTask=(async()=>{
       const references=[];
@@ -57,12 +56,11 @@ export function bindImageImport(editor,{importImage,convertImage,discardImages,o
       try{
         inline=getImageStorageMode()==='base64';
         for(const file of files)references.push(inline?await convertImage(session,await fileData(file,true)):await importImage(session,await fileData(file,false)));
-        if(editor.readOnly||!editor.loaded||editor.composing||editor.session!==session||editor.path!==path||editor.imageGeneration!==generation||editor.currentSource()!==source||!editor.editable.contains(range.startContainer)||!editor.editable.contains(range.endContainer))throw new Error('编辑位置已变化，图片导入已取消，请重新插入。');
+        if(editor.readOnly||!editor.loaded||editor.composing||editor.session!==session||editor.path!==path||editor.imageGeneration!==generation||editor.currentSource()!==source)throw new Error('编辑位置已变化，图片导入已取消，请重新插入。');
         const text=references.map(reference=>'![图片]('+reference+')').join('\n\n');
         if(!editor.onBeforeInput(source,{data:text}))return;
         editor.editable.focus({preventScroll:true});
-        const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);
-        editor.editor.insertMD(text);inserted=true;editor.flush();
+        editor.insertMarkdown(text,savedSelection);inserted=true;editor.flush();
       }catch(error){onError(error)}
       finally{
         if(!inserted&&references.length&&!inline){try{await discardImages(session,references)}catch(error){onError(error)}}

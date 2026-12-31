@@ -1,481 +1,608 @@
-import {ensureParagraphGaps,prepareBlankLineInput,paragraphBreakBefore,deleteParagraphBreak,joinExtendedGap} from './paragraph-input.js';
-import {prepareCommandLine,prepareOrderedHeading,rememberLineCaret} from './command-line.js';
+import {
+  EditorState,
+  EditorView,
+  Fragment,
+  Slice,
+  TextSelection,
+  baseKeymap,
+  dropCursor,
+  gapCursor,
+  history,
+  keymap,
+  redo,
+  undo,
+} from '../vendor/prosemirror/prosemirror.js';
+import {markdownSchema} from './pm-schema.js';
+import {parseMarkdown, serializeMarkdown} from './pm-markdown.js';
+import {createNodeViews} from './pm-nodeviews.js';
+import {
+  buildInputRules,
+  buildKeymap,
+  canFormatBlock,
+  createTableNode,
+  insertCodeBlockCommand,
+  isInsideNode,
+  toggleHeadingCommand,
+  toggleListCommand,
+} from './pm-commands.js';
 import {bindCodeHighlights} from './code-highlights.js';
 import {documentAssetBase} from '../document/document-mode.js';
 import {TableDialog} from './table-dialog.js';
 import {bindImageImport} from './image-import.js';
 
-const paragraphBreak='\n\u200B';
+const schema = markdownSchema;
 
-function lastContent(node) {
-  while(node?.nodeType===Node.TEXT_NODE&&!node.length)node=node.previousSibling;
-  return node;
-}
-
-function listTextBlock(item) {
-  const last=lastContent(item.lastChild);
-  return last?.nodeName==='P'?last:item;
-}
-
-function emptyListContinuation(item,caret) {
-  const block=listTextBlock(item);
-  const last=lastContent(block.lastChild);
-  // WebKit replaces the zero-width placeholder with a BR after deleting typed text.
-  const hasBreak=last?.nodeName==='BR';
-  const end=hasBreak?lastContent(last.previousSibling):last;
-  const suffix=hasBreak?'\n':paragraphBreak;
-  if(end?.nodeType!==Node.TEXT_NODE||!end.data.endsWith(suffix))return null;
-  const offset=end.length-suffix.length;
-  if(caret.comparePoint(end,offset+1)>0)return null;
-  const line=document.createRange();
-  line.setStart(end,offset);
-  line.setEnd(block,block.childNodes.length);
-  return line;
+function isEmptyDoc(doc) {
+  return doc.childCount === 1
+    && doc.firstChild.type === schema.nodes.paragraph
+    && doc.firstChild.content.size === 0;
 }
 
 export class MarkdownEditor {
-  constructor({container,onInput,onComposition,onBeforeInput,onOutline,images}) {
-    Object.assign(this,{container,onInput,onComposition,onBeforeInput,onOutline});
-    this.loaded=false;this.composing=false;this.readOnly=true;this.source='';this.normalized='';
-    this.imageGeneration=0;this.pastePlainText=true;
-    if(images)bindImageImport(this,images);
-    container.addEventListener('click',event=>{
-      if(event.target.tagName!=='IMG'||!this.editable?.contains(event.target))return;
-      const node=event.target.closest('.vditor-ir__node[data-type="img"]');
-      if(!node)return;
-      event.preventDefault();event.stopImmediatePropagation();
-      this.editable.focus();
-      const range=document.createRange();range.setStartAfter(node);range.collapse(true);
-      const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);
-    },true);
-    container.addEventListener('click',event=>{if(event.target.matches('input[type=checkbox]')&&(this.readOnly||!this.onBeforeInput(this.source,event))){event.preventDefault();event.stopImmediatePropagation()}},true);
-    container.addEventListener('click',event=>{
-      if(this.readOnly||event.defaultPrevented||!event.target.matches('input[type=checkbox]')||!this.editable?.contains(event.target))return;
-      const selection=window.getSelection();
-      if(selection&&this.editable.contains(selection.anchorNode))selection.removeAllRanges();
-    });
-    container.addEventListener('paste',event=>{
-      this.headingContinuation=null;
-      const clipboard=event.clipboardData;
-      const text=clipboard?.getData('text/plain')||'';
-      if(this.readOnly||!this.onBeforeInput(this.source,{data:text})){
-        event.preventDefault();event.stopImmediatePropagation();return;
-      }
-      if(!this.pastePlainText||!this.editable?.contains(event.target)||!clipboard?.types.includes('text/plain'))return;
-      event.preventDefault();event.stopImmediatePropagation();
-      if(!text)return;
-      const selection=window.getSelection();
-      if(!selection?.rangeCount||!this.editable.contains(selection.anchorNode)||!this.editable.contains(selection.focusNode))return;
-      prepareBlankLineInput(this.editable);
-      this.insertPlainText(selection,text.replace(/\r\n?/g,'\n'));
-    },true);
-    container.addEventListener('pointerdown',()=>{this.headingContinuation=null},true);
-    container.addEventListener('keydown',event=>{if(!this.editable?.contains(event.target))return;this.headingContinuation=null;this.handleTab(event);this.handleBackspace(event);this.handleCodeEnter(event);this.handleHeadingStartEnter(event);this.handleShortcut(event)},true);
-    this.ready=new Promise(resolve=>{
-      this.editor=new window.Vditor(container,{
-        cdn:'/src/vendor/vditor',mode:'ir',lang:'zh_CN',height:'100%',
-        cache:{enable:false},placeholder:'从这里开始写作…',undoDelay:0,
-        toolbar:['headings','bold','italic','strike',{name:'link',hotkey:''},{name:'list',hotkey:'⌘]'},{name:'ordered-list',hotkey:'⌘['},'check','quote',{name:'code',hotkey:'⌘K'},'inline-code',{name:'table',hotkey:''},'undo','redo'],
-        toolbarConfig:{hide:true},counter:{enable:false},outline:{enable:false},
-        hint:{emoji:{},emojiTail:'',parse:false},
-        preview:{maxWidth:800,hljs:{enable:false,langs:[]},markdown:{codeBlockPreview:false,mathBlockPreview:false,autoSpace:false,fixTermTypo:false,listStyle:true,sanitize:true},render:{media:{enable:false}}},
-        link:{isOpen:false},image:{isPreview:false},
-        input:()=>this.flush(),
-        after:()=>{this.editor.vditor.lute.SetInlineMath(false);this.editor.vditor.lute.SetIndentCodeBlock(false);this.editor.vditor.lute.SetParagraphBeginningSpace(true);this.editable=container.querySelector('.vditor-ir [contenteditable]');this.editable.setAttribute('aria-label','Markdown 正文编辑器');this.editable.setAttribute('role','textbox');this.editable.setAttribute('aria-multiline','true');this.editable.setAttribute('aria-readonly','true');this.setHighlightsVisible=bindCodeHighlights(this.editable);this.bindTextInput();this.preserveInitialSelection();this.editor.disabled();resolve()}
-      });
-    });
-  }
-  bindTextInput() {
-    this.editable.addEventListener('compositionstart',()=>{this.headingContinuation=null;this.ensureEmptyHeadingLines();this.prepareHeadingComposition();this.composing=true;this.onComposition(true)},true);
-    this.editable.addEventListener('compositionend',()=>{this.composing=false;this.onComposition(false);this.flush()});
-    this.editable.addEventListener('beforeinput',event=>{
-      if(this.readOnly||!this.onBeforeInput(this.source,event)){event.preventDefault();return}
-      prepareBlankLineInput(this.editable);
-      this.handleListCodeContinuation(event);
-      this.handleHeadingContinuation(event);
-      this.handleParagraphEnter(event);
-    },true);
-    this.editable.addEventListener('input',event=>{if(event.inputType==='insertParagraph'&&this.headingContinuation)this.headingContinuation.source=this.editor.getValue();if(!event.isComposing)this.flush()});
-  }
-  preserveInitialSelection() {
-    const undo=this.editor.vditor.undo,record=undo.recordFirstPosition;
-    undo.recordFirstPosition=(...args)=>{
-      const selection=window.getSelection();
-      const range=selection?.rangeCount&&!selection.isCollapsed&&this.editable.contains(selection.anchorNode)&&this.editable.contains(selection.focusNode)?selection.getRangeAt(0).cloneRange():null;
-      const backward=range&&(selection.anchorNode!==range.startContainer||selection.anchorOffset!==range.startOffset);
-      const result=record.apply(undo,args);
-      if(range){
-        const {startContainer,startOffset,endContainer,endOffset}=range;
-        if(backward)selection.setBaseAndExtent(endContainer,endOffset,startContainer,startOffset);
-        else selection.setBaseAndExtent(startContainer,startOffset,endContainer,endOffset);
-      }
-      return result;
+  constructor({container, onInput, onComposition, onBeforeInput, onOutline, images, createView}) {
+    Object.assign(this, {container, onInput, onComposition, onBeforeInput, onOutline, _createView: createView});
+    this.loaded = false;
+    this.composing = false;
+    this.readOnly = true;
+    this.source = '';
+    this.normalized = '';
+    this.bom = false;
+    this.session = '';
+    this.path = '';
+    this.assetBase = '';
+    this.imageGeneration = 0;
+    this.pastePlainText = true;
+    this.headingContinuation = null;
+    this._loading = false;
+
+    if (images) bindImageImport(this, images);
+
+    this._mount();
+    this.editor = {
+      getValue: () => this.getValue(),
+      setValue: (value, clearStack = true) => this._setValue(value, clearStack),
+      insertMD: text => this.insertMarkdown(text),
+      focus: () => this.focus(),
+      disabled: () => this.setReadOnly(true),
+      enable: () => this.setReadOnly(false),
     };
+    this.ready = Promise.resolve();
   }
-  handleBackspace(event) {
-    if(event.key!=='Backspace'||event.metaKey||event.ctrlKey||event.altKey||event.shiftKey||event.defaultPrevented)return;
-    if(!this.loaded||this.readOnly||this.composing||event.isComposing||event.keyCode===229)return;
-    const selection=window.getSelection();
-    if(!selection?.rangeCount||!selection.isCollapsed||!this.editable.contains(selection.anchorNode))return;
-    const node=selection.anchorNode;
-    const element=node.nodeType===Node.ELEMENT_NODE?node:node.parentElement;
-    const paragraph=element.closest('p');
-    if(paragraph?.parentElement===this.editable&&element===paragraph){
-      const line=paragraphBreakBefore(paragraph,selection.getRangeAt(0));
-      if(!line)return;
-      event.preventDefault();event.stopImmediatePropagation();
-      if(!this.onBeforeInput(this.currentSource(),event))return;
-      deleteParagraphBreak(selection,line);
-      this.commitTextEdit(selection);
-      return;
+
+  _createState(doc) {
+    return EditorState.create({
+      doc,
+      plugins: [
+        buildInputRules(),
+        keymap(buildKeymap(this)),
+        keymap(baseKeymap),
+        history(),
+        dropCursor(),
+        gapCursor(),
+      ],
+    });
+  }
+
+  _mount() {
+    const viewProps = {
+      state: this._createState(parseMarkdown('')),
+      editable: () => !this.readOnly,
+      nodeViews: createNodeViews(this),
+      attributes: {
+        class: 'pm-editor',
+        role: 'textbox',
+        'aria-label': 'Markdown 正文编辑器',
+        'aria-multiline': 'true',
+        'aria-readonly': 'true',
+        'data-placeholder': '从这里开始写作…',
+      },
+      dispatchTransaction: tr => this._dispatchTransaction(tr),
+      handleDOMEvents: {
+        beforeinput: (_view, event) => this._handleBeforeInput(event),
+        paste: (_view, event) => this._handlePaste(event),
+        pointerdown: () => {
+          this.headingContinuation = null;
+          return false;
+        },
+        keydown: (_view, event) => this._handleKeydown(event),
+        compositionstart: () => {
+          this.headingContinuation = null;
+          this.composing = true;
+          this.onComposition?.(true);
+          return false;
+        },
+        compositionend: () => {
+          this.composing = false;
+          this.onComposition?.(false);
+          queueMicrotask(() => this.flush());
+          return false;
+        },
+      },
+    };
+    const view = this._createView
+      ? this._createView(this.container, viewProps)
+      : (() => {
+          const shell = document.createElement('div');
+          shell.className = 'pm-shell';
+          this.container.append(shell);
+          return new EditorView(shell, viewProps);
+        })();
+
+    this.view = view;
+    this.editable = view.dom;
+    this._syncEmptyState();
+    this.setHighlightsVisible = bindCodeHighlights(this.editable);
+  }
+
+  _dispatchTransaction(tr) {
+    if (!this.view) return;
+    if (tr.docChanged && !this._loading) {
+      if (this.readOnly) return;
+      if (!this.composing && !this.onBeforeInput(this.currentSource(), {type: 'transaction'})) return;
     }
-    const item=element.closest('li');
-    const list=item?.parentElement;
-    if(!list?.matches('ol,ul')||item.querySelector(':scope > input[type=checkbox]'))return;
-    const previous=item.previousElementSibling;
-    const continuation=emptyListContinuation(item,selection.getRangeAt(0));
-    if(!continuation&&(!previous?.matches('li')||item.textContent.replace(/\u200B/g,'').trim()||item.querySelector('img,input,pre,ul,ol,table,hr')))return;
-    event.preventDefault();event.stopImmediatePropagation();
-    if(event.repeat||!this.onBeforeInput(this.currentSource(),event))return;
-    if(continuation){
-      continuation.deleteContents();
-      const paragraph=document.createElement('p');
-      paragraph.setAttribute('data-block','0');
-      list.after(paragraph);
-      if(item.nextElementSibling){
-        const rest=list.cloneNode(false);
-        while(item.nextSibling)rest.append(item.nextSibling);
-        paragraph.after(rest);
+    const nextState = this.view.state.apply(tr);
+    this.view.updateState(nextState);
+    this._syncEmptyState();
+    if (tr.docChanged && !this._loading && !this.composing) {
+      this.flush();
+    }
+  }
+
+  _syncEmptyState() {
+    if (!this.editable || !this.view) return;
+    if (isEmptyDoc(this.view.state.doc)) {
+      this.editable.setAttribute('data-empty', 'true');
+    } else {
+      this.editable.removeAttribute('data-empty');
+    }
+  }
+
+  _handleBeforeInput(event) {
+    // Reject browser-native rich-text formatting commands outside our model
+    if (event.inputType?.startsWith('format')) {
+      event.preventDefault();
+      return true;
+    }
+    if (this.readOnly || !this.onBeforeInput(this.currentSource(), event)) {
+      event.preventDefault();
+      return true;
+    }
+    // Guard against macOS WebKit auto-inserting "2. " after pressing Enter on a numbered heading
+    const pending = this.headingContinuation;
+    this.headingContinuation = null;
+    if (
+      pending
+      && !this.composing
+      && !event.isComposing
+      && event.inputType === 'insertText'
+      && event.data?.trimEnd() === pending.marker
+      && this.getValue() === pending.source
+    ) {
+      const {$from, empty} = this.view.state.selection;
+      if (
+        empty
+        && $from.depth === 1
+        && $from.parent.type === schema.nodes.paragraph
+        && $from.parent.content.size === 0
+      ) {
+        const index = $from.index(0);
+        if (index > 0 && this.view.state.doc.child(index - 1).type === schema.nodes.heading) {
+          event.preventDefault();
+          return true;
+        }
       }
-      selection.collapse(paragraph,0);
-    }else{
-      const line=document.createTextNode(paragraphBreak);
-      item.remove();
-      listTextBlock(previous).append(line);
-      selection.collapse(line,line.length);
     }
-    this.editor.vditor.undo.addToUndoStack(this.editor.vditor);
-    this.flush();
+    return false;
   }
-  handleCodeEnter(event) {
-    if(event.key!=='Enter'||event.shiftKey||event.metaKey||event.ctrlKey||event.altKey||event.defaultPrevented)return;
-    if(!this.loaded||this.readOnly||this.composing||event.isComposing||event.keyCode===229)return;
-    const selection=window.getSelection();
-    if(!selection?.rangeCount||!selection.isCollapsed||!this.editable.contains(event.target))return;
-    const range=selection.getRangeAt(0),node=range.startContainer;
-    const element=node.nodeType===Node.ELEMENT_NODE?node:node.parentElement;
-    const code=element.closest('pre code');
-    if(!code||!this.editable.contains(code))return;
-    const tail=range.cloneRange();tail.setEnd(code,code.childNodes.length);
-    if(!/^\n?$/.test(tail.toString()))return;
-    event.preventDefault();event.stopImmediatePropagation();
-    if(!this.onBeforeInput(this.currentSource(),event))return;
-    this.editor.insertValue('\n\u200B<wbr>');
-    this.flush();
-  }
-  handleHeadingStartEnter(event) {
-    if(event.key!=='Enter'||event.metaKey||event.ctrlKey||event.altKey||event.defaultPrevented||!this.editable?.contains(event.target))return;
-    if(!this.loaded||this.readOnly||this.composing||event.isComposing||event.keyCode===229)return;
-    const selection=window.getSelection();
-    if(!selection?.rangeCount||!selection.isCollapsed||!this.editable.contains(selection.anchorNode))return;
-    const range=selection.getRangeAt(0),start=range.startContainer.nodeType===Node.ELEMENT_NODE?range.startContainer:range.startContainer.parentElement;
-    const heading=start.closest('h1,h2,h3,h4,h5,h6');
-    if(heading?.parentElement!==this.editable)return;
-    const prefix=range.cloneRange();prefix.setStart(heading,0);
-    const content=prefix.cloneContents();content.querySelectorAll('.vditor-ir__marker').forEach(marker=>marker.remove());
-    if(content.textContent.replace(/\u200B/g,'')||content.querySelector('br,img'))return;
-    event.preventDefault();event.stopImmediatePropagation();
-    if(!this.onBeforeInput(this.currentSource(),event))return;
-    const paragraph=document.createElement('p');paragraph.setAttribute('data-block','0');heading.before(paragraph);
-    range.setStart(paragraph,0);range.collapse(true);
-    selection.removeAllRanges();selection.addRange(range);
-    this.editor.insertValue('<wbr>\n');
-    this.placeHeadingStart(heading,selection,range);
-    this.flush();
-  }
-  prepareHeadingComposition() {
-    const selection=window.getSelection();
-    if(!selection?.rangeCount||!selection.isCollapsed)return;
-    const range=selection.getRangeAt(0),node=range.startContainer;
-    const heading=(node.nodeType===Node.ELEMENT_NODE?node:node.parentElement)?.closest('h1,h2,h3,h4,h5,h6');
-    if(!heading||!this.editable.contains(heading))return;
-    const marker=heading.querySelector('.vditor-ir__marker--heading');
-    if(!marker)return;
-    const prefix=range.cloneRange();prefix.setStartAfter(marker);
-    if(prefix.toString()||prefix.cloneContents().querySelector('img,br'))return;
-    this.placeHeadingStart(heading,selection,range);
-  }
-  placeHeadingStart(heading,selection,range) {
-    const marker=heading.querySelector('.vditor-ir__marker--heading');
-    const walker=document.createTreeWalker(heading,NodeFilter.SHOW_TEXT,{acceptNode:node=>node.textContent&&!node.parentElement.closest('.vditor-ir__marker')?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT});
-    const text=walker.nextNode()||document.createTextNode('');
-    if(!text.parentNode){if(marker)marker.after(text);else heading.prepend(text)}
-    if(!text.data.startsWith('\u200B'))text.insertData(0,'\u200B');
-    range.setStart(text,1);
-    range.collapse(true);selection.removeAllRanges();selection.addRange(range);
-  }
-  handleParagraphEnter(event) {
-    if(event.inputType!=='insertParagraph'||event.defaultPrevented||this.composing||event.isComposing||!this.loaded)return;
-    const selection=window.getSelection();
-    if(!selection?.rangeCount||!selection.isCollapsed)return;
-    const node=selection.anchorNode;
-    const paragraph=(node.nodeType===Node.ELEMENT_NODE?node:node.parentElement)?.closest('p');
-    if(paragraph?.parentElement!==this.editable)return;
+
+  _handlePaste(event) {
+    this.headingContinuation = null;
+    const clipboard = event.clipboardData;
+    const text = clipboard?.getData('text/plain') || '';
+    if (this.readOnly || !this.onBeforeInput(this.currentSource(), {data: text})) {
+      event.preventDefault();
+      return true;
+    }
+    if (!this.pastePlainText) {
+      return false; // Let ProseMirror parse rich HTML clipboard natively
+    }
+    if (!clipboard?.types.includes('text/plain')) return false;
     event.preventDefault();
-    this.insertPlainText(selection,paragraphBreak);
-  }
-  handleListCodeContinuation(event) {
-    if(event.inputType!=='insertParagraph'||event.defaultPrevented||this.composing||event.isComposing||!this.loaded)return;
-    const selection=window.getSelection();
-    if(!selection?.rangeCount||!selection.isCollapsed||!this.editable?.contains(selection.anchorNode))return;
-    const range=selection.getRangeAt(0),start=range.startContainer.nodeType===Node.ELEMENT_NODE?range.startContainer:range.startContainer.parentElement;
-    const paragraph=start.closest('p'),item=paragraph?.parentElement;
-    if(item?.tagName!=='LI'||item.parentElement.tagName!=='OL'||paragraph.previousElementSibling?.getAttribute('data-type')!=='code-block'||paragraph.nextElementSibling||paragraph.textContent.replace(/\u200B/g,'').trim()||paragraph.querySelector('img,input,pre,ul,ol,table,hr'))return;
-    event.preventDefault();
-    range.setStartAfter(item);range.collapse(true);paragraph.remove();
-    selection.removeAllRanges();selection.addRange(range);
-    this.editor.insertValue('<li><wbr>\n</li>');this.flush();
-  }
-  handleHeadingContinuation(event) {
-    const pending=this.headingContinuation;this.headingContinuation=null;
-    if(this.composing||event.isComposing||!this.loaded)return;
-    const selection=window.getSelection();
-    if(!selection?.rangeCount||!selection.isCollapsed||!this.editable?.contains(selection.anchorNode))return;
-    const range=selection.getRangeAt(0),start=range.startContainer.nodeType===Node.ELEMENT_NODE?range.startContainer:range.startContainer.parentElement;
-    const paragraph=start.closest('p');
-    if(pending&&event.inputType==='insertText'&&event.data?.trimEnd()===pending.marker&&this.editor.getValue()===pending.source&&paragraph?.parentElement===this.editable&&paragraph.previousElementSibling?.matches('h1,h2,h3,h4,h5,h6')&&!paragraph.textContent.replace(/\u200B/g,'').trim()){
-      event.preventDefault();return;
-    }
-    if(event.inputType!=='insertParagraph')return;
-    const heading=start.closest('h1,h2,h3,h4,h5,h6');
-    if(heading?.parentElement!==this.editable)return;
-    const tail=range.cloneRange();tail.setEnd(heading,heading.childNodes.length);
-    if(tail.toString().replace(/\u200B/g,''))return;
-    const label=heading.cloneNode(true);label.querySelectorAll('.vditor-ir__marker').forEach(marker=>marker.remove());
-    const number=/^\s*([0-9]+)([.)])/.exec(label.textContent);
-    if(number)this.headingContinuation={marker:String(BigInt(number[1])+1n)+number[2],source:this.editor.getValue()};
-  }
-  handleTab(event) {
-    if(event.key!=='Tab'||event.metaKey||event.ctrlKey||event.altKey||event.shiftKey||event.defaultPrevented)return;
-    if(!this.loaded||this.readOnly||this.composing||event.isComposing||event.keyCode===229)return;
-    const selection=window.getSelection();
-    if(!selection?.rangeCount||!this.editable.contains(selection.anchorNode)||!this.editable.contains(selection.focusNode))return;
-    const start=selection.getRangeAt(0).startContainer;
-    const element=start.nodeType===Node.ELEMENT_NODE?start:start.parentElement;
-    if(element.closest('table,[data-type="code-block-info"]'))return;
-    event.preventDefault();event.stopImmediatePropagation();
-    if(!this.onBeforeInput(this.source,{data:'    '}))return;
-    if(start===this.editable&&!this.editable.firstChild){
-      const paragraph=document.createElement('p');
-      paragraph.setAttribute('data-block','0');
-      this.editable.append(paragraph);
-      selection.collapse(paragraph,0);
-    }
-    prepareBlankLineInput(this.editable);
-    this.insertPlainText(selection,'    ');
-  }
-  insertPlainText(selection,text) {
-    const range=selection.getRangeAt(0);
-    const node=document.createTextNode(text);
-    range.deleteContents();
-    range.insertNode(node);
-    if(text.includes('\n'))joinExtendedGap(this.editable,node);
-    selection.collapse(node,node.length);
-    this.commitTextEdit(selection);
-  }
-  commitTextEdit(selection) {
-    this.editor.vditor.undo.addToUndoStack(this.editor.vditor);
-    // Undo capture splits the text at the caret. WebKit measures a trailing newline on the preceding line.
-    const {anchorNode,anchorOffset}=selection;
-    let next=anchorNode?.childNodes[anchorOffset];
-    if(anchorNode?.nodeType===Node.TEXT_NODE&&anchorOffset===anchorNode.length)next=anchorNode.nextSibling;
-    while(next?.nodeType===Node.TEXT_NODE&&!next.length)next=next.nextSibling;
-    if(next?.nodeType===Node.TEXT_NODE)selection.collapse(next,0);
-    this.flush();
-  }
-  handleShortcut(event) {
-    if(!event.metaKey||event.ctrlKey||event.altKey||event.shiftKey||!this.editable?.contains(event.target))return;
-    const key=event.key.toLowerCase(),heading=/^[1-5]$/.test(key);
-    const command=heading?'headings':({'[':'ordered-list',']':'list',k:'code',t:'table'})[key];
-    if(!command)return;
-    event.preventDefault();event.stopImmediatePropagation();
-    if(!this.loaded||this.readOnly||this.composing||event.isComposing||event.keyCode===229||event.repeat)return;
-    const selection=window.getSelection();
-    if(!selection?.rangeCount||!this.editable.contains(selection.anchorNode)||!this.editable.contains(selection.focusNode))return;
-    const range=selection.getRangeAt(0);
-    for(const node of [range.startContainer,range.endContainer]){
-      const element=node.nodeType===Node.ELEMENT_NODE?node:node.parentElement;
-      const block=element.closest('pre,code,table');
-      if(block&&block!==this.editable&&this.editable.contains(block))return;
-    }
-    if(!this.onBeforeInput(this.currentSource(),event))return;
-    if(command==='table'){void this.insertTable(range.cloneRange());return}
-    const start=range.startContainer.nodeType===Node.ELEMENT_NODE?range.startContainer:range.startContainer.parentElement;
-    const item=command==='code'?start.closest('li'):null;
-    if(item&&item.contains(range.endContainer)){this.insertListCode(range,item);return}
-    const toolbar=this.editor.vditor.toolbar.elements[command];
-    if(toolbar.firstElementChild.classList.contains('vditor-menu--disabled'))return;
-    prepareCommandLine(this.editable,range);
-    if(heading)prepareOrderedHeading(this.editable,range,start);
-    const currentHeading=heading?start.closest('h'+key):null;
-    const toggleOff=currentHeading&&currentHeading.contains(range.endContainer);
-    const button=heading&&!toggleOff?toolbar.querySelector('[data-tag="h'+key+'"]'):toolbar.firstElementChild;
-    if(toggleOff)button.classList.add('vditor-menu--current');
-    const restoreCaret=command==='code'?null:rememberLineCaret(this.editable);
-    button.click();
-    restoreCaret?.();
-    this.flush();
-  }
-  insertListCode(range,item) {
-    const block=document.createElement('div');
-    block.innerHTML=this.editor.vditor.lute.Md2VditorIRDOM('```\n\n```\n');
-    const code=block.querySelector('pre code');
-    const text=range.toString();code.textContent=text;code.append(document.createElement('wbr'));
-    if(!text)code.append('\n');
-    if(range.collapsed&&!item.textContent.replace(/\u200B/g,'').trim()&&!item.querySelector('img,input,pre,ul,ol,table,hr')&&item.previousElementSibling?.matches('li')){
-      range.selectNodeContents(item.previousElementSibling);range.collapse(false);item.remove();
-    }else range.deleteContents();
-    const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);
-    this.editor.insertValue(block.innerHTML);this.flush();
-  }
-  async insertTable(range) {
-    if(this.tableDialog?.element.open)return;
-    const source=this.currentSource(),session=this.session,path=this.path;
-    this.tableDialog??=new TableDialog();
-    const size=await this.tableDialog.open();
-    if(!this.loaded||this.readOnly||this.session!==session||this.path!==path||this.currentSource()!==source||!this.editable.contains(range.startContainer)||!this.editable.contains(range.endContainer))return;
-    this.editable.focus({preventScroll:true});
-    const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);
-    if(!size)return;
-    const {rows,columns}=size;
-    const row='|'+Array(columns).fill('   ').join('|')+'|\n';
-    const text='\n\n'+row+'|'+Array(columns).fill(' --- ').join('|')+'|\n'+row.repeat(rows-1)+'\n';
-    if(!this.onBeforeInput(source,{data:text}))return;
-    range.collapse(false);
-    const existing=new Set(this.editable.querySelectorAll('table'));
-    this.tableActions?.rememberLayouts();
-    this.editor.insertMD(text);
-    const table=[...this.editable.querySelectorAll('table')].find(table=>!existing.has(table));
-    const cell=table?.querySelector('th,td');
-    if(table)this.tableActions?.inserted(table);
-    if(cell){range.selectNodeContents(cell);range.collapse(true);selection.removeAllRanges();selection.addRange(range);cell.scrollIntoView({block:'nearest'})}
-    this.flush();
-  }
-  replaceCodeSource(body,source) {
-    if(!this.loaded||this.readOnly||this.composing||!this.editable.contains(body)||!this.onBeforeInput(this.currentSource(),{data:source}))return;
-    body.textContent=source;
-    this.flush();
-  }
-  replaceTable(table,html) {
-    if(!this.loaded||this.readOnly||this.composing||!this.editable.contains(table)||!this.onBeforeInput(this.currentSource(),{data:html}))return false;
-    const index=this.tableActions?.tableIndex(table);
-    this.tableActions?.rememberLayouts();
-    this.editable.focus({preventScroll:true});
-    const range=document.createRange();range.selectNode(table);
-    const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);
-    this.editor.updateValue(html);this.flush();
-    if(!html.includes('<table'))this.tableActions?.removed(index);
-    else{
-      this.tableActions?.rememberLayouts();
-      const replacement=this.editable.querySelectorAll('table')[index],cell=replacement?.querySelector('th,td');
-      if(cell){range.selectNodeContents(cell);range.collapse(true);selection.removeAllRanges();selection.addRange(range)}
-    }
+    if (!text) return true;
+    this.insertPlainText(text.replace(/\r\n?/g, '\n'));
     return true;
   }
-  async resizeTable(table) {
-    if(!this.loaded||this.readOnly||this.composing||!this.editable.contains(table)||this.tableDialog?.element.open)return;
-    const source=this.currentSource(),session=this.session,path=this.path;
-    const selection=window.getSelection(),origin=selection.rangeCount?selection.getRangeAt(0).cloneRange():null;
-    const rows=table.rows.length,columns=table.rows[0].cells.length;
-    const requiresConfirmation=(rowCount,columnCount)=>[...table.rows].some((row,rowIndex)=>[...row.cells].some((cell,columnIndex)=>(rowIndex>=rowCount||columnIndex>=columnCount)&&(cell.textContent.replace(/\u200b/g,'').trim()||cell.querySelector('img'))));
-    this.tableDialog??=new TableDialog();
-    const size=await this.tableDialog.open({rows,columns,title:'调整表格',action:'应用',requiresConfirmation});
-    if(!this.loaded||this.readOnly||this.session!==session||this.path!==path||this.currentSource()!==source||!this.editable.contains(table))return;
-    this.editable.focus({preventScroll:true});
-    if(!size){if(origin&&this.editable.contains(origin.startContainer)){selection.removeAllRanges();selection.addRange(origin)}return}
-    if(size.rows===rows&&size.columns===columns)return;
-    const clone=table.cloneNode(true);
-    while(clone.rows.length>size.rows)clone.deleteRow(-1);
-    while(clone.rows.length<size.rows){
-      const body=clone.tBodies[0]||clone.createTBody(),row=body.insertRow();
-      for(let column=0;column<columns;column++){
-        const cell=row.insertCell();
-        const align=clone.rows[0].cells[column].getAttribute('align');if(align)cell.setAttribute('align',align);
-      }
+
+  insertPlainText(text) {
+    if (!this.view || this.readOnly) return;
+    const {state} = this.view;
+    if (isInsideNode(state, 'code_block', 'frontmatter') || !text.includes('\n')) {
+      this.view.dispatch(state.tr.insertText(text).scrollIntoView());
+      return;
     }
-    for(const row of clone.rows){
-      while(row.cells.length>size.columns)row.deleteCell(-1);
-      while(row.cells.length<size.columns){const cell=document.createElement(row.parentElement.tagName==='THEAD'?'th':'td');row.append(cell)}
-    }
-    this.replaceTable(table,clone.outerHTML);
+    // Multi-line plain paste inside paragraphs/lists: split into consecutive paragraph nodes
+    // so every newline (including blank lines) is preserved verbatim.
+    const lines = text.split('\n');
+    const nodes = lines.map(line =>
+      schema.nodes.paragraph.create(null, line ? [schema.text(line)] : null),
+    );
+    const slice = new Slice(Fragment.from(nodes), 1, 1);
+    const tr = state.tr.replaceSelection(slice).scrollIntoView();
+    this.view.dispatch(tr);
   }
-  load(source,{session,path,reset=false}={}) {
-    this.headingContinuation=null;
-    if(!reset&&this.loaded&&this.source===source&&this.session===session&&this.path===path){this.onOutline?.();return}
-    this.codeViewer?.dismiss();this.tableDialog?.finish();this.tableActions?.reset();this.loaded=false;
+
+  _handleKeydown(event) {
+    this.headingContinuation = null;
+    if (!event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return false;
+    const key = event.key.toLowerCase();
+    const isHeading = /^[1-5]$/.test(key);
+    const command = isHeading ? 'headings' : ({'[': 'ordered-list', ']': 'list', k: 'code', t: 'table'})[key];
+    if (!command) return false;
+
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (!this.loaded || this.readOnly || this.composing || event.isComposing || event.keyCode === 229 || event.repeat) {
+      return true;
+    }
+    if (!canFormatBlock(this.view.state)) return true;
+    if (!this.onBeforeInput(this.currentSource(), event)) return true;
+
+    if (command === 'table') {
+      const {from, to} = this.view.state.selection;
+      void this.insertTable({from, to});
+      return true;
+    }
+    if (isHeading) {
+      toggleHeadingCommand(Number(key))(this.view.state, tr => this.view.dispatch(tr));
+      return true;
+    }
+    if (command === 'ordered-list') {
+      toggleListCommand('ordered_list')(this.view.state, tr => this.view.dispatch(tr));
+      return true;
+    }
+    if (command === 'list') {
+      toggleListCommand('bullet_list')(this.view.state, tr => this.view.dispatch(tr));
+      return true;
+    }
+    if (command === 'code') {
+      insertCodeBlockCommand(this.view.state, tr => this.view.dispatch(tr));
+      return true;
+    }
+    return false;
+  }
+
+  insertMarkdown(mdText, savedSelection = null) {
+    if (!this.view || this.readOnly) return;
+    const parsed = parseMarkdown(mdText);
+    const {state} = this.view;
+    let tr = state.tr;
+    if (savedSelection && savedSelection.from <= state.doc.content.size && savedSelection.to <= state.doc.content.size) {
+      tr = tr.setSelection(TextSelection.create(state.doc, savedSelection.from, savedSelection.to));
+    }
+    if (parsed.childCount === 1 && parsed.firstChild.type === schema.nodes.paragraph) {
+      const slice = new Slice(parsed.firstChild.content, 0, 0);
+      tr = tr.replaceSelection(slice);
+    } else {
+      const slice = new Slice(parsed.content, 0, 0);
+      tr = tr.replaceSelection(slice);
+    }
+    this.view.dispatch(tr.scrollIntoView());
+  }
+
+  async insertTable(savedSelection) {
+    if (this.tableDialog?.element.open) return;
+    const source = this.currentSource();
+    const session = this.session;
+    const path = this.path;
+    this.tableDialog ??= new TableDialog();
+    const size = await this.tableDialog.open();
+    if (
+      !this.loaded
+      || this.readOnly
+      || this.session !== session
+      || this.path !== path
+      || this.currentSource() !== source
+    ) {
+      return;
+    }
+    this.editable.focus({preventScroll: true});
+    if (!size) return;
+    const {rows, columns} = size;
+    if (!this.onBeforeInput(source, {data: 'table'})) return;
+
+    const existing = new Set(this.editable.querySelectorAll('table'));
+    this.tableActions?.rememberLayouts();
+
+    const {state} = this.view;
+    const pos = Math.min(savedSelection?.to ?? state.selection.to, state.doc.content.size);
+    const $pos = state.doc.resolve(pos);
+    const tableNode = createTableNode(rows, columns);
+    const tr = state.tr;
+    let tablePos;
+    if ($pos.depth === 1 && $pos.parent.type === schema.nodes.paragraph && $pos.parent.content.size === 0) {
+      tablePos = $pos.before(1);
+      tr.replaceWith(tablePos, $pos.after(1), tableNode);
+    } else {
+      tablePos = $pos.after(1);
+      tr.insert(tablePos, tableNode);
+    }
+    // Place caret inside first header cell (table -> thead -> tr -> th = +4)
+    tr.setSelection(TextSelection.create(tr.doc, tablePos + 4));
+    this.view.dispatch(tr.scrollIntoView());
+
+    const inserted = [...this.editable.querySelectorAll('table')].find(t => !existing.has(t));
+    if (inserted) {
+      this.tableActions?.inserted(inserted);
+      inserted.querySelector('th,td')?.scrollIntoView({block: 'nearest'});
+    }
+  }
+
+  _findTablePos(tableDom) {
+    let found = null;
+    this.view.state.doc.descendants((node, pos) => {
+      if (found !== null) return false;
+      if (node.type === schema.nodes.table) {
+        const dom = this.view.nodeDOM(pos);
+        if (dom === tableDom || dom?.contains?.(tableDom)) {
+          found = {node, pos};
+          return false;
+        }
+      }
+      return true;
+    });
+    return found;
+  }
+
+  _findCodeBlockPos(bodyDom) {
+    const blockDom = bodyDom?.closest?.('[data-type="code-block"]');
+    let found = null;
+    this.view.state.doc.descendants((node, pos) => {
+      if (found !== null) return false;
+      if (node.type === schema.nodes.code_block) {
+        const dom = this.view.nodeDOM(pos);
+        if (dom === blockDom || dom?.contains?.(bodyDom)) {
+          found = {node, pos};
+          return false;
+        }
+      }
+      return true;
+    });
+    return found;
+  }
+
+  replaceCodeSource(body, source) {
+    if (
+      !this.loaded
+      || this.readOnly
+      || this.composing
+      || !this.editable.contains(body)
+      || !this.onBeforeInput(this.currentSource(), {data: source})
+    ) {
+      return;
+    }
+    const found = this._findCodeBlockPos(body);
+    if (!found) return;
+    const {node, pos} = found;
+    const tr = this.view.state.tr;
+    if (source) {
+      tr.replaceWith(pos + 1, pos + 1 + node.content.size, schema.text(source));
+    } else {
+      tr.delete(pos + 1, pos + 1 + node.content.size);
+    }
+    this.view.dispatch(tr);
+  }
+
+  replaceTable(tableDom, replacement) {
+    if (
+      !this.loaded
+      || this.readOnly
+      || this.composing
+      || !this.editable.contains(tableDom)
+      || !this.onBeforeInput(this.currentSource(), {data: typeof replacement === 'string' ? replacement : 'table'})
+    ) {
+      return false;
+    }
+    const found = this._findTablePos(tableDom);
+    if (!found) return false;
+    const index = this.tableActions?.tableIndex(tableDom);
+    this.tableActions?.rememberLayouts();
+    this.editable.focus({preventScroll: true});
+
+    const {node, pos} = found;
+    const isDelete = !replacement || (typeof replacement === 'string' && !replacement.includes('<table'));
+    const tr = this.view.state.tr;
+    if (isDelete) {
+      const para = schema.nodes.paragraph.create();
+      tr.replaceWith(pos, pos + node.nodeSize, para);
+      tr.setSelection(TextSelection.create(tr.doc, pos + 1));
+      this.view.dispatch(tr.scrollIntoView());
+      this.tableActions?.removed(index);
+      return true;
+    }
+
+    const nextTable = typeof replacement === 'object' ? replacement : createTableNode(2, 2, node);
+    tr.replaceWith(pos, pos + node.nodeSize, nextTable);
+    tr.setSelection(TextSelection.create(tr.doc, pos + 4));
+    this.view.dispatch(tr.scrollIntoView());
+    this.tableActions?.rememberLayouts();
+    return true;
+  }
+
+  async resizeTable(tableDom) {
+    if (
+      !this.loaded
+      || this.readOnly
+      || this.composing
+      || !this.editable.contains(tableDom)
+      || this.tableDialog?.element.open
+    ) {
+      return;
+    }
+    const source = this.currentSource();
+    const session = this.session;
+    const path = this.path;
+    const originSelection = this.view.state.selection;
+    const rows = tableDom.rows.length;
+    const columns = tableDom.rows[0]?.cells.length || 1;
+    const requiresConfirmation = (rowCount, columnCount) =>
+      [...tableDom.rows].some((row, rowIndex) =>
+        [...row.cells].some((cell, columnIndex) =>
+          (rowIndex >= rowCount || columnIndex >= columnCount)
+          && (cell.textContent.replace(/\u200b/g, '').trim() || cell.querySelector('img')),
+        ),
+      );
+    this.tableDialog ??= new TableDialog();
+    const size = await this.tableDialog.open({rows, columns, title: '调整表格', action: '应用', requiresConfirmation});
+    if (
+      !this.loaded
+      || this.readOnly
+      || this.session !== session
+      || this.path !== path
+      || this.currentSource() !== source
+      || !this.editable.contains(tableDom)
+    ) {
+      return;
+    }
+    this.editable.focus({preventScroll: true});
+    if (!size) {
+      if (originSelection) {
+        this.view.dispatch(this.view.state.tr.setSelection(originSelection));
+      }
+      return;
+    }
+    if (size.rows === rows && size.columns === columns) return;
+    const found = this._findTablePos(tableDom);
+    if (!found) return;
+    const nextTable = createTableNode(size.rows, size.columns, found.node);
+    this.replaceTable(tableDom, nextTable);
+  }
+
+  _setValue(value, clearStack = true) {
+    const doc = parseMarkdown(value);
+    this._loading = true;
+    try {
+      if (clearStack) {
+        this.view.updateState(this._createState(doc));
+      } else {
+        const tr = this.view.state.tr.replaceWith(0, this.view.state.doc.content.size, doc.content);
+        this.view.updateState(this.view.state.apply(tr));
+      }
+      this._syncEmptyState();
+    } finally {
+      this._loading = false;
+    }
+  }
+
+  getValue() {
+    if (!this.view) return '';
+    return serializeMarkdown(this.view.state.doc);
+  }
+
+  load(source, {session, path, reset = false} = {}) {
+    this.headingContinuation = null;
+    if (!reset && this.loaded && this.source === source && this.session === session && this.path === path) {
+      this.onOutline?.();
+      return;
+    }
+    this.codeViewer?.dismiss();
+    this.tableDialog?.finish();
+    this.tableActions?.reset();
+    this.loaded = false;
     this.imageGeneration++;
-    clearTimeout(this.editor.vditor.ir.processTimeoutId);
-    this.editor.vditor.lute.SetLinkBase(documentAssetBase(session,path));
-    this.source=source;this.session=session;this.path=path;this.bom=source.startsWith('\uFEFF');
-    this.editor.setValue(this.bom?source.slice(1):source,true);
-    ensureParagraphGaps(this.editable);
-    this.ensureEmptyHeadingLines();
-    this.normalized=this.editor.getValue();this.loaded=true;
-    if(reset)this.scrollElement.scrollTop=0;
+    this.source = source;
+    this.session = session;
+    this.path = path;
+    this.assetBase = session && path ? documentAssetBase(session, path) : '';
+    this.bom = source.startsWith('\uFEFF');
+    this._setValue(this.bom ? source.slice(1) : source, true);
+    this.normalized = this.getValue();
+    this.loaded = true;
+    if (reset) this.scrollElement.scrollTop = 0;
     this.onOutline?.();
   }
+
   flush() {
-    if(!this.loaded||this.composing||this.readOnly)return;
-    ensureParagraphGaps(this.editable);
-    this.ensureEmptyHeadingLines();
-    const value=this.editor.getValue();
-    if(value===this.normalized)return;
-    this.normalized=value;this.source=(this.bom?'\uFEFF':'')+value;
-    this.onInput(this.source);this.onOutline?.();
+    if (!this.loaded || this.composing || this.readOnly) return;
+    const value = this.getValue();
+    if (value === this.normalized) return;
+    this.normalized = value;
+    this.source = (this.bom ? '\uFEFF' : '') + value;
+    this.onInput(this.source);
+    this.onOutline?.();
   }
-  ensureEmptyHeadingLines() {
-    for(const heading of this.editable.querySelectorAll('h1,h2,h3,h4,h5,h6')){
-      const content=[...heading.childNodes].filter(node=>!(node.nodeType===Node.ELEMENT_NODE&&node.matches('.vditor-ir__marker--heading')));
-      if(content.some(node=>node.nodeType===Node.TEXT_NODE?node.textContent.replace(/\u200B/g,'').trim():node.nodeType!==Node.ELEMENT_NODE||!node.matches('br')))continue;
-      const selection=window.getSelection(),range=selection?.rangeCount?selection.getRangeAt(0):null;
-      const restore=range?.collapsed&&heading.contains(range.startContainer);
-      let placeholder=heading.querySelector('br');
-      if(!placeholder){placeholder=document.createElement('br');heading.append(placeholder)}
-      if(restore){
-        let text=content.find(node=>node.nodeType===Node.TEXT_NODE&&node.textContent.includes('\u200B'));
-        if(!text){text=document.createTextNode('\u200B');placeholder.before(text)}
-        range.setStart(text,text.length);range.collapse(true);selection.removeAllRanges();selection.addRange(range);
-      }
+
+  currentSource() {
+    const value = this.getValue();
+    return value === this.normalized ? this.source : (this.bom ? '\uFEFF' : '') + value;
+  }
+
+  setReadOnly(value) {
+    value = !!value;
+    if (value) this.tableDialog?.finish();
+    if (this.readOnly === value) return;
+    this.headingContinuation = null;
+    this.readOnly = value;
+    this.view.setProps({editable: () => !this.readOnly});
+    this.editable.setAttribute('aria-readonly', String(value));
+    for (const info of this.editable.querySelectorAll('[data-type="code-block-info"]')) {
+      info.contentEditable = value ? 'false' : 'true';
     }
   }
-  currentSource(){const value=this.editor.getValue();return value===this.normalized?this.source:(this.bom?'\uFEFF':'')+value}
-  setReadOnly(value) {
-    value=!!value;
-    if(value)this.tableDialog?.finish();
-    if(this.readOnly===value)return;
-    this.headingContinuation=null;
-    this.readOnly=value;value?this.editor.disabled():this.editor.enable();
-    this.editable.setAttribute('aria-readonly',String(value));
+
+  get scrollElement() {
+    return this.editable;
   }
-  get scrollElement(){return this.editable}
+
   headings() {
-    return [...this.editable.querySelectorAll('h1,h2,h3,h4,h5,h6')].map((element,index)=>{
-      const label=element.cloneNode(true);
-      label.querySelectorAll('.vditor-ir__marker').forEach(marker=>marker.remove());
-      return {id:'markdown-heading-'+index,level:Number(element.tagName.slice(1)),label:label.textContent.replace(/\u200B/g,'').trim(),element};
-    });
+    return [...this.editable.querySelectorAll('h1,h2,h3,h4,h5,h6')]
+      .filter(el => !el.closest('[data-type="html-block"]'))
+      .map((element, index) => ({
+        id: 'markdown-heading-' + index,
+        level: Number(element.tagName.slice(1)),
+        label: element.textContent.replace(/\u200B/g, '').trim(),
+        element,
+      }));
   }
+
   focusHeading(id) {
-    const heading=this.headings().find(heading=>heading.id===id);
-    heading?.element.scrollIntoView({block:'start'});
+    const heading = this.headings().find(h => h.id === id);
+    heading?.element.scrollIntoView({block: 'start'});
     return !!heading;
   }
-  focusAnchor(hash){
-    if(!hash)return false;
-    const id=decodeURIComponent(hash.replace(/^#/,''));
-    const heading=this.headings().find(heading=>heading.element.id===id||heading.element.id.startsWith('ir-'+id+'_')||heading.label===id);
-    heading?.element.scrollIntoView({block:'start'});return !!heading;
+
+  focusAnchor(hash) {
+    if (!hash) return false;
+    const id = decodeURIComponent(hash.replace(/^#/, ''));
+    const heading = this.headings().find(h =>
+      h.element.id === id || h.label === id,
+    );
+    heading?.element.scrollIntoView({block: 'start'});
+    return !!heading;
   }
-  focus(){this.editor.focus()}
-  clear(){this.imageGeneration++;this.codeViewer?.dismiss();this.tableDialog?.finish();this.tableActions?.reset();this.loaded=false;clearTimeout(this.editor.vditor.ir.processTimeoutId);this.editor.setValue('',true);this.source='';this.normalized=this.editor.getValue()}
+
+  undo() {
+    if (!this.view || this.readOnly) return false;
+    return undo(this.view.state, tr => this.view.dispatch(tr));
+  }
+
+  redo() {
+    if (!this.view || this.readOnly) return false;
+    return redo(this.view.state, tr => this.view.dispatch(tr));
+  }
+
+  focus() {
+    this.view?.focus();
+  }
+
+  clear() {
+    this.imageGeneration++;
+    this.codeViewer?.dismiss();
+    this.tableDialog?.finish();
+    this.tableActions?.reset();
+    this.loaded = false;
+    this.assetBase = '';
+    this._setValue('', true);
+    this.source = '';
+    this.normalized = this.getValue();
+  }
 }

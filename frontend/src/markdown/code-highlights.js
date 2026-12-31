@@ -38,7 +38,7 @@ export const textBlocks='p,li';
 
 export function alertLineRanges(block){
   const ranges=[];
-  if(block.closest('[data-type="code-block"],[data-type="html-block"],.vditor-ir__preview')||!block.textContent.includes('！'))return ranges;
+  if(block.closest('[data-type="code-block"],[data-type="html-block"],.pm-html-preview')||!block.textContent.includes('！'))return ranges;
   let atStart=true,alert=false;
   function visit(element){
     for(const node of element.childNodes){
@@ -73,7 +73,7 @@ export function alertLineRanges(block){
 function blockRanges(block){
   if(block.matches(textBlocks))return alertLineRanges(block);
   const language=block.querySelector('[data-type="code-block-info"]')?.textContent.replaceAll('\u200b','').trim().toLowerCase();
-  const grammar=Object.hasOwn(Prism.languages,language)&&Prism.languages[language];
+  const grammar=typeof Prism!=='undefined'&&Object.hasOwn(Prism.languages,language)&&Prism.languages[language];
   const code=block.querySelector('pre code');
   return code&&grammar&&typeof grammar==='object'?tokenRanges(code,grammar,language):[];
 }

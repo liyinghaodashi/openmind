@@ -17,7 +17,7 @@ export function bindMarkdownZoom(page,label,{compact,blocked}){
     if(blocked())return;
     event.preventDefault();
     event.stopPropagation();
-    const editor=page.querySelector('.vditor-ir>.vditor-reset');
+    const editor=page.querySelector('.pm-editor');
     const anchor=editor?.scrollTop?readingAnchor(editor):null;
     offset=grow?offset+1:event.key==='0'?0:Math.max(-5,offset-1);
     sync();

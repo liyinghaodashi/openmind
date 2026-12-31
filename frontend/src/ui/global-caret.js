@@ -132,7 +132,7 @@ export function mountGlobalCaret({offset = 2} = {}) {
   function composingInMarkdownParagraph(target) {
     const node = window.getSelection()?.anchorNode;
     const element = node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement;
-    return target?.matches('#markdown-editor .vditor-ir > .vditor-reset') &&
+    return target?.matches('#markdown-editor .pm-editor') &&
       target.contains(element) && !!element?.closest('p');
   }
   function update() {

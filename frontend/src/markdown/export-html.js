@@ -42,7 +42,8 @@ async function renderCode(block){
     setInlineDiagram(block,await dataUrl(preview.blob),preview.size);
     return;
   }
-  const grammar=Object.hasOwn(Prism.languages,language)&&Prism.languages[language];
+  block.querySelector('[data-type="code-block-close-marker"]')?.remove();
+  const grammar=typeof Prism!=='undefined'&&Object.hasOwn(Prism.languages,language)&&Prism.languages[language];
   if(!grammar||typeof grammar!=='object')return;
   wrapHighlights(tokenRanges(code,grammar,language));
 }
@@ -56,25 +57,16 @@ function wrapHighlights(ranges){
 }
 
 function makeReadOnly(root){
-  root.querySelectorAll('script,style,link,meta,base,iframe,object,embed,button,textarea,select,input:not([type=checkbox]),template').forEach(node=>node.remove());
+  root.querySelectorAll('script,style,link,meta,base,iframe,object,embed,button,textarea,select,input:not([type=checkbox]),template,[data-type="code-block-close-marker"],.ProseMirror-separator').forEach(node=>node.remove());
   for(const node of root.querySelectorAll('*')){
     for(const name of node.getAttributeNames()){
-      if(/^on/i.test(name)||['contenteditable','autofocus','srcset','data-code-caret','draggable'].includes(name))node.removeAttribute(name);
+      if(/^on/i.test(name)||['contenteditable','autofocus','srcset','data-code-caret','draggable','role','aria-label','aria-multiline','aria-readonly'].includes(name))node.removeAttribute(name);
     }
-    node.classList.remove('vditor-ir__node--expand');
     if(node.matches('input')){
       node.defaultChecked=node.checked;
       node.disabled=true;
     }
     if(node.matches('a')&&!/^(https?:|mailto:|#)/i.test(node.getAttribute('href')))node.removeAttribute('href');
-  }
-  for(const label of root.querySelectorAll('.vditor-ir__link')){
-    const href=label.parentElement.querySelector('.vditor-ir__marker--link')?.textContent;
-    if(!/^(https?:|mailto:|#)/i.test(href))continue;
-    const link=document.createElement('a');
-    link.href=href;
-    label.replaceWith(link);
-    link.append(label);
   }
 }
 
@@ -85,14 +77,14 @@ export async function createMarkdownHtml(markdown,title,showWordCount=true){
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data: https: http:; base-uri 'none'; form-action 'none'">`;
   doc.title=title;
   const style=doc.createElement('style');
-  style.textContent=['/src/vendor/vditor/dist/index.css','/styles/colors.css','/styles/app.css','/styles/markdown.css']
+  style.textContent=['/styles/colors.css','/styles/app.css','/styles/markdown.css']
     .map(path=>stylesheetText(path)).join('\n').replace(/::highlight\((md-\w+)\)/g,'.$1')+`
     a.outline-row{text-decoration:none}a.level-1{color:inherit}#sidebar .section-label{height:26px;flex:none}
     #document-outline a:hover{background:var(--color-gray-238)}
-    #markdown-editor .vditor-reset{overflow:auto;-webkit-user-modify:read-only}
+    #markdown-editor .pm-editor{overflow:auto;-webkit-user-modify:read-only}
     #markdown-editor [data-mermaid-preview]>[data-type="code-block-info"]{cursor:default}
     #markdown-editor [data-mermaid-preview="ready"]{padding-bottom:0}
-    @media(max-width:720px){.sidebar{max-width:32vw;padding-inline:8px}#markdown-editor .vditor-reset{padding:24px 16px 80px!important}}`;
+    @media(max-width:720px){.sidebar{max-width:32vw;padding-inline:8px}#markdown-editor .pm-editor{padding:24px 16px 80px!important}}`;
   doc.head.append(style);
   doc.body.className='markdown-mode';
   doc.body.innerHTML=`<aside id="sidebar" class="sidebar">
@@ -100,13 +92,12 @@ export async function createMarkdownHtml(markdown,title,showWordCount=true){
     <nav id="document-outline" class="file-tree" aria-label="文档大纲"></nav></aside>
     <main class="main" id="workspace-page"><header class="toolbar"><h1 id="document-title"></h1></header>
     <div class="workbench"><section id="markdown-page" class="markdown-page">
-    <div id="markdown-editor" class="vditor"><div class="vditor-content"><div class="vditor-ir" style="display:block">
-    <pre class="vditor-reset"></pre></div></div></div></section></div></main>`;
+    <div id="markdown-editor"><div class="pm-shell"><div class="pm-editor"></div></div></div></section></div></main>`;
   doc.getElementById('document-title').textContent=title;
   for(const property of ['--sidebar-width','--sidebar-font-size']){
     doc.getElementById('sidebar').style.setProperty(property,document.getElementById('sidebar').style.getPropertyValue(property));
   }
-  const root=doc.querySelector('.vditor-reset');
+  const root=doc.querySelector('.pm-editor');
   if(showWordCount){
     const counter=doc.createElement('span');
     counter.className='markdown-word-count';
@@ -117,22 +108,25 @@ export async function createMarkdownHtml(markdown,title,showWordCount=true){
   while(copy.firstChild)root.append(copy.firstChild);
   makeReadOnly(root);
   for(const block of root.querySelectorAll(textBlocks))wrapHighlights(alertLineRanges(block));
-  root.querySelectorAll('[data-type="img"]>.vditor-ir__marker').forEach(marker=>marker.remove());
   const nav=doc.getElementById('document-outline');
   const headings=markdown.headings();
-  root.querySelectorAll('h1,h2,h3,h4,h5,h6').forEach((element,index)=>{
-    const {id,level,label}=headings[index];
-    element.id=id;
-    const link=doc.createElement('a');
-    link.className='outline-row level-'+level;
-    link.href='#'+id;
-    link.textContent=label||'空标题';
-    nav.append(link);
-  });
+  [...root.querySelectorAll('h1,h2,h3,h4,h5,h6')]
+    .filter(el=>!el.closest('[data-type="html-block"]'))
+    .forEach((element,index)=>{
+      const heading=headings[index];
+      if(!heading)return;
+      const {id,level,label}=heading;
+      element.id=id;
+      const link=doc.createElement('a');
+      link.className='outline-row level-'+level;
+      link.href='#'+id;
+      link.textContent=label||'空标题';
+      nav.append(link);
+    });
   for(const link of root.querySelectorAll('a[href^="#"]')){
     let target;
     try{target=decodeURIComponent(link.getAttribute('href').slice(1))}catch{continue}
-    const heading=headings.find(({element,label})=>element.id===target||element.id.startsWith('ir-'+target+'_')||label===target);
+    const heading=headings.find(({element,label})=>element.id===target||label===target);
     if(heading)link.href='#'+heading.id;
   }
   if(!nav.childElementCount)nav.innerHTML='<p class="tree-placeholder">当前文档没有标题。</p>';

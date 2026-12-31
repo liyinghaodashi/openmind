@@ -1075,8 +1075,6 @@ async function toggleSource(open=!state.sourceOpen){
     state.sourceOpen=open;updateDocumentView();
     if(isMarkdown&&!open){
       markdown.load(state.snapshot.source,{session:state.snapshot.session,path:state.snapshot.path});
-      // Vditor records its initial undo range on the next task after loading.
-      await new Promise(resolve=>setTimeout(resolve,0));
     }
     if(open){
       source.value=state.snapshot.source;sourceLines.refresh();resetSourceInput();source.focus();
@@ -1186,10 +1184,11 @@ document.addEventListener('keydown',event=>{
   if(!event.repeat)void toggleCurrentSource();
 },true);
 $('markdown-editor').addEventListener('click',event=>{
-  const link=event.target.closest('a'),inline=event.target.closest('[data-type="a"]');
-  if(!link&&(!inline||!event.metaKey&&!event.ctrlKey))return;
+  const link=event.target.closest('a');
+  if(!link)return;
+  if(link.classList.contains('pm-link')&&!event.metaKey&&!event.ctrlKey)return;
   event.preventDefault();event.stopPropagation();
-  const href=link?link.getAttribute('href'):inline.querySelector('.vditor-ir__marker--link')?.textContent;if(!href||!state.snapshot)return;
+  const href=link.getAttribute('href');if(!href||!state.snapshot)return;
   const base=documentAssetBase(state.snapshot.session,state.snapshot.path);
   try{
     const url=new URL(href,new URL(base,location.href));
