@@ -1,7 +1,7 @@
 .markdown-word-count{position:absolute;right:22px;bottom:8px;color:var(--color-gray-133);font-size:11px;line-height:16px;font-variant-numeric:tabular-nums;pointer-events:none;-webkit-user-select:none;user-select:none}
 #markdown-font-size{position:absolute;left:0;width:48px;text-align:center;top:14px;color:var(--color-gray-119);font:12px/24px system-ui;font-variant-numeric:tabular-nums;pointer-events:none;user-select:none}
 .markdown-page{position:relative;flex:1;min-width:0;min-height:0;background:var(--color-surface);overflow:hidden}
-#markdown-editor{position:relative;height:100%;border:0;border-radius:0;--border-color:var(--color-gray-232);--second-color:var(--color-gray-136);--panel-background-color:var(--color-surface);--toolbar-background-color:var(--color-surface);--textarea-background-color:var(--color-surface);--markdown-background:var(--color-surface);--markdown-block-background:var(--color-gray-247);--markdown-inline-background:var(--color-gray-244);--markdown-table-alt-background:var(--color-gray-250);--markdown-text:var(--color-gray-51);--markdown-muted-text:var(--color-gray-119);--markdown-border:var(--color-gray-221);--markdown-subtle-border:var(--color-gray-238)}
+#markdown-editor{position:relative;height:100%;border:0;border-radius:0;--border-color:var(--color-gray-232);--second-color:var(--color-gray-136);--panel-background-color:var(--color-surface);--toolbar-background-color:var(--color-surface);--textarea-background-color:var(--color-surface);--markdown-background:var(--color-surface);--markdown-block-background:var(--color-gray-247);--markdown-inline-background:var(--color-gray-244);--markdown-text:var(--color-gray-51);--markdown-muted-text:var(--color-gray-119);--markdown-border:var(--color-gray-221);--markdown-subtle-border:var(--color-gray-238)}
 #markdown-editor .vditor-toolbar,#markdown-editor .vditor-outline{display:none!important}
 #markdown-editor .vditor-content{min-height:0}
 #markdown-editor .vditor-ir{background:var(--markdown-background);overflow:hidden;overscroll-behavior:contain}
@@ -36,9 +36,10 @@
 #markdown-editor .vditor-ir__node[data-type="html-block"]>.vditor-ir__preview hr{height:2px;margin:24px 0;border:0;background:var(--markdown-border)}
 #markdown-editor .vditor-ir__node[data-type="html-block"]>.vditor-ir__preview table{display:block;width:100%;max-width:100%;margin:0 0 16px;overflow:auto;border-spacing:0;border-collapse:collapse}
 #markdown-editor .vditor-ir__node[data-type="html-block"]>.vditor-ir__preview th,#markdown-editor .vditor-ir__node[data-type="html-block"]>.vditor-ir__preview td{padding:6px 13px;border:1px solid var(--markdown-border);white-space:normal;overflow-wrap:anywhere}
-#markdown-editor .vditor-ir__node[data-type="html-block"]>.vditor-ir__preview th{font-weight:600;background:var(--markdown-block-background)}
-#markdown-editor .vditor-ir__node[data-type="html-block"]>.vditor-ir__preview tr:nth-child(2n){background:var(--markdown-block-background)}
-#markdown-editor .vditor-ir__node[data-type="html-block"]>.vditor-ir__preview tr:nth-child(2n+1){background:var(--markdown-background)}
+#markdown-editor .vditor-ir__node[data-type="html-block"]>.vditor-ir__preview th{font-weight:600;text-align:left;background:var(--markdown-block-background)}
+#markdown-editor .vditor-ir__node[data-type="html-block"]>.vditor-ir__preview th[align="center" i]{text-align:center}
+#markdown-editor .vditor-ir__node[data-type="html-block"]>.vditor-ir__preview th[align="right" i]{text-align:right}
+#markdown-editor .vditor-ir__node[data-type="html-block"]>.vditor-ir__preview tr{background:var(--markdown-background)}
 #markdown-editor .vditor-ir__node[data-type="html-block"]>.vditor-ir__preview img{max-width:100%;height:auto}
 #markdown-editor .vditor-ir__node[data-type="html-block"]>.vditor-ir__preview details{margin:0 0 16px}
 #markdown-editor .vditor-ir__node[data-type="html-block"]>.vditor-ir__preview summary{cursor:pointer;font-weight:600}
@@ -97,9 +98,10 @@
 #markdown-editor .vditor-reset table tr{background-color:var(--color-transparent)}
 #markdown-editor .vditor-reset th,#markdown-editor .vditor-reset td{border:1px solid var(--markdown-border);padding:8px 13px;min-width:0;white-space:normal;overflow-wrap:anywhere;word-break:normal;background-color:var(--color-transparent)}
 #markdown-editor .vditor-reset thead tr{background-color:var(--markdown-block-background)}
-#markdown-editor .vditor-reset tbody tr:nth-child(odd){background-color:var(--markdown-table-alt-background)}
-#markdown-editor .vditor-reset tbody tr:nth-child(even){background-color:var(--markdown-background)}
-#markdown-editor .vditor-reset th{font-weight:600}
+#markdown-editor .vditor-reset tbody tr{background-color:var(--markdown-background)}
+#markdown-editor .vditor-reset th{font-weight:600;text-align:left}
+#markdown-editor .vditor-reset th[align="center" i]{text-align:center}
+#markdown-editor .vditor-reset th[align="right" i]{text-align:right}
 .markdown-table-actions{position:absolute;z-index:6;display:flex;flex-direction:column;gap:4px;pointer-events:none}
 .markdown-table-actions button{display:flex;align-items:center;justify-content:center;width:26px;height:26px;padding:5px;border:0;border-radius:5px;color:var(--color-gray-119);background:var(--color-gray-241);pointer-events:auto}
 .compact-window .markdown-table-actions button{width:22px;height:22px;padding:3px}
