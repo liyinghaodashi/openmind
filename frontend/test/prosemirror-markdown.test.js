@@ -346,3 +346,37 @@ test('任务列表、原生 HTML 块、Frontmatter、前导空格与技术下划
   const idSrc = '字段 user_id 与 access_token 和 if (a < b) { run(); }\n';
   assert.equal(serializeMarkdown(parseMarkdown(idSrc)), idSrc);
 });
+
+test('base64 图片（含 AVIF 等格式）解析为图片节点且序列化保真', () => {
+  const formats = [
+    'data:image/avif;base64,AAAAIGZ0eXBhdmlm',
+    'data:image/png;base64,iVBORw0KGgo=',
+    'data:image/jpeg;base64,/9j/4AAQ',
+    'data:image/webp;base64,UklGRg==',
+    'data:image/gif;base64,R0lGODlh',
+    'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=',
+    'data:image/bmp;base64,Qk0=',
+    'data:image/x-icon;base64,AAABAAE=',
+  ];
+  for (const dataUrl of formats) {
+    const src = `![图片](${dataUrl})\n`;
+    const doc = parseMarkdown(src);
+    const img = doc.firstChild?.firstChild;
+    assert.equal(img?.type.name, 'image', `应解析为图片节点: ${dataUrl}`);
+    assert.equal(img.attrs.src, dataUrl);
+    assert.equal(img.attrs.alt, '图片');
+    assert.equal(serializeMarkdown(doc), src);
+  }
+
+  // Reference-style AVIF base64 image
+  const refDoc = parseMarkdown('![截图][img1]\n\n[img1]: data:image/avif;base64,AAAA\n');
+  const refImg = refDoc.firstChild?.firstChild;
+  assert.equal(refImg?.type.name, 'image');
+  assert.equal(refImg.attrs.src, 'data:image/avif;base64,AAAA');
+
+  // Unsafe schemes remain blocked
+  for (const unsafe of ['![x](javascript:alert(1))', '![x](data:text/html;base64,PHNjcmlwdD4=)']) {
+    const doc = parseMarkdown(unsafe);
+    assert.notEqual(doc.firstChild?.firstChild?.type.name, 'image');
+  }
+});

@@ -3,6 +3,13 @@ import {markdownSchema, normalizeAlign} from './pm-schema.js';
 
 const md = new MarkdownIt('default', {html: true, linkify: false, breaks: false});
 md.disable('code');
+const GOOD_DATA_IMAGE_RE = /^data:image\/(?:avif|apng|bmp|gif|heic|heif|ico|jpeg|jpg|png|svg\+xml|tiff|webp|x-icon|vnd\.microsoft\.icon)(?:;[^,]*)?,/i;
+const defaultValidateLink = md.validateLink.bind(md);
+md.validateLink = url => {
+  const trimmed = String(url || '').trim();
+  if (GOOD_DATA_IMAGE_RE.test(trimmed)) return true;
+  return defaultValidateLink(url);
+};
 
 const schema = markdownSchema;
 const FRONTMATTER_RE = /^---[ \t]*\n([\s\S]*?)\n---[ \t]*(?:\n|$)/;
