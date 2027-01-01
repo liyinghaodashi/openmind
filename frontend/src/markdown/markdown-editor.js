@@ -2,9 +2,11 @@ import {
   EditorState,
   EditorView,
   Fragment,
+  Plugin,
   Slice,
   TextSelection,
   baseKeymap,
+  closeHistory,
   dropCursor,
   gapCursor,
   history,
@@ -20,10 +22,13 @@ import {
   buildKeymap,
   canFormatBlock,
   createTableNode,
+  handleModEnter,
   insertCodeBlockCommand,
   isInsideNode,
+  toggleBlockquoteCommand,
   toggleHeadingCommand,
   toggleListCommand,
+  toggleMarkSimple,
 } from './pm-commands.js';
 import {bindCodeHighlights} from './code-highlights.js';
 import {documentAssetBase} from '../document/document-mode.js';
@@ -53,6 +58,7 @@ export class MarkdownEditor {
     this.imageGeneration = 0;
     this.pastePlainText = true;
     this.headingContinuation = null;
+    this._composingHeadingLevel = null;
     this._loading = false;
 
     if (images) bindImageImport(this, images);
@@ -70,9 +76,46 @@ export class MarkdownEditor {
   }
 
   _createState(doc) {
+    const headingPreservationGuard = new Plugin({
+      appendTransaction: (transactions, oldState, newState) => {
+        if (this._loading) return null;
+        if (!transactions.some(tr => tr.docChanged)) return null;
+        if (transactions.some(tr => tr.getMeta('explicitBlockChange') || tr.getMeta('history$'))) return null;
+        const oldFrom = oldState.selection.$from;
+        const oldTo = oldState.selection.$to;
+        const {$from} = newState.selection;
+        const isSpuriousBreak = $from.parent.childCount === 1
+          && $from.parent.firstChild.type === schema.nodes.hard_break
+          && !(oldFrom.parent.childCount === 1 && oldFrom.parent.firstChild.type === schema.nodes.hard_break);
+        // Guard against macOS WebKit deleteCompositionText downgrading a heading or leaving a spurious lone <br>
+        if (this.composing && this._composingHeadingLevel) {
+          const isDowngraded = $from.parent.type === schema.nodes.paragraph && oldFrom.parent.type === schema.nodes.heading;
+          if (isDowngraded || (isSpuriousBreak && $from.parent.type === schema.nodes.heading)) {
+            const tr = newState.tr;
+            if (isSpuriousBreak) tr.delete($from.start(), $from.start() + $from.parent.content.size);
+            if (isDowngraded) tr.setNodeMarkup(tr.mapping.map($from.before()), schema.nodes.heading, {level: this._composingHeadingLevel});
+            return tr;
+          }
+        }
+        if (
+          $from.parent.type === schema.nodes.paragraph
+          && oldFrom.sameParent(oldTo)
+          && oldFrom.parent.type === schema.nodes.heading
+          && ($from.parent.content.size === 0 || isSpuriousBreak)
+          && oldFrom.before() === $from.before()
+        ) {
+          const tr = newState.tr;
+          if (isSpuriousBreak) tr.delete($from.start(), $from.start() + $from.parent.content.size);
+          tr.setNodeMarkup(tr.mapping.map($from.before()), schema.nodes.heading, {level: oldFrom.parent.attrs.level});
+          return tr;
+        }
+        return null;
+      },
+    });
     return EditorState.create({
       doc,
       plugins: [
+        headingPreservationGuard,
         buildInputRules(),
         keymap(buildKeymap(this)),
         keymap(baseKeymap),
@@ -96,9 +139,12 @@ export class MarkdownEditor {
         'aria-readonly': 'true',
         'data-placeholder': '从这里开始写作…',
       },
+      scrollThreshold: 0,
+      scrollMargin: {top: 24, bottom: 32, left: 0, right: 0},
       dispatchTransaction: tr => this._dispatchTransaction(tr),
       handleDOMEvents: {
         beforeinput: (_view, event) => this._handleBeforeInput(event),
+        input: (_view, event) => this._handleDomInput(event),
         paste: (_view, event) => this._handlePaste(event),
         pointerdown: () => {
           this.headingContinuation = null;
@@ -107,14 +153,26 @@ export class MarkdownEditor {
         keydown: (_view, event) => this._handleKeydown(event),
         compositionstart: () => {
           this.headingContinuation = null;
+          this._syncDomSelection();
+          if (this.view && !this.readOnly) {
+            this.view.updateState(this.view.state.apply(closeHistory(this.view.state.tr)));
+          }
+          const parent = this.view?.state.selection.$from.parent;
+          this._composingHeadingLevel = parent?.type === schema.nodes.heading ? parent.attrs.level : null;
           this.composing = true;
           this.onComposition?.(true);
           return false;
         },
         compositionend: () => {
           this.composing = false;
+          this._composingHeadingLevel = null;
           this.onComposition?.(false);
-          queueMicrotask(() => this.flush());
+          queueMicrotask(() => {
+            if (this.view && !this.readOnly && !this.composing) {
+              this.view.updateState(this.view.state.apply(closeHistory(this.view.state.tr)));
+            }
+            this.flush();
+          });
           return false;
         },
       },
@@ -130,8 +188,37 @@ export class MarkdownEditor {
 
     this.view = view;
     this.editable = view.dom;
+    this.editable.addEventListener?.('keydown', event => {
+      if (
+        this.view?.input
+        && event.key === 'Enter'
+        && (event.metaKey || event.ctrlKey || event.altKey)
+        && !event.isComposing
+        && !this.composing
+      ) {
+        this.view.input.compositionEndedAt = 0;
+      }
+    }, true);
     this._syncEmptyState();
     this.setHighlightsVisible = bindCodeHighlights(this.editable);
+    if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+      document.addEventListener('selectionchange', () => this._repairContainerSelection(), true);
+    }
+  }
+
+  _repairContainerSelection() {
+    if (!this.view || !this.editable || this.composing || this._loading) return;
+    const sel = typeof window !== 'undefined' ? window.getSelection?.() : null;
+    if (!sel || !sel.isCollapsed || !sel.anchorNode || !this.editable.contains(sel.anchorNode)) return;
+    if (sel.anchorNode.nodeType !== 1 || !sel.anchorNode.matches?.('li, .pm-task-body')) return;
+    const norm = this._normalizeDomPoint(sel.anchorNode, sel.anchorOffset);
+    if (norm.node !== sel.anchorNode || norm.offset !== sel.anchorOffset) {
+      try {
+        sel.collapse(norm.node, norm.offset);
+      } catch {
+        // Ignore non-collapsible nodes
+      }
+    }
   }
 
   _dispatchTransaction(tr) {
@@ -157,6 +244,96 @@ export class MarkdownEditor {
     }
   }
 
+  _normalizeDomPoint(node, offset) {
+    let cur = node;
+    let off = offset;
+    for (let guard = 0; guard < 8 && cur?.nodeType === 1; guard++) {
+      if (cur.matches?.('li, .pm-task-body, blockquote, ul, ol')) {
+        const children = [...cur.childNodes].filter(child =>
+          !(child.nodeType === 1 && (child.tagName === 'INPUT' || (child.hasAttribute?.('data-type') && child.getAttribute('data-type') !== 'code-block'))),
+        );
+        if (!children.length) break;
+        if (off >= cur.childNodes.length) {
+          const last = children[children.length - 1];
+          if (last.nodeType === 3) return {node: last, offset: last.length, bias: -1};
+          cur = last;
+          off = last.childNodes.length;
+          continue;
+        }
+        if (off === 0) {
+          const first = children[0];
+          if (first.nodeType === 3) return {node: first, offset: 0, bias: 1};
+          cur = first;
+          off = 0;
+          continue;
+        }
+      } else if (cur.matches?.('p, h1, h2, h3, h4, h5, h6, td, th')) {
+        if (off >= cur.childNodes.length && cur.childNodes.length > 0) {
+          const last = cur.lastChild;
+          if (last.nodeType === 3) return {node: last, offset: last.length, bias: -1};
+          if (last.nodeName === 'BR') return {node: cur, offset: cur.childNodes.length - 1, bias: -1};
+        }
+      }
+      break;
+    }
+    return {node: cur, offset: off, bias: -1};
+  }
+
+  _syncDomSelection() {
+    if (!this.view || !this.editable || this.composing || this._loading) return;
+    if (typeof this.view.posAtDOM !== 'function') return;
+    const sel = typeof window !== 'undefined' ? window.getSelection?.() : null;
+    if (!sel || !sel.anchorNode || !this.editable.contains(sel.anchorNode) || !this.editable.contains(sel.focusNode)) return;
+    const anchorEl = sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement;
+    if (anchorEl?.closest?.('[data-type="code-block-info"],[data-type="code-block-close-marker"],[data-type="html-block"]')) return;
+    try {
+      const a = this._normalizeDomPoint(sel.anchorNode, sel.anchorOffset);
+      const f = sel.isCollapsed ? a : this._normalizeDomPoint(sel.focusNode, sel.focusOffset);
+      if (sel.isCollapsed && (a.node !== sel.anchorNode || a.offset !== sel.anchorOffset)) {
+        try { sel.collapse(a.node, a.offset); } catch {}
+      }
+      const maxPos = this.view.state.doc.content.size;
+      const anchorPos = Math.max(0, Math.min(maxPos, this.view.posAtDOM(a.node, a.offset, a.bias)));
+      const focusPos = sel.isCollapsed
+        ? anchorPos
+        : Math.max(0, Math.min(maxPos, this.view.posAtDOM(f.node, f.offset, f.bias)));
+      const $anchor = this.view.state.doc.resolve(anchorPos);
+      const $focus = this.view.state.doc.resolve(focusPos);
+      const nextSel = $anchor.parent.isTextblock && $focus.parent.isTextblock
+        ? TextSelection.create(this.view.state.doc, anchorPos, focusPos)
+        : TextSelection.near($anchor, a.bias);
+      const curSel = this.view.state.selection;
+      if (nextSel.anchor !== curSel.anchor || nextSel.head !== curSel.head) {
+        const tr = this.view.state.tr.setSelection(nextSel).setMeta('addToHistory', false);
+        this.view.updateState(this.view.state.apply(tr));
+      }
+    } catch {
+      // Ignore DOM points outside ProseMirror mapping
+    }
+  }
+
+  _syncCodeLanguages() {
+    if (!this.editable || !this.view || this.readOnly || this._syncingLanguages) return;
+    this._syncingLanguages = true;
+    try {
+      for (const info of this.editable.querySelectorAll('[data-type="code-block-info"]')) {
+        info._commitLanguage?.();
+      }
+    } finally {
+      this._syncingLanguages = false;
+    }
+  }
+
+  _handleDomInput() {
+    if (!this.editable || this.readOnly || this.composing) return;
+    const sel = typeof window !== 'undefined' ? window.getSelection?.() : null;
+    const node = sel?.anchorNode;
+    const el = node?.nodeType === 1 ? node : node?.parentElement;
+    const info = el?.closest?.('[data-type="code-block-info"]');
+    if (info) info._commitLanguage?.();
+    return false;
+  }
+
   _handleBeforeInput(event) {
     // Reject browser-native rich-text formatting commands outside our model
     if (event.inputType?.startsWith('format')) {
@@ -166,6 +343,9 @@ export class MarkdownEditor {
     if (this.readOnly || !this.onBeforeInput(this.currentSource(), event)) {
       event.preventDefault();
       return true;
+    }
+    if (!this.composing && !event.isComposing) {
+      this._syncDomSelection();
     }
     // Guard against macOS WebKit auto-inserting "2. " after pressing Enter on a numbered heading
     const pending = this.headingContinuation;
@@ -197,6 +377,7 @@ export class MarkdownEditor {
 
   _handlePaste(event) {
     this.headingContinuation = null;
+    this._syncDomSelection();
     const clipboard = event.clipboardData;
     const text = clipboard?.getData('text/plain') || '';
     if (this.readOnly || !this.onBeforeInput(this.currentSource(), {data: text})) {
@@ -217,7 +398,19 @@ export class MarkdownEditor {
     if (!this.view || this.readOnly) return;
     const {state} = this.view;
     if (isInsideNode(state, 'code_block', 'frontmatter') || !text.includes('\n')) {
-      this.view.dispatch(state.tr.insertText(text).scrollIntoView());
+      this.view.dispatch(closeHistory(state.tr.insertText(text)).scrollIntoView());
+      return;
+    }
+    // Inside table cells, keep multi-line plain paste within the cell using <br>
+    if (isInsideNode(state, 'table_header', 'table_cell')) {
+      const lines = text.split('\n');
+      const inlineNodes = [];
+      lines.forEach((line, idx) => {
+        if (idx > 0) inlineNodes.push(schema.nodes.hard_break.create());
+        if (line) inlineNodes.push(schema.text(line));
+      });
+      const tr = closeHistory(state.tr.replaceSelection(new Slice(Fragment.from(inlineNodes), 0, 0))).scrollIntoView();
+      this.view.dispatch(tr);
       return;
     }
     // Multi-line plain paste inside paragraphs/lists: split into consecutive paragraph nodes
@@ -227,16 +420,87 @@ export class MarkdownEditor {
       schema.nodes.paragraph.create(null, line ? [schema.text(line)] : null),
     );
     const slice = new Slice(Fragment.from(nodes), 1, 1);
-    const tr = state.tr.replaceSelection(slice).scrollIntoView();
+    const tr = closeHistory(state.tr.replaceSelection(slice)).scrollIntoView();
     this.view.dispatch(tr);
   }
 
   _handleKeydown(event) {
     this.headingContinuation = null;
-    if (!event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return false;
-    const key = event.key.toLowerCase();
-    const isHeading = /^[1-5]$/.test(key);
-    const command = isHeading ? 'headings' : ({'[': 'ordered-list', ']': 'list', k: 'code', t: 'table'})[key];
+    if (event.isComposing || event.keyCode === 229) {
+      return true;
+    }
+    if (!this.composing) {
+      this._syncDomSelection();
+    }
+    const key = (event.key || '').toLowerCase();
+    const code = event.code || '';
+
+    // Typora inline code (Ctrl+`) and strikethrough (Ctrl+Shift+`) shortcuts
+    if (event.ctrlKey && !event.metaKey && !event.altKey) {
+      const isBackquote = key === '`' || key === '~' || key === '·' || key === '～' || code === 'Backquote';
+      if (!isBackquote) return false;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (!this.loaded || this.readOnly || this.composing || event.isComposing || event.keyCode === 229 || event.repeat) return true;
+      if (!canFormatBlock(this.view.state)) return true;
+      if (!this.onBeforeInput(this.currentSource(), event)) return true;
+      const mark = event.shiftKey ? schema.marks.strike : schema.marks.code;
+      toggleMarkSimple(mark)(this.view.state, tr => this.view.dispatch(tr));
+      return true;
+    }
+
+    if (!event.metaKey || event.ctrlKey) return false;
+
+    // Alt+Cmd+Q: toggle blockquote
+    if (event.altKey && !event.shiftKey) {
+      if (key !== 'q' && code !== 'KeyQ') return false;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (!this.loaded || this.readOnly || this.composing || event.isComposing || event.keyCode === 229 || event.repeat) return true;
+      if (!canFormatBlock(this.view.state)) return true;
+      if (!this.onBeforeInput(this.currentSource(), event)) return true;
+      toggleBlockquoteCommand(this.view.state, tr => this.view.dispatch(tr));
+      return true;
+    }
+
+    if (event.altKey) return false;
+
+    // Shift+Cmd+X: toggle strikethrough
+    if (event.shiftKey) {
+      if (key !== 'x' && code !== 'KeyX') return false;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (!this.loaded || this.readOnly || this.composing || event.isComposing || event.keyCode === 229 || event.repeat) return true;
+      if (!canFormatBlock(this.view.state)) return true;
+      if (!this.onBeforeInput(this.currentSource(), event)) return true;
+      toggleMarkSimple(schema.marks.strike)(this.view.state, tr => this.view.dispatch(tr));
+      return true;
+    }
+
+    // Cmd+Enter: exit code block or insert table row below
+    if (key === 'enter' || code === 'Enter') {
+      if (!this.loaded || this.readOnly || this.composing || event.isComposing || event.keyCode === 229 || event.repeat) return false;
+      if (handleModEnter(this.view.state)) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        if (!this.onBeforeInput(this.currentSource(), event)) return true;
+        handleModEnter(this.view.state, tr => this.view.dispatch(tr));
+        return true;
+      }
+      return false;
+    }
+
+    const digitCodeMatch = /^Digit([1-6])$/.exec(code);
+    const headingLevel = /^[1-6]$/.test(key) ? Number(key) : digitCodeMatch ? Number(digitCodeMatch[1]) : 0;
+    let command = headingLevel ? 'headings' : null;
+    if (!command) {
+      if (key === '[' || key === '【' || code === 'BracketLeft') command = 'ordered-list';
+      else if (key === ']' || key === '】' || code === 'BracketRight') command = 'list';
+      else if (key === 'k' || code === 'KeyK') command = 'code';
+      else if (key === 't' || code === 'KeyT') command = 'table';
+      else if (key === 'b' || code === 'KeyB') command = 'bold';
+      else if (key === 'i' || code === 'KeyI') command = 'italic';
+    }
     if (!command) return false;
 
     event.preventDefault();
@@ -252,8 +516,8 @@ export class MarkdownEditor {
       void this.insertTable({from, to});
       return true;
     }
-    if (isHeading) {
-      toggleHeadingCommand(Number(key))(this.view.state, tr => this.view.dispatch(tr));
+    if (command === 'headings') {
+      toggleHeadingCommand(headingLevel)(this.view.state, tr => this.view.dispatch(tr));
       return true;
     }
     if (command === 'ordered-list') {
@@ -266,6 +530,14 @@ export class MarkdownEditor {
     }
     if (command === 'code') {
       insertCodeBlockCommand(this.view.state, tr => this.view.dispatch(tr));
+      return true;
+    }
+    if (command === 'bold') {
+      toggleMarkSimple(schema.marks.strong)(this.view.state, tr => this.view.dispatch(tr));
+      return true;
+    }
+    if (command === 'italic') {
+      toggleMarkSimple(schema.marks.em)(this.view.state, tr => this.view.dispatch(tr));
       return true;
     }
     return false;
@@ -282,11 +554,14 @@ export class MarkdownEditor {
     if (parsed.childCount === 1 && parsed.firstChild.type === schema.nodes.paragraph) {
       const slice = new Slice(parsed.firstChild.content, 0, 0);
       tr = tr.replaceSelection(slice);
+    } else if (parsed.firstChild.type === schema.nodes.paragraph && parsed.lastChild.type === schema.nodes.paragraph) {
+      const slice = new Slice(parsed.content, 1, 1);
+      tr = tr.replaceSelection(slice);
     } else {
       const slice = new Slice(parsed.content, 0, 0);
       tr = tr.replaceSelection(slice);
     }
-    this.view.dispatch(tr.scrollIntoView());
+    this.view.dispatch(closeHistory(tr).scrollIntoView());
   }
 
   async insertTable(savedSelection) {
@@ -448,7 +723,7 @@ export class MarkdownEditor {
       [...tableDom.rows].some((row, rowIndex) =>
         [...row.cells].some((cell, columnIndex) =>
           (rowIndex >= rowCount || columnIndex >= columnCount)
-          && (cell.textContent.replace(/\u200b/g, '').trim() || cell.querySelector('img')),
+          && (cell.textContent.replace(/\u200b/g, '').trim() || cell.querySelector('img:not(.ProseMirror-separator)')),
         ),
       );
     this.tableDialog ??= new TableDialog();
@@ -500,6 +775,7 @@ export class MarkdownEditor {
 
   load(source, {session, path, reset = false} = {}) {
     this.headingContinuation = null;
+    if (this.view?.input) this.view.input.compositionEndedAt = 0;
     if (!reset && this.loaded && this.source === source && this.session === session && this.path === path) {
       this.onOutline?.();
       return;
@@ -523,6 +799,8 @@ export class MarkdownEditor {
 
   flush() {
     if (!this.loaded || this.composing || this.readOnly) return;
+    this.view?.domObserver?.flush?.();
+    this._syncCodeLanguages();
     const value = this.getValue();
     if (value === this.normalized) return;
     this.normalized = value;
@@ -532,6 +810,7 @@ export class MarkdownEditor {
   }
 
   currentSource() {
+    this._syncCodeLanguages();
     const value = this.getValue();
     return value === this.normalized ? this.source : (this.bom ? '\uFEFF' : '') + value;
   }

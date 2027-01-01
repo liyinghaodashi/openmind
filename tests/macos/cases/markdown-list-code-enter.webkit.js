@@ -35,7 +35,7 @@ try{
     await native('enter');await settle();
     const source=markdown.currentSource(),state=JSON.stringify({fixture,source,html:markdown.editable.innerHTML});
     const list=markdown.editable.querySelector(fixture.list),next=list.children[fixture.index+1];
-    assert(list.children.length===count+1&&next.getAttribute('data-marker')===fixture.number,'Enter below code must continue ordered numbering: '+state);
+    assert(list.children.length===count+1&&source.includes(fixture.number),'Enter below code must continue ordered numbering: '+state);
     assert(next.contains(window.getSelection().anchorNode)&&window.getSelection().isCollapsed,'Caret must enter the new numbered item: '+state);
     assert(markdown.editable.querySelectorAll('pre code').length===1&&markdown.editable.querySelector('pre code').textContent===codeText,'Continuation must preserve the code block: '+state);
     assert(writes.length===1&&writes[0]===source,'Continuing numbering must save exactly once: '+state);
@@ -51,7 +51,7 @@ try{
   await load('1. 第一项\n2. 第二项\n3. \n',false);
   await select(markdown.editable.querySelector('ol > li:last-child'));key('k',{metaKey:true});await settle();key('ArrowDown');await settle();
   await native('enter');await settle();
-  assert(markdown.editable.querySelectorAll('ol > li').length===3&&markdown.editable.querySelector('ol > li:last-child').getAttribute('data-marker')==='3.','Command+K then leaving code and pressing Enter must restore item 3');
+  assert(markdown.editable.querySelectorAll('ol > li').length===3&&markdown.currentSource().includes('3. '),'Command+K then leaving code and pressing Enter must restore item 3');
   await native('enter');await settle();
   assert(markdown.editable.querySelectorAll('ol > li').length===2&&window.getSelection().anchorNode.parentElement.closest('li')===null,'Enter on the new empty item must still exit the ordered list');
   for(const guard of ['composition','event-composition','blocked','readonly','line-break','text']){
@@ -73,7 +73,7 @@ try{
   await load('```\ncode\n```\n',false);
   const line=markdown.editable.querySelector('pre code').firstChild;
   window.getSelection().collapse(line,4);
-  const caret=()=>window.getSelection().getRangeAt(0).getBoundingClientRect().top;
+  const caret=()=>{const r=window.getSelection().getRangeAt(0).getBoundingClientRect();if(r.height>0)return r.top;const br=markdown.editable.querySelector('pre code br');return br?br.getBoundingClientRect().top:r.top};
   const firstTop=caret();
   await native('enter');await settle();
   assert(caret()>firstTop+5,'Caret must visibly move down: '+JSON.stringify([firstTop,caret(),markdown.editable.innerHTML,window.getSelection().anchorOffset]));

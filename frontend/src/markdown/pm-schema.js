@@ -120,6 +120,7 @@ export const markdownSchema = new Schema({
       }],
       toDOM(node) {
         const attrs = {};
+        if (node.attrs.marker && node.attrs.marker !== '-') attrs['data-marker'] = node.attrs.marker;
         if (!node.attrs.tight) attrs.class = 'pm-loose-list';
         return ['ul', attrs, 0];
       },
@@ -143,6 +144,7 @@ export const markdownSchema = new Schema({
       toDOM(node) {
         const attrs = {};
         if (node.attrs.order !== 1) attrs.start = node.attrs.order;
+        if (node.attrs.delimiter && node.attrs.delimiter !== '.') attrs['data-delimiter'] = node.attrs.delimiter;
         if (!node.attrs.tight) attrs.class = 'pm-loose-list';
         return ['ol', attrs, 0];
       },
@@ -170,7 +172,9 @@ export const markdownSchema = new Schema({
         }),
       }],
       toDOM(node) {
-        return ['ul', {class: node.attrs.tight ? 'pm-task-list' : 'pm-task-list pm-loose-list'}, 0];
+        const attrs = {class: node.attrs.tight ? 'pm-task-list' : 'pm-task-list pm-loose-list'};
+        if (node.attrs.marker && node.attrs.marker !== '-') attrs['data-marker'] = node.attrs.marker;
+        return ['ul', attrs, 0];
       },
     },
     task_item: {
@@ -272,7 +276,16 @@ export const markdownSchema = new Schema({
       inline: true,
       group: 'inline',
       selectable: false,
-      parseDOM: [{tag: 'br'}],
+      parseDOM: [{
+        tag: 'br',
+        getAttrs(dom) {
+          if (dom.classList?.contains('ProseMirror-trailingBreak')) return false;
+          if (!dom.nextSibling && dom.parentElement?.matches('p,h1,h2,h3,h4,h5,h6,li,div,td,th')) {
+            return false;
+          }
+          return null;
+        },
+      }],
       toDOM() {
         return ['br'];
       },

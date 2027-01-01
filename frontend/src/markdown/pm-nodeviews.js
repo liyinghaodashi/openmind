@@ -65,12 +65,14 @@ export function createNodeViews(editor) {
           info.textContent = currentNode.attrs.language || '';
           return;
         }
+        code.className = nextLang ? 'language-' + nextLang : '';
         const tr = view.state.tr.setNodeMarkup(pos, null, {
           ...currentNode.attrs,
           language: nextLang,
         });
         view.dispatch(tr);
       }
+      info._commitLanguage = commitLanguage;
 
       let infoComposing = false;
       info.addEventListener('compositionstart', () => { infoComposing = true; });
@@ -322,6 +324,20 @@ export function createNodeViews(editor) {
         },
         ignoreMutation(mutation) {
           return mutation.target === checkbox || !body.contains(mutation.target);
+        },
+      };
+    },
+
+    table(node) {
+      const dom = document.createElement('table');
+      return {
+        dom,
+        contentDOM: dom,
+        update(updatedNode) {
+          return updatedNode.type === node.type;
+        },
+        ignoreMutation(mutation) {
+          return mutation.type === 'attributes' && mutation.attributeName === 'data-table-layout';
         },
       };
     },

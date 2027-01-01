@@ -435,7 +435,8 @@ export function bindCodeViewer(container,editable,replaceSource,exportPng,onView
   }
   document.addEventListener('selectionchange',syncCaret);
   editable.addEventListener('focusin',syncCaret);
-  editable.addEventListener('focusout',()=>{
+  editable.addEventListener('focusout',event=>{
+    if(editable.contains(event.relatedTarget))return;
     caretBlock?.removeAttribute('data-code-caret');
     caretBlock=null;
     schedule();

@@ -1175,7 +1175,7 @@ $('toggle-source').addEventListener('keydown',event=>{
   }
 });
 document.addEventListener('keydown',event=>{
-  if(!event.metaKey||event.ctrlKey||event.altKey||event.shiftKey||event.key!=='/')return;
+  if(!event.metaKey||event.ctrlKey||event.altKey||event.shiftKey||(event.key!=='/'&&event.key!=='、'&&event.code!=='Slash'))return;
   if(event.defaultPrevented||event.isComposing||event.keyCode===229||state.composing)return;
   if(!state.snapshot||isMindMapPath(state.snapshot.path)||!sourceViewEnabled||(compactWindow&&!markdown.codeViewer?.isOpen)||switchingCompactWindow)return;
   if(document.body.classList.contains('settings-open')||document.querySelector('dialog[open]'))return;
@@ -1289,6 +1289,7 @@ async function finishAppClose(windowOnly){
     if(!markdownSelection||markdown.readOnly||!markdown.editable.contains(markdownSelection.startContainer)||!markdown.editable.contains(markdownSelection.endContainer))return;
     const scroll=markdown.scrollElement.scrollTop;
     markdown.editable.focus({preventScroll:true});selection.removeAllRanges();selection.addRange(markdownSelection);
+    markdown._syncDomSelection?.();
     markdown.scrollElement.scrollTop=scroll;
   };
   try{document.activeElement?.blur();await new Promise(resolve=>setTimeout(resolve,0));if(state.composing){state.closing=false;toast('请先确认输入法中的文字再退出。');return}if(state.snapshot&&!isMindMapPath(state.snapshot.path)&&!state.sourceOpen)markdown.flush();setEditorsReadOnly();await settings.flush();await state.queue.drain();if(state.blocked||state.queue.failed)await preserveDraft();await call(windowOnly?'FinishWindowClose':'FinishClose');if(windowOnly){state.closing=false;updateDocumentView();$('source-editor').readOnly=preview||state.blocked||!!state.editor;restoreMarkdownSelection()}}

@@ -53,7 +53,7 @@ try{
     assert(fixture.documents.get(path).source===markdown.currentSource(),label+': typing after reopening must still autosave');
   }
   await load('说明\n\n1. 第一项\n2. 第二项\n');
-  const text=markdown.editable.querySelector('li').firstChild,range=document.createRange();range.setStart(text,1);range.setEnd(text,3);
+  const text=(markdown.editable.querySelector('li p')||markdown.editable.querySelector('li')).firstChild,range=document.createRange();range.setStart(text,1);range.setEnd(text,3);
   window.getSelection().removeAllRanges();window.getSelection().addRange(range);await settle();await reopen();
   assert(window.getSelection().toString()==='一项'&&!window.getSelection().isCollapsed&&caret.hidden,'Closing must preserve an existing text selection');
   $('toggle-source').focus();await reopen();

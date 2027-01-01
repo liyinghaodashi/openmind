@@ -31,7 +31,7 @@ export function bindImageImport(editor,{importImage,convertImage,discardImages,o
   const container=editor.container;
   const selectionFor=event=>{
     if(!editor.view)return null;
-    if(event.type==='drop'){
+    if(event.type==='drop'&&Number.isFinite(event.clientX)&&Number.isFinite(event.clientY)){
       const coords=editor.view.posAtCoords({left:event.clientX,top:event.clientY});
       if(coords)return {from:coords.pos,to:coords.pos};
     }

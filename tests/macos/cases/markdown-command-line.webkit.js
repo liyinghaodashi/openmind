@@ -29,17 +29,19 @@ try {
   check(markdown.currentSource()==='## 1. 需求设计\n\n## 2. 计划实施\n\n3. 复盘审核\n4. 重复工作\n','undo list heading');
   const ordered='1. 前文\n2. 中间**内容**\n3. 后文\n';
   load(ordered);
-  selection.collapse(root.querySelector('li:nth-child(2)').firstChild,1);
+  selection.collapse(root.querySelector('li:nth-child(2) p').firstChild,1);
   await key('3');
   check(markdown.currentSource()==='1. 前文\n\n### 2. 中间**内容**\n\n3. 后文\n','split list');
   document.execCommand('insertText',false,'字');
+  await new Promise(resolve=>setTimeout(resolve,60));
   check(markdown.currentSource().includes('中字间'),'list heading offset');
   load('1. 前文\n2. 后文\n');
-  selection.collapse(root.querySelector('li:last-child').firstChild,2);
+  selection.collapse(root.querySelector('li:last-child p').firstChild,2);
   await key('2');
   check(markdown.currentSource()==='1. 前文\n\n## 2. 后文\n'&&root.querySelector('h2')?.contains(selection.anchorNode),'last item');
   const source='通常，使用 npm run build\n压缩包就是一种 Raw tarball 制品。\nnpm Registry\n';
-  const p=load(source);
+  load(source);
+  const p=root.lastElementChild;
   selection.collapse(p,p.childNodes.length);
   await key('2');
   check(markdown.currentSource()===source.replace('npm Registry','\n## npm Registry'),'last line');
@@ -50,8 +52,8 @@ try {
   for(const [shortcut,selector] of [['1','h1'],['3','h3'],['4','h4'],['5','h5'],['[','ol > li'],[']','ul > li']]){
     for(const index of [0,1,2]){
       const lines=['第一行','第二行','第三行'];
-      const block=load(lines.join('\n')+'\n');
-      selection.collapse(block.firstChild,index*4+1);
+      load(lines.join('\n')+'\n');
+      selection.collapse(root.children[index].firstChild,1);
       await key(shortcut);
       const target=root.querySelector(selector);
       check(target?.textContent.replace(/^#+ /,'')===lines[index]&&target.contains(selection.anchorNode),shortcut+' line '+index);
@@ -73,17 +75,18 @@ try {
     await native('commit','新行');
     check(root.firstElementChild.textContent==='前文'&&root.querySelector(selector)?.textContent.includes('新行')&&root.lastElementChild.textContent.includes('后文'),'new line '+shortcut);
   }
-  const middle=load('前文\n中间\n后文\n');
-  selection.collapse(middle.firstChild,4);
+  load('前文\n中间\n后文\n');
+  selection.collapse(root.children[1].firstChild,1);
   await key('2');
   document.execCommand('insertText',false,'字');
+  await new Promise(resolve=>setTimeout(resolve,60));
   check(markdown.currentSource()==='前文\n\n## 中字间\n\n后文\n','caret offset');
-  const code=load('前文\n代码\n后文\n');
-  selection.setBaseAndExtent(code.firstChild,3,code.firstChild,5);
+  load('前文\n代码\n后文\n');
+  selection.setBaseAndExtent(root.children[1].firstChild,0,root.children[1].firstChild,2);
   await key('k');
   check(root.querySelector('pre code')?.textContent.trim()==='代码'&&root.firstElementChild.textContent==='前文'&&root.lastElementChild.textContent==='后文','code line');
-  const rich=load('前**粗体**\n中间**内容**\n后文\n');
-  selection.collapse(rich.querySelectorAll('strong')[1].firstChild,1);
+  load('前**粗体**\n中间**内容**\n后文\n');
+  selection.collapse(root.querySelectorAll('strong')[1].firstChild,1);
   await key('2');
   check(markdown.currentSource()==='前**粗体**\n\n## 中间**内容**\n\n后文\n','inline formatting');
   const gapBlock=load('前文\n\n后文\n');
@@ -91,6 +94,7 @@ try {
   await key('2');
   check(root.querySelector('h2')?.contains(selection.anchorNode),'blank heading');
   document.execCommand('insertText',false,'标题');
+  await new Promise(resolve=>setTimeout(resolve,60));
   check(markdown.currentSource()==='前文\n\n## 标题\n\n后文\n','blank input');
   const selected=load('第一段\n\n第二段\n');
   selection.setBaseAndExtent(selected,0,root.lastElementChild,root.lastElementChild.childNodes.length);

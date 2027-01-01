@@ -69,8 +69,8 @@ try{
     key(shortcut);await settle();assert(markdown.editor.getValue()==='正文\n','Repeated list shortcut must toggle off');
   }
   await load('第一段\n\n第二段\n');
-  const paragraphs=markdown.editable.querySelectorAll('p'),range=document.createRange();
-  range.setStart(paragraphs[0],0);range.setEnd(paragraphs[1],paragraphs[1].childNodes.length);
+  const paragraphs=markdown.editable.querySelectorAll('p'),last=paragraphs[paragraphs.length-1],range=document.createRange();
+  range.setStart(paragraphs[0],0);range.setEnd(last,last.childNodes.length);
   window.getSelection().removeAllRanges();window.getSelection().addRange(range);await settle();key('[');await settle();
   assert(markdown.editable.querySelectorAll('ol > li').length===2,'Selected paragraphs must become separate list items');
   key(']');await settle();assert(markdown.editable.querySelectorAll('ul > li').length===2,'Ordered list must switch to unordered');

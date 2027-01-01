@@ -84,7 +84,7 @@
 #markdown-editor .pm-editor blockquote>:last-child{margin-bottom:0}
 #markdown-editor .pm-editor a,#markdown-editor .pm-editor .pm-link{color:var(--markdown-text);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px}
 #markdown-editor .pm-editor em{font-style:italic;font-synthesis:style}
-#markdown-editor .pm-editor a:hover{color:var(--color-link-hover);text-decoration:underline}
+#markdown-editor .pm-editor a:hover{color:var(--markdown-text);text-decoration:underline}
 #markdown-editor .pm-editor code,#markdown-editor .pm-editor pre{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,"PingFang SC",monospace;font-size:var(--md-code-size,13px)}
 #markdown-editor .pm-editor code{border-radius:3px;background:var(--markdown-inline-background);padding:.15em .35em}
 #markdown-editor .pm-editor pre{background:var(--markdown-block-background);border:1px solid var(--markdown-subtle-border);border-radius:5px;padding:12px 16px;line-height:1.65;white-space:pre;overflow-x:auto;margin:1em 0}

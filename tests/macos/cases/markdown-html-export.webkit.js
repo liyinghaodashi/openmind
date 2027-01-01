@@ -28,10 +28,10 @@ try {
   await image.decode();
   const links=doc.querySelectorAll('#document-outline a');
   assert(links.length===3&&links[1].hash!==links[2].hash,'同名标题跳转');
-  assert(doc.querySelector('.vditor-reset a').hash===links[1].hash,'正文标题链接');
+  assert(doc.querySelector('.pm-editor a').hash===links[1].hash,'正文标题链接');
   links[2].click();
   await new Promise(resolve=>setTimeout(resolve,100));
-  assert(doc.querySelector('.vditor-reset').scrollTop>0,'大纲滚动');
+  assert(doc.querySelector('.pm-editor').scrollTop>0,'大纲滚动');
   assert(markdown.editable.querySelector('code.language-mermaid'),'导出影响原文');
   window.webkit.messageHandlers.result.postMessage({passed:true,message:'PASS: MD 只读 HTML 导出、大纲和 Mermaid'});
 } catch(error) {

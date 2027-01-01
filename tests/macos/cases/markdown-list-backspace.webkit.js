@@ -19,7 +19,7 @@ try {
     check(root.querySelectorAll('li').length===2,'Enter');
     await native('backspace');
     const previous=root.querySelector('li');
-    check(root.querySelectorAll('li').length===1&&previous.contains(selection.anchorNode)&&previous.textContent.includes('dist.tgz\n'),'first');
+    check(root.querySelectorAll('li').length===1&&previous.contains(selection.anchorNode)&&previous.querySelectorAll('p').length===2&&previous.textContent.includes('dist.tgz'),'first');
     if(exit){
       await native('backspace');
       check(root.querySelector(':scope > p')?.contains(selection.anchorNode),'second');
@@ -70,7 +70,7 @@ try {
     await new Promise(resolve=>setTimeout(resolve,100));
   };
   await undo();
-  check(root.querySelectorAll('li').length===2&&root.querySelector('li:last-child').textContent.includes('第二项\n'),'undo second');
+  check(root.querySelectorAll('li').length===2&&root.querySelector('li:last-child').querySelectorAll('p').length===2&&root.querySelector('li:last-child').textContent.includes('第二项'),'undo second');
   await undo();
   check(markdown.currentSource()===before&&root.querySelectorAll('li').length===3,'undo first');
   window.webkit.messageHandlers.result.postMessage({passed:true,message:'PASS: list Backspace'});

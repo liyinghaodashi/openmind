@@ -18,7 +18,7 @@ try{
     assert(!caret.hidden&&before.height>0,label+': empty list must have a measurable custom caret before typing');
     assert(markdown.currentSource()===source&&writes.length===writeCount&&!source.includes('\u200b'),label+': measuring must not modify or save document');
     const selection=window.getSelection();
-    assert(selection.isCollapsed&&selection.anchorNode.nodeName==='LI'&&selection.anchorOffset===0,label+': measuring must preserve insertion point');
+    assert(selection.isCollapsed&&(selection.anchorNode.nodeName==='LI'||selection.anchorNode.closest?.('li'))&&selection.anchorOffset===0,label+': measuring must preserve insertion point');
     document.execCommand('insertText',false,'a');await settle();
     const after=caret.getBoundingClientRect().toJSON();
     assert(!caret.hidden&&Math.abs(before.top-after.top)<1&&Math.abs(before.height-after.height)<1,label+': empty caret must align with typed text: '+JSON.stringify({before,after}));

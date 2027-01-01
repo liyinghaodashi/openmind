@@ -7,7 +7,7 @@ try{
   const writes=[];markdown.onBeforeInput=()=>true;markdown.onInput=value=>writes.push(value);
   const key=value=>markdown.editable.dispatchEvent(new KeyboardEvent('keydown',{key:value,metaKey:true,bubbles:true,cancelable:true}));
   const paragraphGap=()=>{
-    const paragraphs=markdown.editable.querySelectorAll('p');
+    const paragraphs=[...markdown.editable.querySelectorAll('p')].filter(p=>p.textContent.trim());
     assert(paragraphs.length===2,'Expected the two original paragraphs');
     return paragraphs[1].getBoundingClientRect().top-paragraphs[0].getBoundingClientRect().bottom;
   };

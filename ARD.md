@@ -1,3 +1,12 @@
+## 2027-01-01　md 模式 Typora 交互完善与输入跳动修复（0.12.2）
+
+围绕 ProseMirror 内核下的 md 模式完成全量 Typora 风格交互梳理、输入跳动修复与行为测试覆盖，并在 `docs/bdd/md/` 下建立 6 份中文 Gherkin 业务场景规格（对应 `frontend/test/md-typora-bdd.test.js` 与 `tests/macos/cases/markdown-typora-bdd.webkit.js`）。
+
+关键行为与稳定性决策：
+- **列表与块级回车**：空列表项与空任务项按 `Enter` 自动逐层退级或退出恢复为普通段落，非空项继续续号；已勾选任务项回车新建未勾选任务；引用块末尾空行回车退出引用；列表内 `Tab`/`Shift+Tab` 缩进与反缩进（首项按 `Tab` 不再插入游离空格）；表格末格 `Tab` 与 `⌘Enter` 自动追加继承对齐方式的新行；代码块 `⌘Enter` 退出并在 WebKit 组合输入结束后清除 `compositionEndedAt` 拦截，避免 `⌘Enter` 被吞键。
+- **消除输入跳动与光标闪烁**：`global-caret.js` 为元素边界（如中文 IME 上屏或行内标记之后）补齐相邻文本边缘测量，避免自定义光标隐匿闪回原生光标；`markdown-editor.js` 增加 `headingPreservationGuard` 防止 macOS WebKit `deleteCompositionText` 降级标题或残留孤立 `<br>`；块切换与输入规则统一吸收/恢复相邻空行并切分独立撤销步，序列器对非段落块间的空行以及列表代码块后的 `ArrowDown` 临时空行做保真处理。
+- **中文输入法快捷键与基础设施**：块/行内/源码切换快捷键同时匹配全角符号（`【`/`】`/`、`）与物理键码（`BracketLeft`/`BracketRight`/`Digit1`–`Digit6`/`Slash` 等）；表格 `NodeView` 忽略 `data-table-layout` 属性变更消除列宽调整时的 `MutationObserver` 死循环；修复有序列表空行后 `1.` 重启拆分、多下划线技术标识符（如 `foo__bar__baz`）误转义、链接悬停变色、以及图片拖放坐标校验与 `source-selection` 空列表项光标映射。
+
 ## 2026-12-31　md 模式移除 Vditor，改用 ProseMirror 内核（0.12.1）
 
 md 模式彻底移除 `frontend/src/vendor/vditor`（含 Lute 与相关外围 DOM 补丁 `paragraph-input.js`、`command-line.js`），改为以本地打包的单文件 ESM `frontend/src/vendor/prosemirror/prosemirror.js`（ProseMirror 核心套件 + `markdown-it` + `DOMPurify` + `fast-diff`）构建结构化文档编辑内核，保留全部既有排版样式与交互体验。

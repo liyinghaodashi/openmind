@@ -10,6 +10,40 @@ function editableTarget(element) {
   return isTextControl(element) || element.isContentEditable ? element : null;
 }
 
+function textEdgeRect(node, atEnd) {
+  if (!node) return null;
+  if (node.nodeType === Node.TEXT_NODE) {
+    if (!node.length) return null;
+    const probe = document.createRange();
+    const pos = atEnd ? node.length : 0;
+    probe.setStart(node, pos);
+    probe.collapse(true);
+    const direct = [...probe.getClientRects()].find(rect => rect.height > 0);
+    if (direct) return direct;
+    probe.setStart(node, atEnd ? node.length - 1 : 0);
+    probe.setEnd(node, atEnd ? node.length : 1);
+    const charRect = [...probe.getClientRects()].find(rect => rect.height > 0);
+    return charRect ? {left: atEnd ? charRect.right : charRect.left, top: charRect.top, height: charRect.height} : null;
+  }
+  if (node.nodeType === Node.ELEMENT_NODE && node.nodeName !== 'BR') {
+    const walker = node.ownerDocument.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+    let picked = null;
+    for (let cur = walker.nextNode(); cur; cur = walker.nextNode()) {
+      if (cur.length) {
+        picked = cur;
+        if (!atEnd) break;
+      }
+    }
+    if (picked) {
+      const inner = textEdgeRect(picked, atEnd);
+      if (inner) return inner;
+    }
+    const box = node.getBoundingClientRect();
+    if (box.height > 0) return {left: atEnd ? box.right : box.left, top: box.top, height: box.height};
+  }
+  return null;
+}
+
 function selectionRect(target, mirror, cache) {
   const selection = window.getSelection();
   if (!selection?.isCollapsed || !selection.rangeCount || !target.contains(selection.anchorNode)) return null;
@@ -18,14 +52,27 @@ function selectionRect(target, mirror, cache) {
   if (rect) return rect;
   const node = range.startContainer;
   const element = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
+  if (node.nodeType === Node.ELEMENT_NODE) {
+    const prev = element.childNodes[range.startOffset - 1];
+    const next = element.childNodes[range.startOffset];
+    if (prev && prev.nodeName !== 'BR') {
+      const prevRect = textEdgeRect(prev, true);
+      if (prevRect) return prevRect;
+    }
+    if (next && next.nodeName !== 'BR') {
+      const nextRect = textEdgeRect(next, false);
+      if (nextRect) return nextRect;
+    }
+  }
   const child = element.childNodes[range.startOffset];
-  const br = child?.nodeName === 'BR' ? child : element.querySelector(':scope > br:only-child');
+  const prevChild = element.childNodes[range.startOffset - 1];
+  const br = child?.nodeName === 'BR' ? child : prevChild?.nodeName === 'BR' ? prevChild : element.querySelector(':scope > br:only-child');
   if (br) {
     const probe = document.createRange();
     probe.selectNode(br);
     return [...probe.getClientRects()].find(rect => rect.height > 0) || null;
   }
-  if ((element === target || element.matches('p,li')) && !element.hasChildNodes()) {
+  if ((element === target || element.matches('p,li,h1,h2,h3,h4,h5,h6,td,th,code')) && !element.hasChildNodes()) {
     const style = getComputedStyle(element), bounds = element.getBoundingClientRect();
     if (!element.offsetWidth || !element.offsetHeight) return null;
     for (const property of mirrorProperties) mirror.style[property] = style[property];
@@ -133,7 +180,7 @@ export function mountGlobalCaret({offset = 2} = {}) {
     const node = window.getSelection()?.anchorNode;
     const element = node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement;
     return target?.matches('#markdown-editor .pm-editor') &&
-      target.contains(element) && !!element?.closest('p');
+      target.contains(element) && !!element?.closest('p,h1,h2,h3,h4,h5,h6,td,th,code');
   }
   function update() {
     frame = 0;

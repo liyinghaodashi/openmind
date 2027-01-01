@@ -45,20 +45,26 @@ function indexBody(root, selection) {
       return;
     }
     const block = node.matches('p,h1,h2,h3,h4,h5,h6,li,tr,pre,blockquote,hr');
-    if (block && text && !text.endsWith('\n')) text += '\n';
+    const firstListParagraph = node.tagName === 'P'
+      && node.previousElementSibling === null
+      && (node.parentElement?.tagName === 'LI' || node.parentElement?.classList.contains('pm-task-body'));
+    if (block && !firstListParagraph && text && !text.endsWith('\n')) text += '\n';
     if (node.matches('h1,h2,h3,h4,h5,h6')) {
       const level = Number(node.tagName.slice(1)) || 1;
       text += '#'.repeat(level) + ' ';
     } else if (node.matches('li.pm-task-item')) {
-      text += (node.getAttribute('data-checked') === 'true' ? '- [x] ' : '- [ ] ');
+      const marker = node.parentElement?.dataset?.marker || '-';
+      text += marker + (node.getAttribute('data-checked') === 'true' ? ' [x] ' : ' [ ] ');
     } else if (node.matches('li')) {
       const parent = node.parentElement;
       if (parent?.tagName === 'OL') {
         const start = Number(parent.getAttribute('start')) || 1;
+        const delimiter = parent.dataset?.delimiter || '.';
         const idx = Array.prototype.indexOf.call(parent.children, node);
-        text += (start + Math.max(0, idx)) + '. ';
+        text += (start + Math.max(0, idx)) + delimiter + ' ';
       } else {
-        text += '- ';
+        const marker = parent?.dataset?.marker || '-';
+        text += marker + ' ';
       }
     } else if (node.matches('th,td')) {
       text += '| ';

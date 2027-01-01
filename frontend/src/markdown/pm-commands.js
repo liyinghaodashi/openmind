@@ -10,15 +10,18 @@ import {
   inputRules,
   joinBackward,
   lift,
+  liftEmptyBlock,
   liftListItem,
   newlineInCode,
   selectNodeBackward,
   setBlockType,
+  sinkListItem,
   splitBlock,
   splitListItem,
   textblockTypeInputRule,
   undo,
   redo,
+  wrapIn,
   wrapInList,
   wrappingInputRule,
 } from '../vendor/prosemirror/prosemirror.js';
@@ -49,6 +52,75 @@ function findAncestor($pos, ...names) {
 
 export function canFormatBlock(state) {
   return !isInsideNode(state, 'code_block', 'frontmatter', 'table');
+}
+
+function isEmptyParagraph(node) {
+  return node?.type === schema.nodes.paragraph && node.content.size === 0;
+}
+
+function posOfTopChild(doc, index) {
+  let pos = 0;
+  for (let i = 0; i < index; i++) pos += doc.child(i).nodeSize;
+  return pos;
+}
+
+function allPrecedingEmptyParagraphs(doc, index) {
+  for (let i = 0; i < index; i++) {
+    if (!isEmptyParagraph(doc.child(i))) return false;
+  }
+  return true;
+}
+
+function absorbAdjacentBlankParagraphs(tr, blockIndex) {
+  if (
+    blockIndex + 2 < tr.doc.childCount
+    && isEmptyParagraph(tr.doc.child(blockIndex + 1))
+    && tr.doc.child(blockIndex + 2).type === schema.nodes.paragraph
+  ) {
+    const posAfter = posOfTopChild(tr.doc, blockIndex + 1);
+    tr.delete(posAfter, posAfter + tr.doc.child(blockIndex + 1).nodeSize);
+  }
+  if (
+    blockIndex >= 2
+    && isEmptyParagraph(tr.doc.child(blockIndex - 1))
+    && tr.doc.child(blockIndex - 2).type === schema.nodes.paragraph
+  ) {
+    const posBefore = posOfTopChild(tr.doc, blockIndex - 1);
+    tr.delete(posBefore, posBefore + tr.doc.child(blockIndex - 1).nodeSize);
+  }
+}
+
+function restoreAdjacentBlankParagraphs(tr, blockIndex, {skipEmptyBefore = false} = {}) {
+  const targetNode = tr.doc.child(blockIndex);
+  const savedAnchor = tr.selection.anchor;
+  const savedHead = tr.selection.head;
+  let shift = 0;
+
+  if (
+    blockIndex + 1 < tr.doc.childCount
+    && tr.doc.child(blockIndex + 1).type === schema.nodes.paragraph
+  ) {
+    const posAfter = posOfTopChild(tr.doc, blockIndex + 1);
+    tr.insert(posAfter, schema.nodes.paragraph.create());
+  }
+  if (
+    blockIndex > 0
+    && tr.doc.child(blockIndex - 1).type === schema.nodes.paragraph
+    && !allPrecedingEmptyParagraphs(tr.doc, blockIndex)
+    && !(skipEmptyBefore && targetNode.content.size === 0)
+  ) {
+    const posBefore = posOfTopChild(tr.doc, blockIndex);
+    const gap = schema.nodes.paragraph.create();
+    tr.insert(posBefore, gap);
+    shift = gap.nodeSize;
+  }
+  if (shift || tr.selection.anchor !== savedAnchor || tr.selection.head !== savedHead) {
+    tr.setSelection(TextSelection.create(
+      tr.doc,
+      Math.min(savedAnchor + shift, tr.doc.content.size),
+      Math.min(savedHead + shift, tr.doc.content.size),
+    ));
+  }
 }
 
 // --- Heading Commands ---
@@ -110,15 +182,31 @@ export function toggleHeadingCommand(level) {
       );
       const newCaret = orderedList.pos + headingOffsetInReplacement + 1 + prefix.length + relativeOffset;
       tr.setSelection(TextSelection.create(tr.doc, Math.min(newCaret, tr.doc.content.size)));
-      dispatch(tr.scrollIntoView());
+      dispatch(closeHistory(tr).scrollIntoView());
       return true;
     }
 
     // Standard heading toggle on paragraph/heading
     if ($from.sameParent($to) && $from.parent.type === schema.nodes.heading && $from.parent.attrs.level === level) {
-      return setBlockType(schema.nodes.paragraph)(state, dispatch);
+      if ($from.depth === 1) {
+        if (!dispatch) return true;
+        const blockIndex = $from.index(0);
+        const tr = state.tr.setBlockType($from.before(1), $from.after(1), schema.nodes.paragraph).setMeta('explicitBlockChange', true);
+        restoreAdjacentBlankParagraphs(tr, blockIndex);
+        dispatch(closeHistory(tr).scrollIntoView());
+        return true;
+      }
+      return setBlockType(schema.nodes.paragraph)(state, tr => dispatch?.(closeHistory(tr.setMeta('explicitBlockChange', true))));
     }
-    return setBlockType(schema.nodes.heading, {level})(state, dispatch);
+    if ($from.sameParent($to) && $from.depth === 1 && $from.parent.type === schema.nodes.paragraph) {
+      if (!dispatch) return true;
+      const blockIndex = $from.index(0);
+      const tr = state.tr.setBlockType($from.before(1), $from.after(1), schema.nodes.heading, {level}).setMeta('explicitBlockChange', true);
+      absorbAdjacentBlankParagraphs(tr, blockIndex);
+      dispatch(closeHistory(tr).scrollIntoView());
+      return true;
+    }
+    return setBlockType(schema.nodes.heading, {level})(state, tr => dispatch?.(closeHistory(tr.setMeta('explicitBlockChange', true))));
   };
 }
 
@@ -135,7 +223,19 @@ export function toggleListCommand(listTypeName) {
     if (currentList && $to.pos <= currentList.pos + currentList.node.nodeSize) {
       if (currentList.node.type === targetType) {
         // Toggle off: lift items out of list
-        return liftListItem(schema.nodes.list_item)(state, dispatch);
+        if (currentList.depth === 1 && currentList.node.childCount === 1) {
+          let captured = null;
+          const ok = liftListItem(schema.nodes.list_item)(state, tr => { captured = tr; });
+          if (!ok || !captured) return false;
+          if (!dispatch) return true;
+          const blockIndex = captured.selection.$from.index(0);
+          if (captured.doc.child(blockIndex)?.type === schema.nodes.paragraph) {
+            restoreAdjacentBlankParagraphs(captured, blockIndex, {skipEmptyBefore: true});
+          }
+          dispatch(closeHistory(captured).scrollIntoView());
+          return true;
+        }
+        return liftListItem(schema.nodes.list_item)(state, tr => dispatch?.(closeHistory(tr)));
       }
       if (currentList.node.type === otherType) {
         // Switch ordered <-> unordered preserving all items
@@ -144,9 +244,45 @@ export function toggleListCommand(listTypeName) {
           ? {order: 1, delimiter: '.', tight: currentList.node.attrs.tight}
           : {marker: '-', tight: currentList.node.attrs.tight};
         const tr = state.tr.setNodeMarkup(currentList.pos, targetType, nextAttrs);
-        dispatch(tr.scrollIntoView());
+        dispatch(closeHistory(tr).scrollIntoView());
         return true;
       }
+      if (currentList.node.type === schema.nodes.task_list) {
+        // Convert task_list -> ordered_list / bullet_list preserving all items
+        if (!dispatch) return true;
+        const items = [];
+        currentList.node.forEach(item => {
+          items.push(schema.nodes.list_item.create(null, item.content));
+        });
+        const nextAttrs = listTypeName === 'ordered_list'
+          ? {order: 1, delimiter: '.', tight: currentList.node.attrs.tight}
+          : {marker: currentList.node.attrs.marker || '-', tight: currentList.node.attrs.tight};
+        const nextList = targetType.create(nextAttrs, items);
+        const relFrom = $from.pos - currentList.pos;
+        const relTo = $to.pos - currentList.pos;
+        const tr = state.tr.replaceWith(currentList.pos, currentList.pos + currentList.node.nodeSize, nextList);
+        tr.setSelection(TextSelection.create(
+          tr.doc,
+          Math.min(currentList.pos + relFrom, tr.doc.content.size),
+          Math.min(currentList.pos + relTo, tr.doc.content.size),
+        ));
+        dispatch(closeHistory(tr).scrollIntoView());
+        return true;
+      }
+    }
+
+    // Single top-level heading -> convert heading to paragraph and wrap in list (Typora behavior)
+    if ($from.sameParent($to) && $from.parent.type === schema.nodes.heading) {
+      if (!dispatch) return true;
+      const heading = $from.parent;
+      const pos = $from.before();
+      const offset = $from.parentOffset;
+      const item = schema.nodes.list_item.create(null, [schema.nodes.paragraph.create(null, heading.content)]);
+      const listNode = targetType.create(null, [item]);
+      const tr = state.tr.replaceWith(pos, pos + heading.nodeSize, listNode);
+      tr.setSelection(TextSelection.create(tr.doc, pos + 3 + offset));
+      dispatch(closeHistory(tr).scrollIntoView());
+      return true;
     }
 
     // Multi-paragraph selection that spans empty blank-line paragraphs:
@@ -155,29 +291,72 @@ export function toggleListCommand(listTypeName) {
     const range = $from.blockRange($to);
     if (range && range.depth === 0 && range.endIndex - range.startIndex > 1) {
       const blocks = [];
-      let allParagraphs = true;
+      let allConvertible = true;
       for (let i = range.startIndex; i < range.endIndex; i++) {
         const child = state.doc.child(i);
-        if (child.type !== schema.nodes.paragraph) {
-          allParagraphs = false;
+        if (child.type !== schema.nodes.paragraph && child.type !== schema.nodes.heading) {
+          allConvertible = false;
           break;
         }
         blocks.push(child);
       }
       const nonEmpty = blocks.filter(b => b.content.size > 0);
-      if (allParagraphs && nonEmpty.length > 1 && nonEmpty.length < blocks.length) {
+      if (allConvertible && nonEmpty.length > 0 && (nonEmpty.length < blocks.length || blocks.some(b => b.type === schema.nodes.heading))) {
         if (!dispatch) return true;
-        const items = nonEmpty.map(p => schema.nodes.list_item.create(null, [p]));
+        const items = nonEmpty.map(b => schema.nodes.list_item.create(null, [
+          b.type === schema.nodes.paragraph ? b : schema.nodes.paragraph.create(null, b.content),
+        ]));
         const listNode = targetType.create(null, items);
         const tr = state.tr.replaceWith(range.start, range.end, listNode);
-        tr.setSelection(TextSelection.near(tr.doc.resolve(range.start + 2)));
-        dispatch(tr.scrollIntoView());
+        tr.setSelection(TextSelection.near(tr.doc.resolve(range.start + 3)));
+        dispatch(closeHistory(tr).scrollIntoView());
         return true;
       }
     }
 
-    return wrapInList(targetType)(state, dispatch);
+    if ($from.sameParent($to) && $from.depth === 1 && $from.parent.type === schema.nodes.paragraph) {
+      let captured = null;
+      const ok = wrapInList(targetType)(state, tr => { captured = tr; });
+      if (!ok || !captured) return false;
+      if (!dispatch) return true;
+      const blockIndex = $from.index(0);
+      absorbAdjacentBlankParagraphs(captured, blockIndex);
+      dispatch(closeHistory(captured).scrollIntoView());
+      return true;
+    }
+
+    return wrapInList(targetType)(state, tr => dispatch?.(closeHistory(tr)));
   };
+}
+
+// --- Blockquote Command ---
+
+export function toggleBlockquoteCommand(state, dispatch) {
+  if (!canFormatBlock(state)) return false;
+  const {$from, $to} = state.selection;
+  if (isInsideNode(state, 'blockquote')) {
+    const quote = findAncestor($from, 'blockquote');
+    if (quote && quote.depth === 1 && quote.node.childCount === 1 && quote.node.firstChild.type === schema.nodes.paragraph) {
+      let captured = null;
+      const ok = lift(state, tr => { captured = tr; });
+      if (!ok || !captured) return false;
+      if (!dispatch) return true;
+      restoreAdjacentBlankParagraphs(captured, $from.index(0));
+      dispatch(closeHistory(captured).scrollIntoView());
+      return true;
+    }
+    return lift(state, tr => dispatch?.(closeHistory(tr)));
+  }
+  if ($from.sameParent($to) && $from.depth === 1 && $from.parent.type === schema.nodes.paragraph) {
+    let captured = null;
+    const ok = wrapIn(schema.nodes.blockquote)(state, tr => { captured = tr; });
+    if (!ok || !captured) return false;
+    if (!dispatch) return true;
+    absorbAdjacentBlankParagraphs(captured, $from.index(0));
+    dispatch(closeHistory(captured).scrollIntoView());
+    return true;
+  }
+  return wrapIn(schema.nodes.blockquote)(state, tr => dispatch?.(closeHistory(tr)));
 }
 
 // --- Code Block Commands ---
@@ -206,7 +385,7 @@ export function insertCodeBlockCommand(state, dispatch) {
       tr.delete(listItem.pos, listItem.pos + listItem.node.nodeSize);
       tr.insert(prevItemEnd, codeNode);
       tr.setSelection(TextSelection.create(tr.doc, prevItemEnd + 1));
-      dispatch(tr.scrollIntoView());
+      dispatch(closeHistory(tr).scrollIntoView());
       return true;
     }
 
@@ -231,7 +410,7 @@ export function insertCodeBlockCommand(state, dispatch) {
       tr.insert(insertPos, codeNode);
       tr.setSelection(TextSelection.create(tr.doc, insertPos + 1));
     }
-    dispatch(tr.scrollIntoView());
+    dispatch(closeHistory(tr).scrollIntoView());
     return true;
   }
 
@@ -258,7 +437,7 @@ export function insertCodeBlockCommand(state, dispatch) {
     tr.replaceWith(from, to, codeNode);
     tr.setSelection(TextSelection.create(tr.doc, from + 1));
   }
-  dispatch(tr.scrollIntoView());
+  dispatch(closeHistory(tr).scrollIntoView());
   return true;
 }
 
@@ -277,10 +456,13 @@ function handleFenceAndHrEnter(state, dispatch) {
     if (fence[0] === '`' && info.includes('`')) return false;
     if (!dispatch) return true;
     const pos = $from.before();
+    const isTopLevel = $from.depth === 1;
+    const blockIndex = isTopLevel ? $from.index(0) : -1;
     const codeNode = schema.nodes.code_block.create({language: info, fence});
     const tr = state.tr.replaceWith(pos, pos + $from.parent.nodeSize, codeNode);
     tr.setSelection(TextSelection.create(tr.doc, pos + 1));
-    dispatch(tr.scrollIntoView());
+    if (isTopLevel) absorbAdjacentBlankParagraphs(tr, blockIndex);
+    dispatch(closeHistory(tr).scrollIntoView());
     return true;
   }
 
@@ -288,13 +470,22 @@ function handleFenceAndHrEnter(state, dispatch) {
   if (/^[ ]{0,3}(?:(\*[ ]*){3,}|(-[ ]*){3,}|(_[ ]*){3,})$/.test(text) && $from.depth === 1) {
     if (!dispatch) return true;
     const pos = $from.before();
+    const blockIndex = $from.index(0);
     const nodes = Fragment.from([
       schema.nodes.horizontal_rule.create(),
       schema.nodes.paragraph.create(),
     ]);
     const tr = state.tr.replaceWith(pos, pos + $from.parent.nodeSize, nodes);
     tr.setSelection(TextSelection.create(tr.doc, pos + 2));
-    dispatch(tr.scrollIntoView());
+    if (
+      blockIndex >= 2
+      && isEmptyParagraph(tr.doc.child(blockIndex - 1))
+      && tr.doc.child(blockIndex - 2).type === schema.nodes.paragraph
+    ) {
+      const posBefore = posOfTopChild(tr.doc, blockIndex - 1);
+      tr.delete(posBefore, posBefore + tr.doc.child(blockIndex - 1).nodeSize);
+    }
+    dispatch(closeHistory(tr).scrollIntoView());
     return true;
   }
 
@@ -313,7 +504,7 @@ function handleHeadingEnter(editor, {shift = false} = {}) {
       const para = schema.nodes.paragraph.create();
       const tr = state.tr.insert(headingPos, para);
       tr.setSelection(TextSelection.create(tr.doc, headingPos + para.nodeSize + 1));
-      dispatch(tr.scrollIntoView());
+      dispatch(closeHistory(tr).scrollIntoView());
       return true;
     }
 
@@ -328,7 +519,7 @@ function handleHeadingEnter(editor, {shift = false} = {}) {
       const para = schema.nodes.paragraph.create();
       const tr = state.tr.insert(afterPos, para);
       tr.setSelection(TextSelection.create(tr.doc, afterPos + 1));
-      dispatch(tr.scrollIntoView());
+      dispatch(closeHistory(tr).scrollIntoView());
       if (numberMatch) {
         editor.headingContinuation = {
           marker: String(BigInt(numberMatch[1]) + 1n) + numberMatch[2],
@@ -353,7 +544,7 @@ function handleHeadingEnter(editor, {shift = false} = {}) {
       Fragment.from([nextHeading, nextPara]),
     );
     tr.setSelection(TextSelection.create(tr.doc, headingPos + nextHeading.nodeSize + 1));
-    dispatch(tr.scrollIntoView());
+    dispatch(closeHistory(tr).scrollIntoView());
     return true;
   };
 }
@@ -361,10 +552,8 @@ function handleHeadingEnter(editor, {shift = false} = {}) {
 function handleListCodeContinuationEnter(state, dispatch) {
   const {$from, empty} = state.selection;
   if (!empty || $from.parent.type !== schema.nodes.paragraph || $from.parent.content.size !== 0) return false;
-  const listItem = findAncestor($from, 'list_item');
+  const listItem = findAncestor($from, 'list_item', 'task_item');
   if (!listItem || $from.depth !== listItem.depth + 1) return false;
-  const list = $from.node(listItem.depth - 1);
-  if (list?.type !== schema.nodes.ordered_list) return false;
   const paraIndex = $from.index(listItem.depth);
   if (paraIndex === 0 || paraIndex !== listItem.node.childCount - 1) return false;
   if (listItem.node.child(paraIndex - 1).type !== schema.nodes.code_block) return false;
@@ -374,11 +563,52 @@ function handleListCodeContinuationEnter(state, dispatch) {
   const tr = state.tr;
   tr.delete(paraPos, paraPos + $from.parent.nodeSize);
   const newItemPos = tr.mapping.map(listItem.pos + listItem.node.nodeSize);
-  const newItem = schema.nodes.list_item.create(null, [schema.nodes.paragraph.create()]);
+  const isTask = listItem.node.type === schema.nodes.task_item;
+  const newItem = isTask
+    ? schema.nodes.task_item.create({checked: false}, [schema.nodes.paragraph.create()])
+    : schema.nodes.list_item.create(null, [schema.nodes.paragraph.create()]);
   tr.insert(newItemPos, newItem);
   tr.setSelection(TextSelection.create(tr.doc, newItemPos + 2));
-  dispatch(tr.scrollIntoView());
+  dispatch(closeHistory(tr).scrollIntoView());
   return true;
+}
+
+function handleEmptyListItemEnter(state, dispatch) {
+  const {$from, empty} = state.selection;
+  if (!empty || $from.parent.type !== schema.nodes.paragraph || $from.parent.content.size !== 0) return false;
+  const listItem = findAncestor($from, 'list_item', 'task_item');
+  if (!listItem || $from.depth !== listItem.depth + 1) return false;
+  // Empty single-paragraph list item: outdent nested list or exit top-level list (Typora behavior)
+  if (listItem.node.childCount === 1 && $from.index(listItem.depth) === 0) {
+    return liftListItem(listItem.node.type)(state, tr => dispatch?.(closeHistory(tr)));
+  }
+  // Empty trailing continuation paragraph inside a list item: start next item cleanly
+  const paraIndex = $from.index(listItem.depth);
+  if (paraIndex > 0 && paraIndex === listItem.node.childCount - 1) {
+    if (!dispatch) return true;
+    const paraPos = $from.before();
+    const tr = state.tr;
+    tr.delete(paraPos, paraPos + $from.parent.nodeSize);
+    const newItemPos = tr.mapping.map(listItem.pos + listItem.node.nodeSize);
+    const isTask = listItem.node.type === schema.nodes.task_item;
+    const newItem = isTask
+      ? schema.nodes.task_item.create({checked: false}, [schema.nodes.paragraph.create()])
+      : schema.nodes.list_item.create(null, [schema.nodes.paragraph.create()]);
+    tr.insert(newItemPos, newItem);
+    tr.setSelection(TextSelection.create(tr.doc, newItemPos + 2));
+    dispatch(closeHistory(tr).scrollIntoView());
+    return true;
+  }
+  return false;
+}
+
+function handleBlockquoteEnter(state, dispatch) {
+  const {$from, empty} = state.selection;
+  if (!empty || $from.parent.type !== schema.nodes.paragraph || $from.parent.content.size !== 0) return false;
+  const quote = findAncestor($from, 'blockquote');
+  if (!quote || $from.depth !== quote.depth + 1) return false;
+  if ($from.index(quote.depth) !== quote.node.childCount - 1) return false;
+  return liftEmptyBlock(state, dispatch);
 }
 
 function handleTableEnter(state, dispatch) {
@@ -531,7 +761,84 @@ function handleTableCellBackspace(state) {
   return !!findAncestor($from, 'table_header', 'table_cell');
 }
 
+function handleEmptyParagraphBackspace(state, dispatch) {
+  const {$from, empty} = state.selection;
+  if (!empty || $from.depth !== 1 || $from.parent.type !== schema.nodes.paragraph || $from.parent.content.size !== 0) {
+    return false;
+  }
+  const index = $from.index(0);
+  if (index === 0) return false;
+  const prev = state.doc.child(index - 1);
+  if (prev.type === schema.nodes.horizontal_rule) {
+    if (!dispatch) return true;
+    const prevPos = $from.before(1) - prev.nodeSize;
+    const tr = state.tr.delete(prevPos, $from.before(1));
+    tr.setSelection(TextSelection.create(tr.doc, prevPos + 1));
+    dispatch(closeHistory(tr).scrollIntoView());
+    return true;
+  }
+  if (
+    prev.type === schema.nodes.table
+    || prev.type === schema.nodes.ordered_list
+    || prev.type === schema.nodes.bullet_list
+    || prev.type === schema.nodes.task_list
+    || prev.type === schema.nodes.blockquote
+  ) {
+    if (!dispatch) return true;
+    const paraPos = $from.before(1);
+    const tr = state.tr.delete(paraPos, $from.after(1));
+    tr.setSelection(TextSelection.near(tr.doc.resolve(paraPos), -1));
+    dispatch(closeHistory(tr).scrollIntoView());
+    return true;
+  }
+  return false;
+}
+
 // --- Navigation & Tab Commands ---
+
+function createEmptyTableRow(tableNode) {
+  const headerRow = tableNode.firstChild?.firstChild;
+  const cols = headerRow?.childCount || 1;
+  const cells = [];
+  for (let c = 0; c < cols; c++) {
+    const align = headerRow?.child(c)?.attrs.align || null;
+    cells.push(schema.nodes.table_cell.create({align}));
+  }
+  return schema.nodes.table_row.create(null, cells);
+}
+
+export function insertTableRowBelow(state, dispatch) {
+  const {$from} = state.selection;
+  const cell = findAncestor($from, 'table_header', 'table_cell');
+  const table = findAncestor($from, 'table');
+  if (!cell || !table) return false;
+  if (!dispatch) return true;
+  const rowDepth = cell.depth - 1;
+  const sectionDepth = cell.depth - 2;
+  const section = $from.node(sectionDepth);
+  const newRow = createEmptyTableRow(table.node);
+  const tr = state.tr;
+  let firstCellPos;
+  if (section.type === schema.nodes.table_head) {
+    if (table.node.childCount > 1) {
+      const tbodyStart = table.pos + 1 + section.nodeSize + 1;
+      tr.insert(tbodyStart, newRow);
+      firstCellPos = tbodyStart + 2;
+    } else {
+      const bodyNode = schema.nodes.table_body.create(null, [newRow]);
+      const insertPos = table.pos + 1 + section.nodeSize;
+      tr.insert(insertPos, bodyNode);
+      firstCellPos = insertPos + 3;
+    }
+  } else {
+    const afterRow = $from.after(rowDepth);
+    tr.insert(afterRow, newRow);
+    firstCellPos = afterRow + 2;
+  }
+  tr.setSelection(TextSelection.create(tr.doc, firstCellPos));
+  dispatch(tr.scrollIntoView());
+  return true;
+}
 
 export function moveTableCell(direction) {
   return (state, dispatch) => {
@@ -550,7 +857,11 @@ export function moveTableCell(direction) {
     const idx = cells.indexOf(cell.pos);
     if (idx < 0) return false;
     const nextIdx = idx + direction;
-    if (nextIdx < 0 || nextIdx >= cells.length) return true;
+    if (nextIdx < 0) return true;
+    if (nextIdx >= cells.length) {
+      // Typora behavior: Tab at last cell appends a new row
+      return insertTableRowBelow(state, dispatch);
+    }
     if (!dispatch) return true;
     const target = state.doc.resolve(cells[nextIdx] + 1);
     dispatch(state.tr.setSelection(TextSelection.near(target)).scrollIntoView());
@@ -559,12 +870,73 @@ export function moveTableCell(direction) {
 }
 
 function handleTabCommand(state, dispatch) {
+  if (isInsideNode(state, 'code_block', 'frontmatter')) {
+    if (!dispatch) return true;
+    dispatch(state.tr.insertText('    ').scrollIntoView());
+    return true;
+  }
   if (isInsideNode(state, 'table')) {
     return moveTableCell(1)(state, dispatch);
+  }
+  const {$from} = state.selection;
+  const listItem = findAncestor($from, 'list_item', 'task_item');
+  if (listItem) {
+    if (sinkListItem(listItem.node.type)(state, dispatch)) return true;
+    return true; // Consume Tab at first list item instead of inserting stray spaces or losing focus
   }
   if (!dispatch) return true;
   dispatch(state.tr.insertText('    ').scrollIntoView());
   return true;
+}
+
+function handleShiftTabCommand(state, dispatch) {
+  if (isInsideNode(state, 'table')) {
+    return moveTableCell(-1)(state, dispatch);
+  }
+  const {$from, empty} = state.selection;
+  if (isInsideNode(state, 'code_block', 'frontmatter')) {
+    if (!empty) return true;
+    const textBefore = $from.parent.textContent.slice(0, $from.parentOffset);
+    const lineStartInParent = textBefore.lastIndexOf('\n') + 1;
+    const lineText = $from.parent.textContent.slice(lineStartInParent);
+    const spaces = lineText.match(/^(?: {1,4}|\t)/)?.[0]?.length || 0;
+    if (!spaces) return true;
+    if (!dispatch) return true;
+    const lineStartPos = $from.start() + lineStartInParent;
+    dispatch(state.tr.delete(lineStartPos, lineStartPos + spaces).scrollIntoView());
+    return true;
+  }
+  const listItem = findAncestor($from, 'list_item', 'task_item');
+  if (listItem) {
+    return liftListItem(listItem.node.type)(state, dispatch) || true;
+  }
+  // Outdent up to 4 leading spaces at start of paragraph
+  if (empty && $from.parent.type === schema.nodes.paragraph) {
+    const spaces = $from.parent.textContent.match(/^(?: {1,4}|\t)/)?.[0]?.length || 0;
+    if (spaces) {
+      if (!dispatch) return true;
+      dispatch(state.tr.delete($from.start(), $from.start() + spaces).scrollIntoView());
+      return true;
+    }
+  }
+  return true;
+}
+
+export function handleModEnter(state, dispatch) {
+  const {$from} = state.selection;
+  if (isInsideNode(state, 'table')) {
+    return insertTableRowBelow(state, dispatch);
+  }
+  if ($from.parent.type === schema.nodes.code_block) {
+    if (!dispatch) return true;
+    const codeEnd = $from.after();
+    const para = schema.nodes.paragraph.create();
+    const tr = state.tr.insert(codeEnd, para);
+    tr.setSelection(TextSelection.create(tr.doc, codeEnd + 1));
+    dispatch(tr.scrollIntoView());
+    return true;
+  }
+  return false;
 }
 
 function handleCodeArrowDown(state, dispatch) {
@@ -663,41 +1035,87 @@ function unclosedPlainBacktickRuns(doc, pos, targetLength) {
   return [...plain.matchAll(/`+/g)].filter(m => m[0].length === targetLength).length;
 }
 
+function withBlockInputRule(rule) {
+  const orig = rule.handler;
+  return new InputRule(rule.match, (state, match, start, end) => {
+    const {$from} = state.selection;
+    const isTopParagraph = $from.depth === 1 && $from.parent.type === schema.nodes.paragraph;
+    const blockIndex = isTopParagraph ? $from.index(0) : -1;
+    const tr = orig(state, match, start, end);
+    if (!tr) return null;
+    if (isTopParagraph && blockIndex >= 0 && tr.doc.childCount > blockIndex) {
+      absorbAdjacentBlankParagraphs(tr, blockIndex);
+    }
+    return closeHistory(tr);
+  });
+}
+
 export function buildInputRules() {
   return inputRules({
     rules: [
       // Headings # .. ######
-      textblockTypeInputRule(/^(#{1,6})\s$/, schema.nodes.heading, match => ({level: match[1].length})),
+      withBlockInputRule(textblockTypeInputRule(/^(#{1,6})\s$/, schema.nodes.heading, match => ({level: match[1].length}))),
       // Blockquote >
-      wrappingInputRule(/^\s*>\s$/, schema.nodes.blockquote),
+      withBlockInputRule(wrappingInputRule(/^\s*>\s$/, schema.nodes.blockquote)),
       // Ordered list 1. or 1)
-      wrappingInputRule(
+      withBlockInputRule(wrappingInputRule(
         /^(\d{1,9})([.)])\s$/,
         schema.nodes.ordered_list,
         match => ({order: Number(match[1]), delimiter: match[2], tight: true}),
         (match, node) => node.childCount + node.attrs.order === Number(match[1]),
-      ),
+      )),
       // Bullet list -, *, +
-      wrappingInputRule(
+      withBlockInputRule(wrappingInputRule(
         /^\s*([-+*])\s$/,
         schema.nodes.bullet_list,
         match => ({marker: match[1], tight: true}),
-      ),
+      )),
+      // Task list directly at paragraph start: - [ ] or - [x]
+      new InputRule(/^\s*([-+*])\s+\[([ xX])\]\s$/, (state, match, start, end) => {
+        const {$from} = state.selection;
+        if ($from.parent.type !== schema.nodes.paragraph || $from.parentOffset !== end - start) return null;
+        if (findAncestor($from, 'list_item', 'task_item', 'code_block', 'frontmatter', 'table')) return null;
+        const marker = match[1];
+        const checked = match[2].toLowerCase() === 'x';
+        const isTopLevel = $from.depth === 1;
+        const blockIndex = isTopLevel ? $from.index(0) : -1;
+        const paraPos = $from.before();
+        const taskList = schema.nodes.task_list.create(
+          {marker, tight: true},
+          [schema.nodes.task_item.create({checked}, [schema.nodes.paragraph.create()])],
+        );
+        const tr = state.tr.replaceWith(paraPos, paraPos + $from.parent.nodeSize, taskList);
+        tr.setSelection(TextSelection.create(tr.doc, paraPos + 3));
+        if (isTopLevel) absorbAdjacentBlankParagraphs(tr, blockIndex);
+        return closeHistory(tr);
+      }),
       // Task list inside bullet list item: [ ] or [x]
       new InputRule(/^\[([ xX])\]\s$/, (state, match, start, end) => {
         const {$from} = state.selection;
         const listItem = findAncestor($from, 'list_item');
         if (!listItem || $from.parentOffset !== end - start) return null;
-        const list = $from.node(listItem.depth - 1);
-        if (list?.type !== schema.nodes.bullet_list || list.childCount !== 1) return null;
+        const listDepth = listItem.depth - 1;
+        const list = $from.node(listDepth);
+        if (list?.type !== schema.nodes.bullet_list) return null;
         const checked = match[1].toLowerCase() === 'x';
-        const listPos = $from.before(listItem.depth - 1);
-        const taskList = schema.nodes.task_list.create(
+        const listPos = $from.before(listDepth);
+        const itemIndex = $from.index(listDepth);
+        const beforeItems = [];
+        const afterItems = [];
+        list.forEach((child, _off, idx) => {
+          if (idx < itemIndex) beforeItems.push(child);
+          else if (idx > itemIndex) afterItems.push(child);
+        });
+        const replacement = [];
+        if (beforeItems.length) replacement.push(schema.nodes.bullet_list.create(list.attrs, beforeItems));
+        const taskOffset = replacement.reduce((sum, n) => sum + n.nodeSize, 0);
+        replacement.push(schema.nodes.task_list.create(
           {marker: list.attrs.marker || '-', tight: list.attrs.tight},
           [schema.nodes.task_item.create({checked}, [schema.nodes.paragraph.create()])],
-        );
-        const tr = state.tr.replaceWith(listPos, listPos + list.nodeSize, taskList);
-        tr.setSelection(TextSelection.create(tr.doc, listPos + 3));
+        ));
+        if (afterItems.length) replacement.push(schema.nodes.bullet_list.create(list.attrs, afterItems));
+        const tr = state.tr.replaceWith(listPos, listPos + list.nodeSize, Fragment.from(replacement));
+        tr.setSelection(TextSelection.create(tr.doc, listPos + taskOffset + 3));
         return tr;
       }),
       // Double-backtick inline code: ``a ` b`` or `` ` ``
@@ -728,12 +1146,37 @@ export function buildInputRules() {
         tr.setStoredMarks([]);
         return tr;
       }),
+      // Bold+Italic ***text***
+      new InputRule(/(?:^|[^*])(\*\*\*([^*\n]+)\*\*\*)$/, (state, match, start, end) => {
+        if (isInsideNode(state, 'code_block', 'frontmatter')) return null;
+        const inner = match[2];
+        const from = start + (match[0].length - match[1].length);
+        if (!inner || state.doc.rangeHasMark(from, end, schema.marks.code)) return null;
+        const tr = state.tr.replaceWith(from, end, schema.text(inner, [schema.marks.strong.create(), schema.marks.em.create()]));
+        tr.setStoredMarks([]);
+        return tr;
+      }),
       // Bold **text**
       markInputRule(/(?:^|[^*])(\*\*([^*\n]+)\*\*)$/, schema.marks.strong),
+      // Bold __text__
+      markInputRule(/(?:^|[^\p{L}\p{N}_])(__([^_\n]+)__)$/u, schema.marks.strong),
       // Italic *text*
       markInputRule(/(?:^|[^*])(\*([^*\n]+)\*)$/, schema.marks.em),
+      // Italic _text_ (word-boundary guarded so user_id_name stays plain)
+      markInputRule(/(?:^|[^\p{L}\p{N}_])(_([^_\n]+)_)$/u, schema.marks.em),
       // Strikethrough ~~text~~
       markInputRule(/(?:^|[^~])(~~([^~\n]+)~~)$/, schema.marks.strike),
+      // Markdown link [label](url)
+      new InputRule(/(?:^|[^!])(\[([^\]\n]+)\]\(([^)\s\n]+)\))$/, (state, match, start, end) => {
+        if (isInsideNode(state, 'code_block', 'frontmatter')) return null;
+        const label = match[2];
+        const href = match[3];
+        const from = start + (match[0].length - match[1].length);
+        if (!label || !href || state.doc.rangeHasMark(from, end, schema.marks.code)) return null;
+        const tr = state.tr.replaceWith(from, end, schema.text(label, [schema.marks.link.create({href})]));
+        tr.setStoredMarks([]);
+        return tr;
+      }),
     ],
   });
 }
@@ -751,8 +1194,10 @@ export function buildKeymap(editor) {
     handleFenceAndHrEnter,
     handleHeadingEnter(editor, {shift: false}),
     handleListCodeContinuationEnter,
-    splitListItem(schema.nodes.task_item),
+    handleEmptyListItemEnter,
+    splitListItem(schema.nodes.task_item, {checked: false}),
     splitListItem(schema.nodes.list_item),
+    handleBlockquoteEnter,
     splitBlock,
   );
 
@@ -760,6 +1205,7 @@ export function buildKeymap(editor) {
     newlineInCode,
     handleHeadingEnter(editor, {shift: true}),
     (state, dispatch) => {
+      if (state.selection.$from.parent.type === schema.nodes.heading) return true;
       if (!dispatch) return true;
       dispatch(state.tr.replaceSelectionWith(schema.nodes.hard_break.create()).scrollIntoView());
       return true;
@@ -772,6 +1218,7 @@ export function buildKeymap(editor) {
     handleCodeBlockBackspace,
     handleTaskItemBackspace,
     handleListBackspace,
+    handleEmptyParagraphBackspace,
     joinBackward,
     selectNodeBackward,
   );
@@ -782,9 +1229,10 @@ export function buildKeymap(editor) {
     'Mod-y': gated(redo),
     'Enter': gated(enterCmd),
     'Shift-Enter': gated(shiftEnterCmd),
+    'Mod-Enter': gated(handleModEnter),
     'Backspace': gated(backspaceCmd),
     'Tab': gated(handleTabCommand),
-    'Shift-Tab': gated(moveTableCell(-1)),
+    'Shift-Tab': gated(handleShiftTabCommand),
     'ArrowDown': (state, dispatch, view) => {
       if (editor.readOnly || editor.composing) return false;
       return handleCodeArrowDown(state, dispatch, view);
@@ -797,10 +1245,23 @@ export function buildKeymap(editor) {
       if (!canFormatBlock(state)) return false;
       return toggleMarkSimple(schema.marks.em)(state, dispatch);
     }),
+    'Shift-Mod-x': gated((state, dispatch) => {
+      if (!canFormatBlock(state)) return false;
+      return toggleMarkSimple(schema.marks.strike)(state, dispatch);
+    }),
+    'Ctrl-`': gated((state, dispatch) => {
+      if (!canFormatBlock(state)) return false;
+      return toggleMarkSimple(schema.marks.code)(state, dispatch);
+    }),
+    'Ctrl-Shift-`': gated((state, dispatch) => {
+      if (!canFormatBlock(state)) return false;
+      return toggleMarkSimple(schema.marks.strike)(state, dispatch);
+    }),
+    'Alt-Mod-q': gated(toggleBlockquoteCommand),
   };
 }
 
-function toggleMarkSimple(markType) {
+export function toggleMarkSimple(markType) {
   return (state, dispatch) => {
     const {from, to, empty, $cursor} = state.selection;
     if (empty) {

@@ -19,7 +19,7 @@ try{
     await key('deleteKey');await settle();markdown.flush();
     assert(markdown.editor.getValue()===before.replace('第一条',''),'First Backspace must delete selection ('+backward+')');
     assert(writes.at(-1)===before.replace('第一条',''),'Deletion must reach save callback');
-    markdown.editor.vditor.toolbar.elements.undo.firstElementChild.click();await settle();
+    markdown.undo();await settle();
     assert(markdown.editor.getValue()===before,'Undo must restore deleted text: '+JSON.stringify({backward,value:markdown.editor.getValue(),before}));
   }
   window.webkit.messageHandlers.result.postMessage({passed:true,message:'PASS: WebKit forward/backward selection, first Backspace, save and undo'});

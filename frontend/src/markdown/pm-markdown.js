@@ -322,31 +322,70 @@ function parseBlockStream(tokens, startIndex, endType, rawLines, topLevel) {
         let j = i + 1;
         while (j < tokens.length && tokens[j].type !== closeType) {
           if (tokens[j].type === 'list_item_open') {
+            const itemToken = tokens[j];
             const itemRes = parseBlockStream(tokens, j + 1, 'list_item_close', rawLines, false);
             // Detect loose list when markdown-it didn't hide inner paragraph tokens
+            let itemHasInnerLoose = false;
             for (let k = j + 1; k < itemRes.nextIndex - 1; k++) {
               if (tokens[k].type === 'paragraph_open' && !tokens[k].hidden) tight = false;
             }
+            const itemMap = itemToken.map;
+            if (itemMap && itemRes.blocks.length > 1) {
+              for (let k = j + 1; k < itemRes.nextIndex - 1; k++) {
+                if (tokens[k].type === 'paragraph_open' && !tokens[k].hidden) itemHasInnerLoose = true;
+              }
+            }
             const itemBlocks = itemRes.blocks.length ? itemRes.blocks : [emptyParagraph()];
             const ensured = itemBlocks[0].type === schema.nodes.paragraph ? itemBlocks : [emptyParagraph(), ...itemBlocks];
-            parsedItems.push(ensured);
+            let explicitNumber = null;
+            if (isOrdered && itemMap && rawLines[itemMap[0]] != null) {
+              const numMatch = /^\s*(\d{1,9})[.)]/.exec(rawLines[itemMap[0]]);
+              if (numMatch) explicitNumber = Number(numMatch[1]);
+            }
+            parsedItems.push({blocks: ensured, map: itemMap, explicitNumber, itemHasInnerLoose});
             j = itemRes.nextIndex;
           } else {
             j++;
           }
         }
         if (isOrdered) {
-          const order = token.attrGet('start') ? Number(token.attrGet('start')) || 1 : 1;
+          const defaultOrder = token.attrGet('start') ? Number(token.attrGet('start')) || 1 : 1;
           const delimiter = token.markup === ')' ? ')' : '.';
-          const items = parsedItems.map(content => schema.nodes.list_item.create(null, content));
-          blocks.push(schema.nodes.ordered_list.create({order, delimiter, tight}, items));
-          prevType = 'ordered_list';
+          // Split restarted ordered lists (e.g. "14. ...\n\n1. ...") into separate <ol> blocks
+          const groups = [];
+          let currentGroup = [];
+          let prevEndLine = null;
+          let prevNum = null;
+          for (const entry of parsedItems) {
+            const hasGapBefore = prevEndLine != null && entry.map && (
+              entry.map[0] > prevEndLine
+              || (entry.map[0] > 0 && rawLines[entry.map[0] - 1]?.trim() === '')
+            );
+            if (currentGroup.length && hasGapBefore && prevNum != null && prevNum > 1 && entry.explicitNumber === 1) {
+              groups.push(currentGroup);
+              currentGroup = [];
+            }
+            currentGroup.push({...entry, hasGapBefore: currentGroup.length > 0 && hasGapBefore});
+            if (entry.map) prevEndLine = entry.map[1];
+            prevNum = entry.explicitNumber;
+          }
+          if (currentGroup.length) groups.push(currentGroup);
+          for (let g = 0; g < groups.length; g++) {
+            const group = groups[g];
+            const groupOrder = g === 0 ? defaultOrder : (group[0].explicitNumber ?? 1);
+            const groupTight = groups.length === 1
+              ? tight
+              : !group.some(entry => entry.hasGapBefore || entry.itemHasInnerLoose);
+            const items = group.map(entry => schema.nodes.list_item.create(null, entry.blocks));
+            blocks.push(schema.nodes.ordered_list.create({order: groupOrder, delimiter, tight: groupTight}, items));
+            prevType = 'ordered_list';
+          }
         } else {
           const marker = token.markup || '-';
-          const allTasks = parsedItems.length > 0 && parsedItems.every(content => detectTaskItem(content) !== null);
+          const allTasks = parsedItems.length > 0 && parsedItems.every(entry => detectTaskItem(entry.blocks) !== null);
           if (allTasks) {
-            const items = parsedItems.map(content => {
-              const task = detectTaskItem(content);
+            const items = parsedItems.map(entry => {
+              const task = detectTaskItem(entry.blocks);
               return schema.nodes.task_item.create({checked: task.checked}, task.blocks);
             });
             blocks.push(schema.nodes.task_list.create({marker, tight}, items));
@@ -366,19 +405,25 @@ function parseBlockStream(tokens, startIndex, endType, rawLines, topLevel) {
               }
               runItems = [];
             };
-            for (const content of parsedItems) {
-              const task = detectTaskItem(content);
+            for (const entry of parsedItems) {
+              const task = detectTaskItem(entry.blocks);
               const kind = task ? 'task' : 'bullet';
               if (runKind && runKind !== kind) flushRun();
               runKind = kind;
               runItems.push(task
                 ? schema.nodes.task_item.create({checked: task.checked}, task.blocks)
-                : schema.nodes.list_item.create(null, content));
+                : schema.nodes.list_item.create(null, entry.blocks));
             }
             flushRun();
           }
         }
-        if (map) cursorLine = map[1];
+        if (map) {
+          let endLine = map[1];
+          if (topLevel) {
+            while (endLine > map[0] && rawLines[endLine - 1]?.trim() === '') endLine--;
+          }
+          cursorLine = endLine;
+        }
         i = j + 1;
         break;
       }
@@ -418,7 +463,13 @@ function parseBlockStream(tokens, startIndex, endType, rawLines, topLevel) {
           blocks.push(schema.nodes.table.create(null, tableChildren));
           prevType = 'table';
         }
-        if (map) cursorLine = map[1];
+        if (map) {
+          let endLine = map[1];
+          if (topLevel) {
+            while (endLine > map[0] && rawLines[endLine - 1]?.trim() === '') endLine--;
+          }
+          cursorLine = endLine;
+        }
         i = j + 1;
         break;
       }
@@ -479,7 +530,12 @@ function escapeMarkdownText(text, {inTable = false, atLineStart = false} = {}) {
     out = out.replace(/^([ \t]{0,3})(`)/, '$1\\$2');
   }
   out = out.replace(/\*/g, '\\*');
-  out = out.replace(/(?<![\p{L}\p{N}])_|_(?![\p{L}\p{N}])/gu, '\\_');
+  out = out.replace(/_+/g, (match, offset, str) => {
+    const prev = str.slice(0, offset);
+    const next = str.slice(offset + match.length);
+    if (/[\p{L}\p{N}]$/u.test(prev) && /^[\p{L}\p{N}]/u.test(next)) return match;
+    return match.replace(/_/g, '\\_');
+  });
   out = out.replace(/~~/g, '\\~\\~');
   out = out.replace(/<(?=[a-zA-Z/?!])/g, '\\<');
   if (inTable) out = out.replace(/\|/g, '\\|');
@@ -619,14 +675,34 @@ function serializeBlocks(container, {topLevel = false, tightList = false} = {}) 
     startIdx = leadingEmpty;
   }
 
+  const isListChild = !topLevel && (
+    container.type?.name === 'list_item' || container.type?.name === 'task_item'
+  );
   for (let i = startIdx; i < children.length; i++) {
     const node = children[i];
+    if (
+      isListChild
+      && i === children.length - 1
+      && i > startIdx
+      && node.type.name === 'paragraph'
+      && node.content.size === 0
+      && children[i - 1].type.name === 'code_block'
+    ) {
+      continue;
+    }
     if (i > startIdx) {
       const prev = children[i - 1];
       const bothParagraph = prev.type.name === 'paragraph' && node.type.name === 'paragraph';
-      if (bothParagraph) {
-        out += '\n';
-      } else if (tightList) {
+      const isNestedSublist = isListChild
+        && prev.type.name === 'paragraph'
+        && (node.type.name === 'bullet_list' || node.type.name === 'ordered_list' || node.type.name === 'task_list');
+      let afterBlockEmptyRun = false;
+      if (topLevel && prev.type.name === 'paragraph' && prev.content.size === 0 && node.type.name !== 'paragraph') {
+        let k = i - 1;
+        while (k >= startIdx && children[k].type.name === 'paragraph' && children[k].content.size === 0) k--;
+        if (k >= startIdx && children[k].type.name !== 'paragraph') afterBlockEmptyRun = true;
+      }
+      if (bothParagraph || tightList || isNestedSublist || afterBlockEmptyRun) {
         out += '\n';
       } else {
         out += '\n\n';

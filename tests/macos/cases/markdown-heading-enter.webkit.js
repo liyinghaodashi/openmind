@@ -36,7 +36,7 @@ try{
     if(after)assert(markdown.editor.getValue().includes('原有正文'),'Existing following paragraphs must be preserved');
   }
   await load('# 标题\n');
-  const heading=markdown.editable.querySelector('h1'),range=document.createRange();range.selectNodeContents(heading);range.setStartAfter(heading.querySelector('.vditor-ir__marker--heading'));
+  const heading=markdown.editable.querySelector('h1'),range=document.createRange();range.selectNodeContents(heading);
   window.getSelection().removeAllRanges();window.getSelection().addRange(range);
   await native('commit','1.你好 ');await settle();await native('enter');await settle();await native('commit','2.');await settle();
   assert(!markdown.editable.querySelector('h1').nextElementSibling.textContent.trim(),'Freshly typed numbered headings must also reject native continuation');

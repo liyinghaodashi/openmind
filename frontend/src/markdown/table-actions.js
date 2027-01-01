@@ -25,7 +25,7 @@ export class TableActions {
     markdown.editable.addEventListener('scroll',()=>this.position());
     window.addEventListener('resize',()=>this.position());
     new ResizeObserver(()=>this.position()).observe(this.host);
-    new MutationObserver(()=>{this.restoreLayouts();this.applyWidths();this.update()}).observe(markdown.editable,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['contenteditable']});
+    new MutationObserver(()=>{if(this.layouts.size||this.layoutHistory.size){this.restoreLayouts();this.applyWidths()}this.update()}).observe(markdown.editable,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['contenteditable']});
   }
   reset(){this.layouts.clear();this.layoutHistory.clear();this.layoutSource='';this.widthStyle.textContent='';this.table=null;this.drag=null;this.position()}
   rememberLayouts(source=this.markdown.editor.getValue()) {

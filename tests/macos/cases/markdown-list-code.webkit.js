@@ -9,7 +9,7 @@ try{
   const load=async(source,selector,selected)=>{
     markdown.load(source,{session:'list-code',path:'列表代码.md',reset:true});markdown.setReadOnly(false);markdown.editable.focus();
     const item=markdown.editable.querySelector(selector),range=document.createRange();range.selectNodeContents(item);range.collapse(false);
-    if(selected){const text=item.firstChild;range.setStart(text,selected[0]);range.setEnd(text,selected[1])}
+    if(selected){const text=(item.querySelector('p')||item).firstChild;range.setStart(text,selected[0]);range.setEnd(text,selected[1])}
     window.getSelection().removeAllRanges();window.getSelection().addRange(range);
     markdown.editable.dispatchEvent(new MouseEvent('mouseup',{bubbles:true}));await settle();writes.length=0;
   };

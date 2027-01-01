@@ -26,10 +26,10 @@ try{
   }
   assert(writes.length===2,'Each toggle must save once');
   const taskText=document.createRange();
-  taskText.selectNodeContents(markdown.editable.querySelector('li').lastChild);
+  taskText.selectNodeContents(markdown.editable.querySelector('li p'));
   await pointer(taskText);await settle();
   assert(window.getSelection().rangeCount&&markdown.editable.contains(window.getSelection().anchorNode),'Clicking task text must restore editing selection');
-  const text=markdown.editable.querySelector('li').lastChild,range=document.createRange();
+  const text=markdown.editable.querySelector('li p').firstChild,range=document.createRange();
   range.setStart(text,text.textContent.length);range.collapse(true);
   window.getSelection().removeAllRanges();window.getSelection().addRange(range);markdown.editable.focus();
   document.execCommand('insertText',false,'新增');await settle();markdown.flush();

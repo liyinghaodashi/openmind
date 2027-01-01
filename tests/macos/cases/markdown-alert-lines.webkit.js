@@ -1,14 +1,15 @@
 try{
-  const snapshot=await call('OpenDocument','颜色.mind.md');
+  const snapshot=await call('OpenDocument','正文.md');
   snapshot.path='行首.md';
   snapshot.source='普通！文字\n！重点 **加粗** [链接](https://example.com)\n普通\n！第二行\n!英文\n ！空格\n\n！单段\n\n- ！列表\n\n> ！引用\n\n```text\n！代码\n```\n';
   applySnapshot(snapshot,{resetView:true});
+  markdown.onInput=()=>{};
   const settle=()=>new Promise(resolve=>setTimeout(resolve,150));
   const assert=(ok,message)=>{if(!ok)throw Error(message)};
   const highlighted=()=>Array.from(CSS.highlights.get('md-alert')||[]).sort((a,b)=>a.compareBoundaryPoints(Range.START_TO_START,b)).join('');
   await settle();
   const original=markdown.editor.getValue();
-  const expected='！重点 **加粗** [链接](https://example.com)！第二行！单段！列表！引用';
+  const expected='！重点 加粗 链接！第二行！单段！列表！引用';
   assert(highlighted()===expected,'行首识别、行内格式或代码块范围错误 '+highlighted());
   let html;
   native.SaveHTML=async(name,content)=>{html=content;return true};
@@ -16,7 +17,7 @@ try{
   const doc=new DOMParser().parseFromString(html,'text/html');
   assert([...doc.querySelectorAll('.md-alert')].map(node=>node.textContent).join('')===expected,'导出高亮范围错误');
   assert(!markdown.editable.querySelector('.md-alert')&&markdown.editor.getValue()===original,'渲染或导出修改了正文');
-  const text=markdown.editable.firstChild.firstChild;
+  const text=[...markdown.editable.querySelectorAll('p')].map(p=>p.firstChild).find(n=>n?.data?.includes('！重点'));
   const offset=text.data.indexOf('！重点');
   text.deleteData(offset,1);
   await settle();

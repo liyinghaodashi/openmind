@@ -1,21 +1,19 @@
 try{
-  let checks=0,allow=true;
+  let checks=0;const gate={allow:true};
   const assert=(passed,message)=>{checks++;if(!passed)throw new Error(message)};
   const settle=()=>new Promise(resolve=>setTimeout(resolve,60));
   const native=(inputAction,text)=>new Promise(resolve=>{window.nativeInputDone=resolve;window.webkit.messageHandlers.result.postMessage({inputAction,text})});
   const key=(key,options={})=>markdown.editable.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true,cancelable:true,...options}));
   const select=async(heading,position='marker')=>{
     markdown.editable.focus();const range=document.createRange();
-    const marker=heading.querySelector('.vditor-ir__marker--heading');
-    if(position==='marker')range.setStartAfter(marker);
-    else if(position==='element')range.setStart(heading,0);
-    else if(position==='text')range.setStart(marker.nextSibling,0);
-    else if(position==='inline')range.setStart(heading.querySelector('strong').lastChild,0);
+    if(position==='marker'||position==='element')range.setStart(heading,0);
+    else if(position==='text')range.setStart(heading.firstChild,0);
+    else if(position==='inline')range.setStart(heading.querySelector('strong').firstChild,0);
     else {range.selectNodeContents(heading);range.collapse(false)}
     range.collapse(true);window.getSelection().removeAllRanges();window.getSelection().addRange(range);await settle();
   };
   applySnapshot({session:'heading-shift-enter',version:1,path:'标题换行.md',source:'## 标题\n',root:{id:'r',label:'',children:[]}},{resetView:true});
-  const writes=[];markdown.onBeforeInput=()=>allow;markdown.onInput=value=>writes.push(value);
+  const writes=[];markdown.onBeforeInput=()=>gate.allow;markdown.onInput=value=>writes.push(value);
   const load=async(source,position='marker')=>{
     markdown.load(source,{session:'heading-shift-enter',path:'标题换行.md',reset:true});markdown.setReadOnly(false);
     await select(markdown.editable.querySelector('h1,h2,h3,h4,h5,h6'),position);writes.length=0;return markdown.currentSource();
@@ -55,7 +53,7 @@ try{
   for(const guard of ['composition','event-composition','blocked','readonly','selection','middle','end','modified','quote']){
     const original=await load(guard==='quote'?'> ## 标题\n':'## 标题\n');
     if(guard==='composition')markdown.composing=true;
-    if(guard==='blocked')allow=false;
+    if(guard==='blocked')gate.allow=false;
     if(guard==='readonly')markdown.setReadOnly(true);
     const range=window.getSelection().getRangeAt(0),text=markdown.editable.querySelector('h2').lastChild;
     if(guard==='selection')range.setEnd(text,1);
@@ -63,7 +61,7 @@ try{
     if(guard==='end'){range.setStart(text,text.length);range.collapse(true)}
     const event=new KeyboardEvent('keydown',{key:'Enter',shiftKey:true,metaKey:guard==='modified',isComposing:guard==='event-composition',bubbles:true,cancelable:true});
     markdown.editable.dispatchEvent(event);
-    markdown.composing=false;allow=true;markdown.setReadOnly(false);await settle();
+    markdown.composing=false;gate.allow=true;markdown.setReadOnly(false);await settle();
     assert(markdown.currentSource()===original&&writes.length===0,'The '+guard+' case must not insert a paragraph');
   }
   window.webkit.messageHandlers.result.postMessage({passed:true,message:'PASS: '+checks+' native WebKit heading Enter and Shift+Enter checks (H1-H6, caret, layout, save, undo/redo, inline formatting and guards)'});
