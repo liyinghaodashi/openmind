@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {
   EditorState,
+  GapCursor,
   TextSelection,
   baseKeymap,
   history,
@@ -549,6 +550,61 @@ test('@MD-TABLE-01..03 表格 Tab 末格增行、⌘Enter 插行、Shift+Enter �
   h.view.updateState(h.view.state.apply(h.view.state.tr.setSelection(TextSelection.create(h.view.state.doc, xPos))));
   h.md.insertPlainText('行1\n行2');
   assert.equal(h.md.getValue(), '| A |\n| --- |\n| X行1<br>行2 |\n');
+});
+
+test('表格内部禁止 GapCursor 且单元格边界左右键自然跨格/移出表格', () => {
+  const e = createHarness('上文\n\n| 表头1 | 表头2 |\n| --- | --- |\n| 场景描述 | `@DisplayName` |\n\n下文\n');
+
+  // Verify GapCursor is never valid inside table / thead / tbody / tr
+  const doc = e.state.doc;
+  const tablePos = doc.child(0).nodeSize;
+  const tableNode = doc.child(1);
+  assert.equal(tableNode.type.name, 'table');
+  for (let pos = tablePos + 1; pos < tablePos + tableNode.nodeSize - 1; pos++) {
+    const $pos = doc.resolve(pos);
+    if (!$pos.parent.isTextblock) {
+      assert.equal(GapCursor.valid($pos), false, `table interior pos ${pos} (${$pos.parent.type.name}) must reject GapCursor`);
+    }
+  }
+
+  // Inside cell middle: ArrowLeft / ArrowRight return false so native caret moves within cell
+  e.selectText('场景描述', 2);
+  assert.equal(e.press('ArrowRight'), false);
+  assert.equal(e.press('ArrowLeft'), false);
+
+  // At cell end: ArrowRight jumps to start of next cell
+  e.selectText('场景描述', 4);
+  assert.equal(e.press('ArrowRight'), true);
+  assert.equal(e.state.selection.$from.parent.textContent, '@DisplayName');
+  assert.equal(e.state.selection.$from.parentOffset, 0);
+
+  // At cell start: ArrowLeft jumps back to end of previous cell
+  assert.equal(e.press('ArrowLeft'), true);
+  assert.equal(e.state.selection.$from.parent.textContent, '场景描述');
+  assert.equal(e.state.selection.$from.parentOffset, 4);
+
+  // At first header cell start: ArrowLeft exits to preceding paragraph
+  e.selectText('表头1', 0);
+  assert.equal(e.press('ArrowLeft'), true);
+  assert.equal(e.state.selection.$from.parent.type.name, 'paragraph');
+  assert.equal(e.state.selection.$from.parent.textContent, '上文');
+
+  // At last cell end: ArrowRight exits to following paragraph
+  e.selectText('@DisplayName', '@DisplayName'.length);
+  assert.equal(e.press('ArrowRight'), true);
+  assert.equal(e.state.selection.$from.parent.type.name, 'paragraph');
+  assert.equal(e.state.selection.$from.parent.textContent, '下文');
+
+  // Standalone table at doc boundaries: ArrowLeft/ArrowRight at edges stay put without dirtying doc
+  const solo = createHarness('| A | B |\n| --- | --- |\n| 1 | 2 |\n');
+  const before = solo.value;
+  solo.selectText('A', 0);
+  assert.equal(solo.press('ArrowLeft'), true);
+  assert.equal(solo.state.selection.$from.parent.textContent, 'A');
+  solo.selectText('2', 1);
+  assert.equal(solo.press('ArrowRight'), true);
+  assert.equal(solo.state.selection.$from.parent.textContent, '2');
+  assert.equal(solo.value, before);
 });
 
 // --- 06-typing-stability-ime-caret.feature ---

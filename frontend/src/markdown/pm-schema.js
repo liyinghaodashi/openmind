@@ -193,6 +193,7 @@ export const markdownSchema = new Schema({
       content: 'table_head table_body?',
       group: 'block',
       isolating: true,
+      allowGapCursor: false,
       parseDOM: [{tag: 'table'}],
       toDOM() {
         return ['table', 0];
@@ -201,6 +202,7 @@ export const markdownSchema = new Schema({
     table_head: {
       content: 'table_row',
       isolating: true,
+      allowGapCursor: false,
       parseDOM: [{tag: 'thead'}],
       toDOM() {
         return ['thead', 0];
@@ -209,6 +211,7 @@ export const markdownSchema = new Schema({
     table_body: {
       content: 'table_row+',
       isolating: true,
+      allowGapCursor: false,
       parseDOM: [{tag: 'tbody'}],
       toDOM() {
         return ['tbody', 0];
@@ -216,6 +219,7 @@ export const markdownSchema = new Schema({
     },
     table_row: {
       content: '(table_header | table_cell)+',
+      allowGapCursor: false,
       parseDOM: [{tag: 'tr'}],
       toDOM() {
         return ['tr', 0];

@@ -840,21 +840,26 @@ export function insertTableRowBelow(state, dispatch) {
   return true;
 }
 
+function collectTableCells(table) {
+  const cells = [];
+  table.node.descendants((node, pos) => {
+    if (node.type === schema.nodes.table_header || node.type === schema.nodes.table_cell) {
+      cells.push({pos: table.pos + 1 + pos, node});
+      return false;
+    }
+    return true;
+  });
+  return cells;
+}
+
 export function moveTableCell(direction) {
   return (state, dispatch) => {
     const {$from} = state.selection;
     const cell = findAncestor($from, 'table_header', 'table_cell');
     const table = findAncestor($from, 'table');
     if (!cell || !table) return false;
-    const cells = [];
-    table.node.descendants((node, pos) => {
-      if (node.type === schema.nodes.table_header || node.type === schema.nodes.table_cell) {
-        cells.push(table.pos + 1 + pos);
-        return false;
-      }
-      return true;
-    });
-    const idx = cells.indexOf(cell.pos);
+    const cells = collectTableCells(table);
+    const idx = cells.findIndex(item => item.pos === cell.pos);
     if (idx < 0) return false;
     const nextIdx = idx + direction;
     if (nextIdx < 0) return true;
@@ -863,8 +868,47 @@ export function moveTableCell(direction) {
       return insertTableRowBelow(state, dispatch);
     }
     if (!dispatch) return true;
-    const target = state.doc.resolve(cells[nextIdx] + 1);
+    const target = state.doc.resolve(cells[nextIdx].pos + 1);
     dispatch(state.tr.setSelection(TextSelection.near(target)).scrollIntoView());
+    return true;
+  };
+}
+
+function handleTableArrowHorizontal(direction) {
+  return (state, dispatch) => {
+    const {$from, empty} = state.selection;
+    if (!empty) return false;
+    const cell = findAncestor($from, 'table_header', 'table_cell');
+    if (!cell || $from.parent !== cell.node) return false;
+    const atBoundary = direction < 0
+      ? $from.parentOffset === 0
+      : $from.parentOffset === cell.node.content.size;
+    if (!atBoundary) return false;
+
+    const table = findAncestor($from, 'table');
+    if (!table) return false;
+    const cells = collectTableCells(table);
+    const idx = cells.findIndex(item => item.pos === cell.pos);
+    if (idx < 0) return false;
+
+    const nextIdx = idx + direction;
+    if (nextIdx >= 0 && nextIdx < cells.length) {
+      if (!dispatch) return true;
+      const target = cells[nextIdx];
+      const pos = direction > 0 ? target.pos + 1 : target.pos + 1 + target.node.content.size;
+      dispatch(state.tr.setSelection(TextSelection.create(state.doc, pos)).scrollIntoView());
+      return true;
+    }
+
+    const boundaryPos = direction < 0 ? table.pos : table.pos + table.node.nodeSize;
+    if ((direction < 0 && boundaryPos > 0) || (direction > 0 && boundaryPos < state.doc.content.size)) {
+      const outside = Selection.findFrom(state.doc.resolve(boundaryPos), direction);
+      if (outside) {
+        if (!dispatch) return true;
+        dispatch(state.tr.setSelection(outside).scrollIntoView());
+        return true;
+      }
+    }
     return true;
   };
 }
@@ -1233,6 +1277,14 @@ export function buildKeymap(editor) {
     'Backspace': gated(backspaceCmd),
     'Tab': gated(handleTabCommand),
     'Shift-Tab': gated(handleShiftTabCommand),
+    'ArrowLeft': (state, dispatch, view) => {
+      if (editor.readOnly || editor.composing) return false;
+      return handleTableArrowHorizontal(-1)(state, dispatch, view);
+    },
+    'ArrowRight': (state, dispatch, view) => {
+      if (editor.readOnly || editor.composing) return false;
+      return handleTableArrowHorizontal(1)(state, dispatch, view);
+    },
     'ArrowDown': (state, dispatch, view) => {
       if (editor.readOnly || editor.composing) return false;
       return handleCodeArrowDown(state, dispatch, view);
