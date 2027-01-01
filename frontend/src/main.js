@@ -400,7 +400,7 @@ function updateMarkdownWordCount(){
   counter.hidden=!mdWordCountEnabled||!markdown.loaded;
   if(!counter.hidden)counter.textContent=markdownWordCount(markdown.editable);
 }
-const markdown=new MarkdownEditor({container:$('markdown-editor'),onInput:text=>enqueue('source',text),onComposition:composing=>state.composing=composing,onBeforeInput:canInputMarkdown,onOutline:()=>{if(state.snapshot&&!isMindMapPath(state.snapshot.path)){renderOutline();updateMarkdownWordCount()}},images:{importImage:(session,data)=>call('ImportImage',session,data),convertImage:(session,data)=>call('ConvertImageAVIF',session,data),discardImages:(session,paths)=>call('DiscardImages',session,paths),getImageStorageMode:()=>mdImageStorageMode,onError:error=>toast(errorText(error))}});
+const markdown=new MarkdownEditor({container:$('markdown-editor'),onInput:text=>enqueue('source',text),onComposition:composing=>state.composing=composing,onBeforeInput:canInputMarkdown,onOutline:()=>{if(state.snapshot&&!isMindMapPath(state.snapshot.path)){renderOutline();updateMarkdownWordCount()}},images:{importImage:(session,data)=>call('ImportImage',session,data),convertImage:(session,data)=>call('ConvertImageAVIF',session,data),discardImages:(session,paths)=>call('DiscardImages',session,paths),copyImage:data=>call('CopyImagePNG',data),getImageStorageMode:()=>mdImageStorageMode,onNotice:message=>toast(message),onError:error=>toast(errorText(error))}});
 const documentSearch=mountDocumentSearch({
   bar:$('document-search'),input:$('document-search-input'),count:$('document-search-count'),
   previous:$('document-search-previous'),next:$('document-search-next'),closeButton:$('document-search-close'),

@@ -1,8 +1,10 @@
 package desktop
 
 import (
+	"encoding/base64"
 	"fmt"
 	"os"
+	"strings"
 
 	"openmind/internal/window"
 	"openmind/internal/workspace"
@@ -39,4 +41,16 @@ func (a *App) FinishWindowClose() {
 
 func (a *App) SetCompactWindow(enabled, mind bool) error {
 	return window.SetCompact(enabled, mind)
+}
+
+func (a *App) CopyImagePNG(dataURL string) error {
+	const prefix = "data:image/png;base64,"
+	if !strings.HasPrefix(dataURL, prefix) {
+		return fmt.Errorf("无效的 PNG 数据")
+	}
+	data, err := base64.StdEncoding.DecodeString(strings.TrimSpace(strings.TrimPrefix(dataURL, prefix)))
+	if err != nil {
+		return fmt.Errorf("无法解析 PNG 数据：%w", err)
+	}
+	return window.CopyPNG(data)
 }

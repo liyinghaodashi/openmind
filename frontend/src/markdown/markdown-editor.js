@@ -34,6 +34,7 @@ import {bindCodeHighlights} from './code-highlights.js';
 import {documentAssetBase} from '../document/document-mode.js';
 import {TableDialog} from './table-dialog.js';
 import {bindImageImport} from './image-import.js';
+import {bindImageContextMenu} from './image-menu.js';
 
 const schema = markdownSchema;
 
@@ -62,6 +63,7 @@ export class MarkdownEditor {
     this._loading = false;
 
     if (images) bindImageImport(this, images);
+    this.imageMenu = bindImageContextMenu(this, images);
 
     this._mount();
     this.editor = {
@@ -612,6 +614,35 @@ export class MarkdownEditor {
     }
   }
 
+  _findImagePos(imageDom) {
+    let found = null;
+    this.view.state.doc.descendants((node, pos) => {
+      if (found !== null) return false;
+      if (node.type === schema.nodes.image) {
+        const dom = this.view.nodeDOM(pos);
+        if (dom === imageDom || dom?.contains?.(imageDom)) {
+          found = {node, pos};
+          return false;
+        }
+      }
+      return true;
+    });
+    return found;
+  }
+
+  deleteImageAt(pos, expectedNode = null) {
+    if (!this.view || !this.loaded || this.readOnly || this.composing) return false;
+    const {state} = this.view;
+    const node = state.doc.nodeAt(pos);
+    if (!node || node.type !== schema.nodes.image) return false;
+    if (expectedNode && !node.eq(expectedNode)) return false;
+    if (!this.onBeforeInput(this.currentSource(), {type: 'deleteImage'})) return false;
+    const tr = closeHistory(state.tr.delete(pos, pos + node.nodeSize)).scrollIntoView();
+    this.view.dispatch(tr);
+    this.flush();
+    return true;
+  }
+
   _findTablePos(tableDom) {
     let found = null;
     this.view.state.doc.descendants((node, pos) => {
@@ -781,6 +812,7 @@ export class MarkdownEditor {
       return;
     }
     this.codeViewer?.dismiss();
+    this.imageMenu?.close();
     this.tableDialog?.finish();
     this.tableActions?.reset();
     this.loaded = false;
@@ -817,7 +849,10 @@ export class MarkdownEditor {
 
   setReadOnly(value) {
     value = !!value;
-    if (value) this.tableDialog?.finish();
+    if (value) {
+      this.tableDialog?.finish();
+      this.imageMenu?.close();
+    }
     if (this.readOnly === value) return;
     this.headingContinuation = null;
     this.readOnly = value;
@@ -876,6 +911,7 @@ export class MarkdownEditor {
   clear() {
     this.imageGeneration++;
     this.codeViewer?.dismiss();
+    this.imageMenu?.close();
     this.tableDialog?.finish();
     this.tableActions?.reset();
     this.loaded = false;

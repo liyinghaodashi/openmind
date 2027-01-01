@@ -248,6 +248,7 @@ export function createNodeViews(editor) {
       dom.append(img);
 
       dom.addEventListener('mousedown', event => {
+        if (event.button !== 0) return;
         event.preventDefault();
         event.stopPropagation();
         const pos = typeof getPos === 'function' ? getPos() : null;
