@@ -24,3 +24,11 @@ test('Markdown 表格和代码块使用应用定义的背景变量',()=>{
   assert.match(css,/#markdown-editor \[data-type="html-block"\]>\.pm-html-preview th\[align="right" i\]\{text-align:right\}/);
   assert.match(css,/#markdown-editor \[data-type="html-block"\]>\.pm-html-preview tr\{background:var\(--markdown-background\)\}/);
 });
+
+test('Markdown 代码块与 HTML 块内 pre 超长内容自动换行且不出现横向滚动条',()=>{
+  assert.match(css,/#markdown-editor \.pm-editor pre\{[^}]*white-space:pre-wrap;[^}]*overflow-wrap:anywhere/);
+  assert.doesNotMatch(css,/#markdown-editor \.pm-editor pre\{[^}]*overflow-x:auto/);
+  assert.match(css,/#markdown-editor \.pm-editor pre code\{[^}]*white-space:inherit/);
+  assert.match(css,/#markdown-editor \[data-type="html-block"\]>\.pm-html-preview pre\{[^}]*white-space:pre-wrap;[^}]*overflow-wrap:anywhere/);
+  assert.doesNotMatch(css,/#markdown-editor \[data-type="html-block"\]>\.pm-html-preview pre\{[^}]*overflow:auto/);
+});

@@ -36,7 +36,7 @@
 #markdown-editor [data-type="html-block"]>.pm-html-preview a{color:var(--color-link);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px}
 #markdown-editor [data-type="html-block"]>.pm-html-preview a:hover{color:var(--color-link-hover)}
 #markdown-editor [data-type="html-block"]>.pm-html-preview code{padding:.2em .4em;border-radius:6px;background:var(--markdown-inline-background);font:85%/1.45 ui-monospace,SFMono-Regular,"SF Mono",Menlo,monospace;white-space:pre-wrap}
-#markdown-editor [data-type="html-block"]>.pm-html-preview pre{margin:0 0 16px;padding:16px;overflow:auto;border:1px solid var(--markdown-border);border-radius:6px;background:var(--markdown-block-background);line-height:1.45;white-space:pre}
+#markdown-editor [data-type="html-block"]>.pm-html-preview pre{margin:0 0 16px;padding:16px;overflow:visible;border:1px solid var(--markdown-border);border-radius:6px;background:var(--markdown-block-background);line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
 #markdown-editor [data-type="html-block"]>.pm-html-preview pre code{padding:0;background:var(--color-transparent);font:inherit;white-space:inherit}
 #markdown-editor [data-type="html-block"]>.pm-html-preview hr{height:2px;margin:24px 0;border:0;background:var(--markdown-border)}
 #markdown-editor [data-type="html-block"]>.pm-html-preview table{display:block;width:100%;max-width:100%;margin:0 0 16px;overflow:auto;border-spacing:0;border-collapse:collapse}
@@ -87,8 +87,8 @@
 #markdown-editor .pm-editor a:hover{color:var(--markdown-text);text-decoration:underline}
 #markdown-editor .pm-editor code,#markdown-editor .pm-editor pre{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,"PingFang SC",monospace;font-size:var(--md-code-size,13px)}
 #markdown-editor .pm-editor code{border-radius:3px;background:var(--markdown-inline-background);padding:.15em .35em}
-#markdown-editor .pm-editor pre{background:var(--markdown-block-background);border:1px solid var(--markdown-subtle-border);border-radius:5px;padding:12px 16px;line-height:1.65;white-space:pre;overflow-x:auto;margin:1em 0}
-#markdown-editor .pm-editor pre code{background:none;padding:0;font-size:inherit;display:block;white-space:pre}
+#markdown-editor .pm-editor pre{background:var(--markdown-block-background);border:1px solid var(--markdown-subtle-border);border-radius:5px;padding:12px 16px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;overflow-x:hidden;margin:1em 0}
+#markdown-editor .pm-editor pre code{background:none;padding:0;font-size:inherit;display:block;white-space:inherit;overflow-wrap:anywhere}
 #markdown-editor [data-type="yaml-front-matter"]{margin:0 0 16px}
 #markdown-editor [data-type="yaml-front-matter"]>span[data-type="yaml-front-matter-open-marker"],
 #markdown-editor [data-type="yaml-front-matter"]>span[data-type="yaml-front-matter-close-marker"]{display:block;color:var(--color-gray-170)}
