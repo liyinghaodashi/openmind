@@ -138,8 +138,9 @@ test('first mousedown focus on a scrolled unfocused document preserves scroll po
   editable.scrollTop = 640;
   editable.scrollLeft = 12;
 
-  // Simulate ProseMirror mousedown calling focus() which WebKit resets to scrollTop=0
+  // Simulate WebKit draining microtasks between capture and bubble listeners
   for (const fn of editable.captureListeners.get('mousedown') || []) fn({button: 0});
+  await new Promise(resolve => queueMicrotask(resolve));
   view.focused = true;
   editable.scrollTop = 0;
   editable.scrollLeft = 0;
@@ -147,13 +148,13 @@ test('first mousedown focus on a scrolled unfocused document preserves scroll po
   assert.equal(editable.scrollTop, 640);
   assert.equal(editable.scrollLeft, 12);
 
-  // Even if WebKit resets scroll again during selection sync before bubble/microtask
+  // Even if WebKit resets scroll again during selection sync before bubble/macrotask
   editable.scrollTop = 0;
   for (const fn of editable.listeners.get('mousedown') || []) fn({button: 0});
   assert.equal(editable.scrollTop, 640);
 
   editable.scrollTop = 0;
-  await new Promise(resolve => queueMicrotask(resolve));
+  await new Promise(resolve => setTimeout(resolve, 10));
   assert.equal(editable.scrollTop, 640);
   assert.equal(editable.scrollLeft, 12);
 
@@ -164,6 +165,6 @@ test('first mousedown focus on a scrolled unfocused document preserves scroll po
   view.focused = true;
   editable.emit('focus');
   adapter.load('# 新文档\n', {session: 's2', path: 'new.md', reset: true});
-  await new Promise(resolve => queueMicrotask(resolve));
+  await new Promise(resolve => setTimeout(resolve, 10));
   assert.equal(editable.scrollTop, 0);
 });

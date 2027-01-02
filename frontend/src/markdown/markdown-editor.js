@@ -213,6 +213,7 @@ export class MarkdownEditor {
   _cancelPendingFocusScroll() {
     const pending = this._pendingFocusScroll;
     if (!pending) return;
+    if (pending.timer) clearTimeout(pending.timer);
     if (pending.frame && typeof cancelAnimationFrame === 'function') {
       cancelAnimationFrame(pending.frame);
     }
@@ -232,10 +233,14 @@ export class MarkdownEditor {
       if (event.button !== 0 || this.readOnly || this.view?.hasFocus?.()) return;
       this._cancelPendingFocusScroll();
       const scroll = this.scrollElement;
-      const pending = {top: scroll.scrollTop, left: scroll.scrollLeft, focused: false, frame: 0};
+      const pending = {top: scroll.scrollTop, left: scroll.scrollLeft, focused: false, timer: 0, frame: 0};
       this._pendingFocusScroll = pending;
-      queueMicrotask(() => {
+      // Schedule cleanup in a macrotask (not microtask): WebKit drains microtasks
+      // between capture and bubble listeners, which would cancel the guard before
+      // ProseMirror's mousedown handler calls focus().
+      pending.timer = setTimeout(() => {
         if (this._pendingFocusScroll !== pending) return;
+        pending.timer = 0;
         if (!pending.focused) {
           this._pendingFocusScroll = null;
           return;
@@ -250,7 +255,7 @@ export class MarkdownEditor {
         } else {
           this._pendingFocusScroll = null;
         }
-      });
+      }, 0);
     }, true);
     this.editable.addEventListener('focus', () => {
       if (!this._pendingFocusScroll) return;
@@ -260,6 +265,9 @@ export class MarkdownEditor {
     this.editable.addEventListener('mousedown', () => {
       if (this._pendingFocusScroll?.focused) restore();
     });
+    this.editable.addEventListener('scroll', () => {
+      if (this._pendingFocusScroll?.focused) restore();
+    }, true);
     for (const type of ['wheel', 'keydown', 'click']) {
       this.editable.addEventListener(type, () => this._cancelPendingFocusScroll(), true);
     }
