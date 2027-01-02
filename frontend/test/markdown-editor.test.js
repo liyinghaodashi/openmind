@@ -5,19 +5,23 @@ import {MarkdownEditor} from '../src/markdown/markdown-editor.js';
 class Element {
   constructor() {
     this.listeners = new Map();
+    this.captureListeners = new Map();
     this.attributes = new Map();
     this.scrollTop = 40;
+    this.scrollLeft = 0;
   }
-  addEventListener(name, fn) {
-    const entries = this.listeners.get(name) || [];
+  addEventListener(name, fn, capture = false) {
+    const map = capture ? this.captureListeners : this.listeners;
+    const entries = map.get(name) || [];
     entries.push(fn);
-    this.listeners.set(name, entries);
+    map.set(name, entries);
   }
   setAttribute(name, value) { this.attributes.set(name, value); }
   removeAttribute(name) { this.attributes.delete(name); }
   getAttribute(name) { return this.attributes.get(name) ?? null; }
   querySelectorAll() { return []; }
   emit(name, event = {}) {
+    for (const fn of this.captureListeners.get(name) || []) fn(event);
     for (const fn of this.listeners.get(name) || []) fn(event);
   }
 }
@@ -32,6 +36,8 @@ async function setup() {
   const view = {
     dom: editable,
     state: null,
+    focused: false,
+    hasFocus() { return this.focused; },
     setProps(next) { props = {...props, ...next}; },
     updateState(next) { this.state = next; },
     dispatch(tr) { props.dispatchTransaction(tr); },
@@ -120,4 +126,44 @@ test('workbench draft events on container do not trigger Markdown serialization 
   container.emit('compositionend');
   assert.equal(reads, 0);
   assert.deepEqual(composition, []);
+});
+
+test('first mousedown focus on a scrolled unfocused document preserves scroll position', async () => {
+  const {adapter, editable, view} = await setup();
+  adapter.load('# 标题1\n\n内容\n\n## 标题2\n', {session: 's1', path: 'doc.md', reset: true});
+  adapter.setReadOnly(false);
+  assert.equal(editable.scrollTop, 0);
+
+  // User scrolls down while editor is still unfocused (focus is on file tree)
+  editable.scrollTop = 640;
+  editable.scrollLeft = 12;
+
+  // Simulate ProseMirror mousedown calling focus() which WebKit resets to scrollTop=0
+  for (const fn of editable.captureListeners.get('mousedown') || []) fn({button: 0});
+  view.focused = true;
+  editable.scrollTop = 0;
+  editable.scrollLeft = 0;
+  editable.emit('focus');
+  assert.equal(editable.scrollTop, 640);
+  assert.equal(editable.scrollLeft, 12);
+
+  // Even if WebKit resets scroll again during selection sync before bubble/microtask
+  editable.scrollTop = 0;
+  for (const fn of editable.listeners.get('mousedown') || []) fn({button: 0});
+  assert.equal(editable.scrollTop, 640);
+
+  editable.scrollTop = 0;
+  await new Promise(resolve => queueMicrotask(resolve));
+  assert.equal(editable.scrollTop, 640);
+  assert.equal(editable.scrollLeft, 12);
+
+  // Loading a new document cancels any pending focus scroll restoration
+  view.focused = false;
+  editable.scrollTop = 500;
+  for (const fn of editable.captureListeners.get('mousedown') || []) fn({button: 0});
+  view.focused = true;
+  editable.emit('focus');
+  adapter.load('# 新文档\n', {session: 's2', path: 'new.md', reset: true});
+  await new Promise(resolve => queueMicrotask(resolve));
+  assert.equal(editable.scrollTop, 0);
 });

@@ -61,6 +61,7 @@ export class MarkdownEditor {
     this.headingContinuation = null;
     this._composingHeadingLevel = null;
     this._loading = false;
+    this._pendingFocusScroll = null;
 
     if (images) bindImageImport(this, images);
     this.imageMenu = bindImageContextMenu(this, images);
@@ -202,9 +203,65 @@ export class MarkdownEditor {
       }
     }, true);
     this._syncEmptyState();
+    this._bindFocusScrollGuard();
     this.setHighlightsVisible = bindCodeHighlights(this.editable);
     if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
       document.addEventListener('selectionchange', () => this._repairContainerSelection(), true);
+    }
+  }
+
+  _cancelPendingFocusScroll() {
+    const pending = this._pendingFocusScroll;
+    if (!pending) return;
+    if (pending.frame && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(pending.frame);
+    }
+    this._pendingFocusScroll = null;
+  }
+
+  _bindFocusScrollGuard() {
+    if (!this.editable?.addEventListener) return;
+    const restore = () => {
+      const pending = this._pendingFocusScroll;
+      if (!pending || !pending.focused) return;
+      const scroll = this.scrollElement;
+      if (scroll.scrollTop !== pending.top) scroll.scrollTop = pending.top;
+      if (scroll.scrollLeft !== pending.left) scroll.scrollLeft = pending.left;
+    };
+    this.editable.addEventListener('mousedown', event => {
+      if (event.button !== 0 || this.readOnly || this.view?.hasFocus?.()) return;
+      this._cancelPendingFocusScroll();
+      const scroll = this.scrollElement;
+      const pending = {top: scroll.scrollTop, left: scroll.scrollLeft, focused: false, frame: 0};
+      this._pendingFocusScroll = pending;
+      queueMicrotask(() => {
+        if (this._pendingFocusScroll !== pending) return;
+        if (!pending.focused) {
+          this._pendingFocusScroll = null;
+          return;
+        }
+        restore();
+        if (typeof requestAnimationFrame === 'function') {
+          pending.frame = requestAnimationFrame(() => {
+            if (this._pendingFocusScroll !== pending) return;
+            restore();
+            this._pendingFocusScroll = null;
+          });
+        } else {
+          this._pendingFocusScroll = null;
+        }
+      });
+    }, true);
+    this.editable.addEventListener('focus', () => {
+      if (!this._pendingFocusScroll) return;
+      this._pendingFocusScroll.focused = true;
+      restore();
+    });
+    this.editable.addEventListener('mousedown', () => {
+      if (this._pendingFocusScroll?.focused) restore();
+    });
+    for (const type of ['wheel', 'keydown', 'click']) {
+      this.editable.addEventListener(type, () => this._cancelPendingFocusScroll(), true);
     }
   }
 
@@ -805,6 +862,7 @@ export class MarkdownEditor {
   }
 
   load(source, {session, path, reset = false} = {}) {
+    this._cancelPendingFocusScroll();
     this.headingContinuation = null;
     if (this.view?.input) this.view.input.compositionEndedAt = 0;
     if (!reset && this.loaded && this.source === source && this.session === session && this.path === path) {
@@ -879,12 +937,14 @@ export class MarkdownEditor {
   }
 
   focusHeading(id) {
+    this._cancelPendingFocusScroll();
     const heading = this.headings().find(h => h.id === id);
     heading?.element.scrollIntoView({block: 'start'});
     return !!heading;
   }
 
   focusAnchor(hash) {
+    this._cancelPendingFocusScroll();
     if (!hash) return false;
     const id = decodeURIComponent(hash.replace(/^#/, ''));
     const heading = this.headings().find(h =>
@@ -909,6 +969,7 @@ export class MarkdownEditor {
   }
 
   clear() {
+    this._cancelPendingFocusScroll();
     this.imageGeneration++;
     this.codeViewer?.dismiss();
     this.imageMenu?.close();
